@@ -1,0 +1,234 @@
+#include "memflow/block_manager.h"
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+namespace memflow {
+
+PhaseAwareBlockManager::PhaseAwareBlockManager(int block_size,
+                                               int num_gpu_blocks,
+                                               PcrpParams params)
+    : block_size_(block_size),
+      num_gpu_blocks_(num_gpu_blocks),
+      params_(params) {
+  for (int i = 0; i < num_gpu_blocks_; ++i) free_gpu_.insert(i);
+  if (params_.m_max_tokens <= 0) {
+    params_.m_max_tokens = num_gpu_blocks_ * block_size_;
+  }
+}
+
+void PhaseAwareBlockManager::reset() {
+  tokens_.clear();
+  blocks_.clear();
+  free_gpu_.clear();
+  for (int i = 0; i < num_gpu_blocks_; ++i) free_gpu_.insert(i);
+  next_block_id_ = 0;
+}
+
+void PhaseAwareBlockManager::register_tokens(
+    const std::vector<int32_t>& token_ids, int64_t step) {
+  for (int32_t tid : token_ids) {
+    if (tokens_.count(tid)) continue;
+    TokenScoreState s;
+    s.last_hit = step;
+    s.tier_enter_step = step;
+    s.is_sink = tid < params_.num_sink_tokens;
+    tokens_[tid] = s;
+  }
+}
+
+void PhaseAwareBlockManager::observe_attention(const float* mass, int32_t n,
+                                               int64_t step) {
+  for (int32_t j = 0; j < n; ++j) {
+    auto it = tokens_.find(j);
+    if (it == tokens_.end()) continue;
+    float m = mass[j];
+    it->second.cum_attn += m;
+    if (m > 0.f) it->second.last_hit = step;
+  }
+}
+
+float PhaseAwareBlockManager::mu_of(Phase phase) const {
+  switch (phase) {
+    case Phase::kContextScan:
+      return params_.mu_i;
+    case Phase::kReasoning:
+      return params_.mu_ii;
+    default:
+      return params_.mu_iii;
+  }
+}
+
+float PhaseAwareBlockManager::budget_frac(Phase phase) const {
+  switch (phase) {
+    case Phase::kContextScan:
+      return params_.budget_frac_i;
+    case Phase::kReasoning:
+      return params_.budget_frac_ii;
+    default:
+      return params_.budget_frac_iii;
+  }
+}
+
+int PhaseAwareBlockManager::nvme_evict_age(Phase phase) const {
+  int w = params_.prefetch_horizon_w;
+  switch (phase) {
+    case Phase::kContextScan:
+      return 3 * w;
+    case Phase::kReasoning:
+      return 2 * w;
+    default:
+      return w;
+  }
+}
+
+int32_t PhaseAwareBlockManager::budget_tokens(Phase phase,
+                                              int32_t seq_len) const {
+  int m_max = params_.m_max_tokens > 0 ? params_.m_max_tokens : seq_len;
+  return std::max(1, static_cast<int>(m_max * budget_frac(phase)));
+}
+
+float PhaseAwareBlockManager::score(int32_t token_id, Phase phase,
+                                    int64_t step) const {
+  auto it = tokens_.find(token_id);
+  if (it == tokens_.end()) return -1e30f;
+  const auto& m = it->second;
+  float mu = mu_of(phase);
+  float t = static_cast<float>(std::max<int64_t>(step, 1));
+  float a_bar = m.cum_attn / t;
+  float r = std::exp(-params_.recency_gamma *
+                     static_cast<float>(step - m.last_hit));
+  float sink = m.is_sink ? params_.sink_bonus : 0.f;
+  return mu * a_bar + (1.f - mu) * r + sink;
+}
+
+QuantTier PhaseAwareBlockManager::next_tier(QuantTier cur, Phase phase) const {
+  // Table 1
+  if (cur == QuantTier::kHbmFp16) {
+    return (phase == Phase::kSynthesis) ? QuantTier::kNvmeInt4
+                                        : QuantTier::kCpuInt8;
+  }
+  if (cur == QuantTier::kCpuInt8) {
+    return QuantTier::kNvmeInt4;
+  }
+  if (cur == QuantTier::kNvmeInt4) {
+    return (phase == Phase::kSynthesis) ? QuantTier::kNvmeInt2
+                                        : QuantTier::kEvicted;
+  }
+  if (cur == QuantTier::kNvmeInt2) return QuantTier::kEvicted;
+  return QuantTier::kEvicted;
+}
+
+EvictionResult PhaseAwareBlockManager::evict(Phase phase, int64_t step,
+                                             int32_t seq_len) {
+  // Algorithm 1
+  std::vector<int32_t> resident;
+  resident.reserve(tokens_.size());
+  for (const auto& kv : tokens_) {
+    if (kv.second.tier != QuantTier::kEvicted) resident.push_back(kv.first);
+  }
+  const int32_t k_max = budget_tokens(phase, seq_len);
+  const int age_limit = nvme_evict_age(phase);
+
+  std::sort(resident.begin(), resident.end(), [&](int32_t a, int32_t b) {
+    return score(a, phase, step) > score(b, phase, step);
+  });
+
+  EvictionResult out;
+  out.budget = k_max;
+
+  for (size_t i = 0; i < resident.size(); ++i) {
+    int32_t j = resident[i];
+    auto& meta = tokens_[j];
+    if (static_cast<int32_t>(i) < k_max) {
+      if (meta.tier != QuantTier::kHbmFp16) {
+        meta.tier = QuantTier::kHbmFp16;
+        meta.tier_enter_step = step;
+      }
+      out.kept_hbm.push_back(j);
+    } else {
+      QuantTier nt = next_tier(meta.tier, phase);
+      if (nt != meta.tier) {
+        meta.tier = nt;
+        meta.tier_enter_step = step;
+      }
+      out.demoted.emplace_back(j, meta.tier);
+      bool on_nvme = meta.tier == QuantTier::kNvmeInt4 ||
+                     meta.tier == QuantTier::kNvmeInt2;
+      if (on_nvme && (step - meta.tier_enter_step) > age_limit) {
+        meta.tier = QuantTier::kEvicted;
+        out.evicted.push_back(j);
+      }
+    }
+  }
+  return out;
+}
+
+std::vector<int32_t> PhaseAwareBlockManager::allocate(
+    const std::vector<int32_t>& token_ids) {
+  register_tokens(token_ids, 0);
+  std::vector<int32_t> allocated;
+  for (size_t i = 0; i < token_ids.size(); i += block_size_) {
+    if (free_gpu_.empty()) reclaim();
+    if (free_gpu_.empty()) {
+      throw std::runtime_error("MemFlow OOM: no free GPU blocks");
+    }
+    int32_t bid = *free_gpu_.begin();
+    free_gpu_.erase(free_gpu_.begin());
+    BlockMeta meta;
+    meta.block_id = bid;
+    size_t end = std::min(i + block_size_, token_ids.size());
+    meta.token_ids.assign(token_ids.begin() + i, token_ids.begin() + end);
+    blocks_[bid] = meta;
+    allocated.push_back(bid);
+  }
+  return allocated;
+}
+
+void PhaseAwareBlockManager::reclaim() {
+  // Demote under Synthesis budget as emergency reclaim
+  auto decision = evict(Phase::kSynthesis, /*step=*/1,
+                        params_.m_max_tokens);
+  for (const auto& p : decision.demoted) {
+    (void)p;
+  }
+  // Free GPU slots whose tokens are no longer HBM
+  for (auto& kv : blocks_) {
+    bool any_hbm = false;
+    for (int32_t tid : kv.second.token_ids) {
+      auto it = tokens_.find(tid);
+      if (it != tokens_.end() && it->second.tier == QuantTier::kHbmFp16) {
+        any_hbm = true;
+        break;
+      }
+    }
+    if (!any_hbm) {
+      kv.second.tier = QuantTier::kCpuInt8;
+      free_gpu_.insert(kv.first);
+    }
+  }
+}
+
+std::vector<int32_t> PhaseAwareBlockManager::hbm_tokens() const {
+  std::vector<int32_t> out;
+  for (const auto& kv : tokens_) {
+    if (kv.second.tier == QuantTier::kHbmFp16) out.push_back(kv.first);
+  }
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
+std::vector<int32_t> PhaseAwareBlockManager::cold_tokens() const {
+  std::vector<int32_t> out;
+  for (const auto& kv : tokens_) {
+    if (kv.second.tier == QuantTier::kCpuInt8 ||
+        kv.second.tier == QuantTier::kNvmeInt4 ||
+        kv.second.tier == QuantTier::kNvmeInt2) {
+      out.push_back(kv.first);
+    }
+  }
+  return out;
+}
+
+}  // namespace memflow

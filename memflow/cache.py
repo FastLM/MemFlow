@@ -1,0 +1,256 @@
+"""MemFlow KV cache: wires AEPD + PCRP + PPM + tier store."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import torch
+
+from memflow.config import GenerationPhase, MemFlowConfig, QuantTier
+from memflow.phase import AttentionEntropyPhaseDetector
+from memflow.prefetch import PrefetchOrder, ProactivePrefetchManager
+from memflow.retention import EvictionDecision, PhaseConditionedRetentionPolicy
+from memflow.tiers import TierStore, bytes_per_token_kv
+
+
+@dataclass
+class StepTrace:
+    """Per-decode-step telemetry."""
+
+    step: int
+    phase: GenerationPhase
+    entropy: float
+    phase_fired: bool
+    budget: int
+    hbm_tokens: int
+    prefetch: Optional[PrefetchOrder] = None
+    eviction: Optional[EvictionDecision] = None
+    footprint: Dict[str, float] = field(default_factory=dict)
+
+
+class MemFlowKVCache:
+    """End-to-end phase-aware KV retention stack (paper Figure 4).
+
+    Usage (decode loop)::
+
+        cache = MemFlowKVCache(config, num_layers=32, num_kv_heads=8, head_dim=128)
+        cache.prefill(prompt_len)
+        for t in range(prompt_len, prompt_len + gen_len):
+            # after attention produces attn_probs (L,H,t) and new K/V
+            cache.step(t, attn_probs, new_keys, new_values)
+            k, v = cache.materialize_hbm()
+    """
+
+    def __init__(
+        self,
+        config: Optional[MemFlowConfig] = None,
+        *,
+        num_layers: int = 32,
+        num_kv_heads: int = 8,
+        head_dim: int = 128,
+        device: str = "cpu",
+        ppm: Optional[ProactivePrefetchManager] = None,
+    ) -> None:
+        self.cfg = config or MemFlowConfig()
+        self.num_layers = num_layers
+        self.num_kv_heads = num_kv_heads
+        self.head_dim = head_dim
+        self.device = device
+
+        bpt = bytes_per_token_kv(num_layers, num_kv_heads, head_dim)
+        self.cfg.bytes_per_token_fp16 = bpt
+
+        self.aepd = AttentionEntropyPhaseDetector(self.cfg)
+        self.pcrp = PhaseConditionedRetentionPolicy(self.cfg)
+        self.ppm = ppm or ProactivePrefetchManager(self.cfg, device=device)
+        self.store = TierStore()
+        self.traces: List[StepTrace] = []
+        self._prompt_len = 0
+        self._step = 0
+
+    def reset(self) -> None:
+        self.aepd.reset()
+        self.pcrp.reset()
+        self.ppm.reset()
+        self.store = TierStore()
+        self.traces.clear()
+        self._prompt_len = 0
+        self._step = 0
+
+    @property
+    def phase(self) -> GenerationPhase:
+        return self.aepd.phase
+
+    def prefill(
+        self,
+        prompt_len: int,
+        *,
+        keys: Optional[Sequence[torch.Tensor]] = None,
+        values: Optional[Sequence[torch.Tensor]] = None,
+    ) -> None:
+        """Register prompt tokens; optionally ingest per-position K/V.
+
+        ``keys`` / ``values`` if provided are length-``prompt_len`` lists of
+        tensors shaped ``(num_layers, num_kv_heads, head_dim)``.
+        """
+        self.reset()
+        self._prompt_len = prompt_len
+        self._step = prompt_len
+        ids = list(range(prompt_len))
+        self.pcrp.register_tokens(ids, step=0, as_sink_prefix=True)
+        if self.cfg.m_max_tokens is None:
+            # default: allow full prompt in HBM at Phase I
+            self.cfg.m_max_tokens = prompt_len
+
+        if keys is not None and values is not None:
+            for i, (k, v) in enumerate(zip(keys, values)):
+                self.store.put_fp16(i, k.to(self.device), v.to(self.device))
+        else:
+            # Placeholder zero blocks for policy simulation
+            for i in ids:
+                k = torch.zeros(
+                    self.num_layers,
+                    self.num_kv_heads,
+                    self.head_dim,
+                    dtype=torch.float16,
+                    device=self.device,
+                )
+                self.store.put_fp16(i, k, k.clone())
+
+    def append_token(
+        self,
+        token_id: int,
+        key: torch.Tensor,
+        value: torch.Tensor,
+        step: int,
+    ) -> None:
+        self.pcrp.register_tokens([token_id], step=step, as_sink_prefix=False)
+        self.store.put_fp16(token_id, key.to(self.device), value.to(self.device))
+
+    def step(
+        self,
+        step: int,
+        attn_probs: np.ndarray | torch.Tensor,
+        *,
+        new_key: Optional[torch.Tensor] = None,
+        new_value: Optional[torch.Tensor] = None,
+        token_id: Optional[int] = None,
+    ) -> StepTrace:
+        """One decode step: AEPD → PCRP → PPM (paper Figure 4)."""
+        if isinstance(attn_probs, torch.Tensor):
+            attn_np = attn_probs.detach().float().cpu().numpy()
+        else:
+            attn_np = np.asarray(attn_probs)
+
+        # Append newly generated token KV if provided
+        tid = token_id if token_id is not None else step - 1
+        if new_key is not None and new_value is not None:
+            self.append_token(tid, new_key, new_value, step)
+
+        # Macro entropy E_t (Def. 1) — prefer fused CUDA reduction when built
+        e_t = self._macro_entropy(attn_probs, attn_np, step=max(step, 2))
+        phase, fired = self.aepd.update(e_t, step)
+
+        # Attention mass accumulation for PCRP (mean over layers/heads)
+        mass = _reduce_attn_mass(attn_np)
+        self.pcrp.observe_attention(mass, step)
+
+        # PCRP eviction / aging
+        decision = self.pcrp.evict(phase, step, seq_len=step)
+        self._apply_tiers(decision)
+
+        # PPM feature push + optional prefetch
+        self.ppm.push_features(self.aepd.feature_vector())
+        order = self.ppm.maybe_prefetch(step, phase, self.pcrp)
+        if fired:
+            self.ppm.commit_staging_to_hbm(self.pcrp, step)
+            # Re-apply HBM residency after commit
+            for pid in self.pcrp.hbm_set():
+                if pid in self.store.blocks:
+                    self.store.quantize_to(pid, QuantTier.HBM_FP16)
+
+        fp = self.store.footprint()
+        trace = StepTrace(
+            step=step,
+            phase=phase,
+            entropy=e_t,
+            phase_fired=fired,
+            budget=decision.budget,
+            hbm_tokens=len(decision.kept_hbm),
+            prefetch=order,
+            eviction=decision,
+            footprint=fp,
+        )
+        self.traces.append(trace)
+        self._step = step
+        return trace
+
+    def _apply_tiers(self, decision: EvictionDecision) -> None:
+        for tid in decision.kept_hbm:
+            if tid in self.store.blocks:
+                self.store.quantize_to(tid, QuantTier.HBM_FP16)
+        for tid, tier in decision.demoted:
+            if tid in decision.evicted:
+                continue
+            if tid in self.store.blocks:
+                self.store.quantize_to(tid, tier)
+        for tid in decision.evicted:
+            if tid in self.store.blocks:
+                self.store.quantize_to(tid, QuantTier.EVICTED)
+
+    def materialize_hbm(self) -> Tuple[Dict[int, torch.Tensor], Dict[int, torch.Tensor]]:
+        """Return dequantized K/V for tokens currently on HBM."""
+        keys: Dict[int, torch.Tensor] = {}
+        vals: Dict[int, torch.Tensor] = {}
+        for tid in sorted(self.pcrp.hbm_set()):
+            if tid not in self.store.blocks:
+                continue
+            try:
+                k, v = self.store.dequantize(tid)
+            except KeyError:
+                continue
+            keys[tid] = k
+            vals[tid] = v
+        return keys, vals
+
+    def _macro_entropy(self, attn_probs, attn_np: np.ndarray, step: int) -> float:
+        """Prefer fused CUDA entropy reduction (Appendix C) when available."""
+        try:
+            from memflow.cuda_ext import attention_entropy, extension_loaded
+
+            if extension_loaded() and isinstance(attn_probs, torch.Tensor):
+                return attention_entropy(attn_probs, step)
+        except Exception:
+            pass
+        return AttentionEntropyPhaseDetector.macro_entropy_from_attention(
+            attn_np, step=step
+        )
+
+    def summary(self) -> Dict[str, float]:
+        if not self.traces:
+            return {}
+        last = self.traces[-1]
+        hbm = last.footprint.get(QuantTier.HBM_FP16.value, 0.0)
+        total = sum(last.footprint.values())
+        return {
+            "steps": float(len(self.traces)),
+            "phase": float(int(last.phase)),
+            "hbm_bytes": hbm,
+            "total_resident_bytes": total,
+            "hbm_tokens": float(last.hbm_tokens),
+            "transitions": float(self.aepd.state.transitions),
+            "mean_entropy": float(np.mean([t.entropy for t in self.traces])),
+        }
+
+
+def _reduce_attn_mass(attn: np.ndarray) -> np.ndarray:
+    """Mean attention mass over layers/heads → length-t vector."""
+    a = np.asarray(attn, dtype=np.float64)
+    if a.ndim == 1:
+        return a
+    if a.ndim == 2:
+        return a.mean(axis=0)
+    # (L, H, t)
+    return a.mean(axis=(0, 1))
