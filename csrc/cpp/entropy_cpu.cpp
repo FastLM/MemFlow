@@ -1,4 +1,4 @@
-// CPU reference for Def. 1 macro entropy (also used when CUDA is unavailable).
+// CPU reference for E_t = H̄_t / log(t) (also used when CUDA is unavailable).
 
 #include "memflow/entropy.h"
 

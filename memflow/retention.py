@@ -1,4 +1,4 @@
-"""Phase-Conditioned Retention Policy (PCRP) — paper §5.2 / Algorithm 1."""
+"""Phase-Conditioned Retention Policy (PCRP)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class TokenMeta:
     """Per-token bookkeeping for scoring and aging."""
 
     token_id: int
-    cum_attn: float = 0.0  # ā_j^{(t)} numerator; divide by t when scoring
+    cum_attn: float = 0.0  # Σ_{t'≤t} α_{t',j}; ā_j = cum_attn / t
     last_hit: int = 0  # τ_j
     tier: QuantTier = QuantTier.HBM_FP16
     tier_enter_step: int = 0
@@ -39,10 +39,15 @@ class EvictionDecision:
 
 
 class PhaseConditionedRetentionPolicy:
-    """Phase-specific eviction score + quantization aging (Eq. 6, Alg. 1, Table 1).
+    """Phase-specific eviction score and quantization aging.
 
     score_φ(j, t) = μ_φ · ā_j^{(t)} + (1 − μ_φ) · r_j^{(t)} + σ · 1[sink(j)]
-    where ā is time-averaged attention and r_j = exp(−γ (t − τ_j)).
+    where ā_j^{(t)} = t^{-1} Σ_{t'≤t} α_{t',j}
+          r_j^{(t)} = exp(−γ (t − τ_j))
+
+    Eviction: sort resident tokens by score, keep top k_max = ⌊M_φ / b_KV⌋ on
+    HBM, demote the rest fp16→int8→int4 (phase-dependent), permanently evict
+    NVMe tokens older than the phase age limit.
     """
 
     def __init__(self, config: Optional[MemFlowConfig] = None) -> None:
@@ -67,7 +72,6 @@ class PhaseConditionedRetentionPolicy:
             if tid in self.tokens:
                 continue
             is_sink = as_sink_prefix and (tid < n_sink or i < n_sink)
-            # Prefer absolute position for sink detection when ids are positions
             if as_sink_prefix and tid < n_sink:
                 is_sink = True
             self.tokens[tid] = TokenMeta(
@@ -83,13 +87,7 @@ class PhaseConditionedRetentionPolicy:
         attn_mass: Dict[int, float] | np.ndarray,
         step: int,
     ) -> None:
-        """Accumulate attention mass into ā_j and refresh last-hit times.
-
-        Args:
-            attn_mass: mapping token_id → attention mass, or a dense vector
-                indexed by position ``0 .. t-1``.
-            step: current decode step t.
-        """
+        """Accumulate attention into ā_j and refresh last-hit times τ_j."""
         self._t = step
         if isinstance(attn_mass, np.ndarray):
             for j, mass in enumerate(attn_mass.tolist()):
@@ -116,7 +114,7 @@ class PhaseConditionedRetentionPolicy:
         phase: GenerationPhase,
         step: int,
     ) -> float:
-        """Eq. (6) for a single token."""
+        """score_φ(j,t) = μ_φ · ā_j + (1−μ_φ) · r_j + σ · 1[sink(j)]."""
         meta = self.tokens[token_id]
         mu = self.cfg.mu[phase]
         t = max(step, 1)
@@ -137,7 +135,6 @@ class PhaseConditionedRetentionPolicy:
         if current == QuantTier.HBM_FP16:
             return rule.hbm_to_cpu
         if current in (QuantTier.CPU_INT8, QuantTier.NVME_INT4):
-            # From CPU: go to nvme tier specified; from NVME_INT4 in Phase III → int2
             if current == QuantTier.CPU_INT8:
                 return rule.cpu_to_nvme
             if current == QuantTier.NVME_INT4:
@@ -158,7 +155,7 @@ class PhaseConditionedRetentionPolicy:
         seq_len: Optional[int] = None,
         resident: Optional[Set[int]] = None,
     ) -> EvictionDecision:
-        """Algorithm 1: score, sort, demote beyond k_max, age-evict from NVMe."""
+        """Score, sort, demote beyond k_max, age-evict from NVMe."""
         if resident is None:
             resident = {
                 tid
@@ -180,7 +177,6 @@ class PhaseConditionedRetentionPolicy:
         demoted: List[Tuple[int, QuantTier]] = []
         evicted: List[int] = []
 
-        # Top-k stay / return to HBM fp16
         for j in ranked[:k_max]:
             meta = self.tokens[j]
             if meta.tier != QuantTier.HBM_FP16:
@@ -188,7 +184,6 @@ class PhaseConditionedRetentionPolicy:
                 meta.tier_enter_step = step
             kept_hbm.append(j)
 
-        # Rank > k_max: quantize / promote to next colder tier
         for j in ranked[k_max:]:
             meta = self.tokens[j]
             new_tier = self._next_tier(meta.tier, rule)
@@ -197,7 +192,6 @@ class PhaseConditionedRetentionPolicy:
                 meta.tier_enter_step = step
             demoted.append((j, meta.tier))
 
-            # Permanent eviction if aged out on NVMe
             on_nvme = meta.tier in (
                 QuantTier.NVME_INT4,
                 QuantTier.NVME_INT2,

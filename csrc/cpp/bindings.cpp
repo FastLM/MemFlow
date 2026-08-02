@@ -1,4 +1,4 @@
-// pybind11 bindings for MemFlow C++/CUDA extension (Appendix C).
+// pybind11 bindings for MemFlow C++/CUDA extension.
 
 #include "memflow/aepd.h"
 #include "memflow/block_manager.h"
@@ -34,7 +34,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
           return memflow::attention_entropy_cpu(attn, step);
         },
         py::arg("attn_probs"), py::arg("step"),
-        "Macro entropy E_t = H_bar / log(t) (Def. 1)");
+        "Macro entropy E_t = H_bar / log(t)");
 
   m.def("attention_entropy_with_heads",
         [](const torch::Tensor& attn, int64_t step) {

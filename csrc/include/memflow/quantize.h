@@ -5,12 +5,12 @@
 
 namespace memflow {
 
-// Symmetric per-tensor quantization for KV aging (Table 1):
+// Symmetric per-tensor quantization for KV aging:
 //   HBM fp16 → CPU int8 → NVMe int4 / int2
 //
-// Packs into int8 storage; for int4/int2, two/four values share a byte
-// logically (we store expanded int8 codes + scale for simplicity in the
-// reference kernel; a production path would bit-pack).
+// q = clamp(round(x / scale), -qmax, qmax),  scale = amax(|x|) / qmax
+// Packs into int8 storage; for int4/int2, values share a logical byte
+// (reference kernel stores expanded int8 codes + scale).
 
 struct QuantizedKV {
   torch::Tensor q_key;    // int8

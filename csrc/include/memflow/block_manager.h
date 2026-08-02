@@ -8,8 +8,11 @@
 
 namespace memflow {
 
-// Phase-aware KV block manager (Appendix C — vLLM block-manager extension).
+// Phase-aware KV block manager (vLLM-style block table).
 // Owns the GPU block table; PCRP decides which logical tokens stay on HBM.
+//
+// score_φ(j,t) = μ_φ · ā_j + (1−μ_φ) · r_j + σ · 1[sink(j)]
+// k_max = ⌊M_φ / b_KV⌋; demote rank > k_max through quantization tiers.
 
 struct BlockMeta {
   int32_t block_id = -1;

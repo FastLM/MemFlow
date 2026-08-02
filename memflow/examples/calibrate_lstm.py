@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline LSTM-lite calibration (paper §5.3 / Appendix C).
+"""Offline LSTM-lite calibration for PPM.
 
 Generates synthetic three-phase entropy episodes, labels transitions within
 horizon W, trains the PPM predictor, and writes weights.
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from memflow.config import MemFlowConfig
-from memflow.controller import MemFlowController, _default_entropy_schedule
+from memflow.controller import MemFlowController
 from memflow.prefetch import LSTMLite, ProactivePrefetchManager
 
 

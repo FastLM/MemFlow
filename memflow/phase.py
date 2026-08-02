@@ -1,4 +1,4 @@
-"""Attention Entropy Phase Detector (AEPD) — paper §5.1 / Appendix C."""
+"""Attention Entropy Phase Detector (AEPD)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class AEPDState:
     ema_entropy: float = 0.0
     s_plus: float = 0.0
     s_minus: float = 0.0
-    g: float = 0.0  # one-sided score (Eq. 5)
+    g: float = 0.0  # g_t = max(0, g_{t-1} + |ΔÊ_t| - δ₀)
     phase: GenerationPhase = GenerationPhase.CONTEXT_SCAN
     transitions: int = 0
     last_fire_step: int = -1
@@ -35,18 +35,23 @@ class AEPDState:
 
 
 class AttentionEntropyPhaseDetector:
-    """Classify generation phase via rolling CUSUM on normalized attention entropy.
+    """Classify generation phase via CUSUM on normalized attention entropy.
 
-    Macro entropy signal (Def. 1):
-        E_t = H_bar_t / log(t)  ∈ [0, 1]
+    Macro entropy:
+        H^{(ℓ,h)}_t = -Σ_j α^{(ℓ,h)}_{t,j} log α^{(ℓ,h)}_{t,j}
+        H̄_t = (L H)^{-1} Σ_{ℓ,h} H^{(ℓ,h)}_t
+        E_t = H̄_t / log(t) ∈ [0, 1]
 
-    Controller (Appendix C, two-sided Page CUSUM with leak β):
-        z_t = Ê_t − μ̂_t
-        S⁺_t = max{0, β S⁺_{t−1} + (z_t − δ₀)}
-        S⁻_t = max{0, β S⁻_{t−1} − (z_t + δ₀)}
-        fire if max(S⁺, S⁻) > κ
+    EMA:
+        Ê_t = β Ê_{t-1} + (1 - β) E_t
 
-    Also maintains the one-sided g_t of Eq. (5) for PPM features.
+    Two-sided Page CUSUM with leak β (residual z_t = Ê_t - μ̂_t):
+        S⁺_t = max{0, β S⁺_{t-1} + (z_t - δ₀)}
+        S⁻_t = max{0, β S⁻_{t-1} - (z_t + δ₀)}
+        fire if max(S⁺, S⁻, g_t) > κ
+
+    One-sided score for PPM features:
+        g_t = max(0, g_{t-1} + |Ê_t - Ê_{t-1}| - δ₀)
     """
 
     def __init__(self, config: Optional[MemFlowConfig] = None) -> None:
@@ -69,12 +74,10 @@ class AttentionEntropyPhaseDetector:
         attn_probs: np.ndarray,
         step: int,
     ) -> float:
-        """Compute E_t from attention probabilities.
+        """E_t = mean_{ℓ,h}[-Σ_j α log α] / log(t).
 
         Args:
-            attn_probs: array of shape (L, H, t) or (H, t) or (t,) with
-                attention mass over past keys at decode step ``step``
-                (1-indexed length of prefix including current query).
+            attn_probs: (L, H, t), (H, t), or (t,) attention masses.
             step: decode step t (≥ 2 for meaningful log t).
         """
         a = np.asarray(attn_probs, dtype=np.float64)
@@ -82,7 +85,6 @@ class AttentionEntropyPhaseDetector:
             a = a[None, None, :]
         elif a.ndim == 2:
             a = a[None, :, :]
-        # Numerical safety: clamp and renormalize last dim
         a = np.clip(a, 1e-12, 1.0)
         a = a / a.sum(axis=-1, keepdims=True)
         ent = -(a * np.log(a)).sum(axis=-1)  # (L, H)
@@ -95,16 +97,13 @@ class AttentionEntropyPhaseDetector:
         head_entropies: np.ndarray,
         step: int,
     ) -> float:
-        """E_t from pre-reduced per-head entropies H^{(ℓ,h)}_t (kernel path)."""
+        """E_t from pre-reduced per-head entropies H^{(ℓ,h)}_t."""
         h_bar = float(np.mean(head_entropies))
         denom = np.log(max(step, 2))
         return float(np.clip(h_bar / denom, 0.0, 1.0))
 
     def update(self, e_t: float, step: int) -> Tuple[GenerationPhase, bool]:
-        """Ingest E_t at decode step t; return (phase, fired).
-
-        O(1) scalar updates per step as specified in §5.1 / §5.4.
-        """
+        """Ingest E_t at decode step t; return (phase, fired). O(1) scalar work."""
         cfg = self.cfg
         st = self.state
         e_t = float(np.clip(e_t, 0.0, 1.0))
@@ -115,22 +114,22 @@ class AttentionEntropyPhaseDetector:
             self._initialized = True
             return st.phase, False
 
-        # EMA (Eq. 4)
+        # Ê_t = β Ê_{t-1} + (1 - β) E_t
         beta = cfg.aepd_beta
         prev_ema = st.ema_entropy
         st.ema_entropy = beta * st.ema_entropy + (1.0 - beta) * e_t
         st.history.append(st.ema_entropy)
 
-        # Trailing mean residual (Appendix C)
+        # z_t = Ê_t - μ̂_t
         mu_hat = float(np.mean(st.history))
         z_t = st.ema_entropy - mu_hat
 
-        # Two-sided Page CUSUM with leak β (Eq. 12)
+        # S⁺_t / S⁻_t with leak β
         d0 = cfg.aepd_delta0
         st.s_plus = max(0.0, beta * st.s_plus + (z_t - d0))
         st.s_minus = max(0.0, beta * st.s_minus - (z_t + d0))
 
-        # One-sided g_t (Eq. 5) for PPM feature vector
+        # g_t = max(0, g_{t-1} + |ΔÊ_t| - δ₀)
         delta_ema = abs(st.ema_entropy - prev_ema)
         st.g = max(0.0, st.g + delta_ema - d0)
 
@@ -145,7 +144,6 @@ class AttentionEntropyPhaseDetector:
                 st.phase = GenerationPhase.SYNTHESIS
             st.transitions += 1
             st.last_fire_step = step
-            # Reset accumulators
             st.s_plus = 0.0
             st.s_minus = 0.0
             st.g = 0.0
@@ -162,7 +160,7 @@ class AttentionEntropyPhaseDetector:
         return st.phase, fired
 
     def feature_vector(self) -> np.ndarray:
-        """f_t = (Ê_t, ΔÊ_t, g_t, σ²_t) for PPM (§5.3)."""
+        """PPM input f_t = (Ê_t, ΔÊ_t, g_t, σ²_t)."""
         hist = list(self.state.history)
         if len(hist) < 2:
             delta = 0.0

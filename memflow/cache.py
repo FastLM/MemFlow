@@ -31,7 +31,7 @@ class StepTrace:
 
 
 class MemFlowKVCache:
-    """End-to-end phase-aware KV retention stack (paper Figure 4).
+    """End-to-end phase-aware KV retention stack (AEPD → PCRP → PPM).
 
     Usage (decode loop)::
 
@@ -138,7 +138,7 @@ class MemFlowKVCache:
         new_value: Optional[torch.Tensor] = None,
         token_id: Optional[int] = None,
     ) -> StepTrace:
-        """One decode step: AEPD → PCRP → PPM (paper Figure 4)."""
+        """One decode step: AEPD → PCRP → PPM."""
         if isinstance(attn_probs, torch.Tensor):
             attn_np = attn_probs.detach().float().cpu().numpy()
         else:
@@ -149,7 +149,7 @@ class MemFlowKVCache:
         if new_key is not None and new_value is not None:
             self.append_token(tid, new_key, new_value, step)
 
-        # Macro entropy E_t (Def. 1) — prefer fused CUDA reduction when built
+        # E_t = H̄_t / log(t); prefer fused CUDA reduction when built
         e_t = self._macro_entropy(attn_probs, attn_np, step=max(step, 2))
         phase, fired = self.aepd.update(e_t, step)
 
@@ -216,7 +216,7 @@ class MemFlowKVCache:
         return keys, vals
 
     def _macro_entropy(self, attn_probs, attn_np: np.ndarray, step: int) -> float:
-        """Prefer fused CUDA entropy reduction (Appendix C) when available."""
+        """Prefer fused CUDA entropy reduction when available."""
         try:
             from memflow.cuda_ext import attention_entropy, extension_loaded
 

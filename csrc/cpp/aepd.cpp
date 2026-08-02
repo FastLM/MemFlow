@@ -43,11 +43,12 @@ bool AepdController::update(float e_t, int64_t step) {
   float z = ema_ - mu_hat;
   const float d0 = params_.delta0;
 
-  // Two-sided Page CUSUM with leak β (Appendix C Eq. 12)
+  // S⁺_t = max{0, β S⁺_{t-1} + (z_t - δ₀)}
+  // S⁻_t = max{0, β S⁻_{t-1} - (z_t + δ₀)}
   s_plus_ = std::max(0.f, beta * s_plus_ + (z - d0));
   s_minus_ = std::max(0.f, beta * s_minus_ - (z + d0));
 
-  // One-sided g_t (Eq. 5)
+  // g_t = max{0, g_{t-1} + |Ê_t - Ê_{t-1}| - δ₀}
   const float delta_ema = std::fabs(ema_ - prev_ema_);
   g_ = std::max(0.f, g_ + delta_ema - d0);
 

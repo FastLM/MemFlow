@@ -104,7 +104,7 @@ float PhaseAwareBlockManager::score(int32_t token_id, Phase phase,
 }
 
 QuantTier PhaseAwareBlockManager::next_tier(QuantTier cur, Phase phase) const {
-  // Table 1
+  // Aging: HBM fp16 → CPU int8 → NVMe int4 (Phase III: fp16 → int4 → int2)
   if (cur == QuantTier::kHbmFp16) {
     return (phase == Phase::kSynthesis) ? QuantTier::kNvmeInt4
                                         : QuantTier::kCpuInt8;
@@ -122,7 +122,7 @@ QuantTier PhaseAwareBlockManager::next_tier(QuantTier cur, Phase phase) const {
 
 EvictionResult PhaseAwareBlockManager::evict(Phase phase, int64_t step,
                                              int32_t seq_len) {
-  // Algorithm 1
+  // Sort by score_φ; keep top k_max on HBM; demote / age-evict the rest
   std::vector<int32_t> resident;
   resident.reserve(tokens_.size());
   for (const auto& kv : tokens_) {

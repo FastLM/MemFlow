@@ -1,4 +1,4 @@
-"""Proactive Prefetch Manager (PPM) — paper §5.3 / Appendix C."""
+"""Proactive Prefetch Manager (PPM)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from memflow.retention import PhaseConditionedRetentionPolicy
 
 
 class LSTMLite(nn.Module):
-    """1-layer LSTM, hidden=32, input feature dim=4 (§5.3)."""
+    """1-layer LSTM (hidden=32) over f_t ∈ R^4."""
 
     def __init__(self, input_dim: int = 4, hidden: int = 32) -> None:
         super().__init__()
@@ -55,11 +55,12 @@ class PPMState:
 class ProactivePrefetchManager:
     """Forecast phase transitions W steps ahead and pre-warm cold KV blocks.
 
-    Prefetch candidate set (§5.3):
+    Prefetch candidate set under predicted next phase φ̂_{t+W}:
         F_t = top-K_{j ∉ HBM} score_{φ̂_{t+W}}(j, t+W)
 
     Prefetch only promotes to a staging buffer; PCRP owns live HBM eviction.
     False-alarm transitions release staging without modifying the resident set.
+    Bandwidth cap: B_pf ≤ 0.3 B_PCIe.
     """
 
     NEXT_PHASE = {
@@ -105,7 +106,6 @@ class ProactivePrefetchManager:
         hist = list(self.state.features)
         if len(hist) < 2:
             return 0.0
-        # Pad to W_h if needed
         wh = self.cfg.ppm_history
         if len(hist) < wh:
             pad = [hist[0]] * (wh - len(hist))
@@ -116,9 +116,8 @@ class ProactivePrefetchManager:
         if self._trained:
             logit = self.model(x)
             return float(torch.sigmoid(logit).item())
-        # Untrained heuristic fallback: high |ΔÊ| + CUSUM g
+        # Untrained heuristic: high |ΔÊ| + CUSUM g
         f = hist[-1]
-        # f = (Ê, ΔÊ, g, σ²)
         score = abs(float(f[1])) * 8.0 + float(f[2]) / max(self.cfg.aepd_kappa, 1e-3)
         return float(1.0 / (1.0 + np.exp(-score + 1.0)))
 
@@ -133,7 +132,6 @@ class ProactivePrefetchManager:
         """Issue prefetch if predicted transition probability exceeds threshold."""
         prob = self.transition_probability()
         if not force and prob < self.cfg.ppm_transition_threshold:
-            # False-alarm / idle: clear staging
             if self.state.staging and prob < 0.25:
                 self.state.staging.clear()
             return None
@@ -147,7 +145,6 @@ class ProactivePrefetchManager:
         if not cold:
             return None
 
-        # Project scores under next phase at t+W
         t_future = step + self.cfg.ppm_horizon
         scores = {
             j: pcrp.score(j, next_phase, t_future) for j in cold if j not in hbm
@@ -158,10 +155,8 @@ class ProactivePrefetchManager:
         k = self.cfg.ppm_prefetch_k
         ranked = sorted(scores, key=scores.get, reverse=True)[:k]
 
-        # Bandwidth cap: B_pf ≤ 0.3 B_PCIe (token-unit proxy)
         b_tok = self.cfg.bytes_per_token_fp16
         max_bytes = self.cfg.ppm_pcie_cap_frac * self.cfg.pcie_peak_gbps * 1e9 / 8.0
-        # Per-step budget roughly max_bytes / decode_hz; use token count proxy
         max_tokens = max(1, int(max_bytes / max(b_tok, 1.0) / 1000.0))
         ranked = ranked[: min(len(ranked), max_tokens, k)]
 
@@ -197,8 +192,6 @@ class ProactivePrefetchManager:
 
     def release_staging(self) -> None:
         self.state.staging.clear()
-
-    # ---- offline calibration (§5.3 / Appendix C) ----
 
     def fit(
         self,

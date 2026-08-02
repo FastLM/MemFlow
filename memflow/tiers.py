@@ -153,5 +153,5 @@ def bytes_per_token_kv(
     head_dim: int,
     dtype_bytes: int = 2,
 ) -> float:
-    """KV bytes per token: 2 * L * H_kv * d_k * dtype_bytes (paper §3.1)."""
+    """KV bytes per token: b_KV = 2 · L · H_kv · d_k · dtype_bytes."""
     return float(2 * num_layers * num_kv_heads * head_dim * dtype_bytes)

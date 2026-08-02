@@ -5,19 +5,17 @@
 
 namespace memflow {
 
-// ---------------------------------------------------------------------------
-// Fused attention-entropy aggregation (paper §5.1 / Appendix C)
+// Fused attention-entropy aggregation.
 //
 // Given attention probabilities α^{(ℓ,h)}_{t,j} with shape [L, H, S]
 // (or [B, L, H, S]), compute:
 //   H^{(ℓ,h)}_t = -Σ_j α log α
 //   H̄_t = (L H)^{-1} Σ_{ℓ,h} H^{(ℓ,h)}_t
-//   E_t = H̄_t / log(t)          (Def. 1)
+//   E_t = H̄_t / log(t)
 //
 // Also exports per-head entropies for optional debugging.
 // Complexity: O(L H S) work, O(L H) reductions — no extra pass over the
 // transformer prefix beyond the attention map already produced.
-// ---------------------------------------------------------------------------
 
 // attn_probs: float32/float16 CUDA tensor [L, H, S] or [B, L, H, S]
 // step: decode step t (used as log-normalizer; must be >= 2)

@@ -6,9 +6,17 @@
 
 namespace memflow {
 
-// O(1)-update Attention Entropy Phase Detector controller (Eq. 4–5, App. C).
-// Pure host-side scalar state machine; entropy E_t arrives from the CUDA
-// reduction each decode step.
+// O(1)-update Attention Entropy Phase Detector.
+//
+//   Ê_t = β Ê_{t-1} + (1 - β) E_t
+//   z_t = Ê_t - μ̂_t
+//   S⁺_t = max{0, β S⁺_{t-1} + (z_t - δ₀)}
+//   S⁻_t = max{0, β S⁻_{t-1} - (z_t + δ₀)}
+//   g_t  = max{0, g_{t-1} + |Ê_t - Ê_{t-1}| - δ₀}
+//   fire if max(S⁺, S⁻, g_t) > κ
+//
+// Host-side scalar state machine; E_t arrives from the CUDA reduction
+// each decode step.
 
 struct PhaseEvent {
   int64_t step;
@@ -21,7 +29,7 @@ struct PhaseEvent {
 struct AepdFeature {
   float ema;      // Ê_t
   float delta;    // ΔÊ_t
-  float g;        // one-sided CUSUM g_t
+  float g;        // g_t
   float sigma2;   // rolling variance of Ê
 };
 

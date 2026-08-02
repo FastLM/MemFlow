@@ -8,7 +8,7 @@ MemFlow is a generation-phase–aware KV retention framework with three coupled 
 2. **PCRP** — Phase-Conditioned Retention Policy (phase-specific scores, budgets, fp16→int8→int4 aging)
 3. **PPM** — Proactive Prefetch Manager (LSTM-lite forecasts transitions and pre-warms cold blocks)
 
-This repository is a complete Python reference implementation of the algorithms in the paper (Equations 1–6, Algorithm 1, Tables 1 & 8, Appendix C), including a synthetic decode demo, offline LSTM calibration, HuggingFace / vLLM-style integration shims, and unit tests.
+Python reference implementation with a synthetic decode demo, offline LSTM calibration, HuggingFace / vLLM-style integration shims, CUDA/C++ kernels, and unit tests.
 
 ## Install
 
@@ -24,9 +24,9 @@ pip install -e ".[dev,transformers]"
 
 ### CUDA / C++ extension
 
-The paper's fused entropy aggregation, KV quantization-aging kernels, C++ AEPD
-controller, phase-aware block manager, and async prefetch DMA paths live under
-`csrc/` and build as `memflow._C`:
+Fused entropy aggregation, KV quantization-aging kernels, C++ AEPD controller,
+phase-aware block manager, and async prefetch DMA paths live under `csrc/` and
+build as `memflow._C`:
 
 ```bash
 # CUDA kernels + async prefetch (requires CUDA toolkit + PyTorch CUDA build)
@@ -50,12 +50,12 @@ from memflow.cuda_ext import attention_entropy
 
 | Component | Path | Role |
 |-----------|------|------|
-| Entropy kernel | `csrc/cuda/entropy_kernel.cu` | Def. 1: `E_t = H̄_t / log t` (+ fused logits path) |
-| Quantize kernel | `csrc/cuda/quantize_kernel.cu` | Table 1 aging: fp16→int8/int4/int2 |
+| Entropy kernel | `csrc/cuda/entropy_kernel.cu` | `E_t = H̄_t / log t` (+ fused logits path) |
+| Quantize kernel | `csrc/cuda/quantize_kernel.cu` | Aging: fp16→int8/int4/int2 |
 | KV gather | `csrc/cuda/kv_gather_kernel.cu` | Materialize HBM-resident rows |
-| AEPD | `csrc/cpp/aepd.cpp` | O(1) CUSUM controller (Eq. 4–5 / App. C) |
-| Block manager | `csrc/cpp/block_manager.cpp` | vLLM-style PCRP / Algorithm 1 |
-| Prefetch I/O | `csrc/cpp/prefetch.cpp` | Async H2D, QD=8, 30% PCIe cap |
+| AEPD | `csrc/cpp/aepd.cpp` | O(1) CUSUM: `Ê_t`, `S±_t`, `g_t` |
+| Block manager | `csrc/cpp/block_manager.cpp` | `score_φ`, `k_max = ⌊M_φ/b_KV⌋` eviction |
+| Prefetch I/O | `csrc/cpp/prefetch.cpp` | Async H2D, QD=8, `B_pf ≤ 0.3 B_PCIe` |
 | Bindings | `csrc/cpp/bindings.cpp` | `memflow._C` pybind11 module |
 
 Without CUDA, the pure-Python stack still runs; `memflow.cuda_ext` falls back
@@ -74,7 +74,7 @@ ctrl = MemFlowController(
     head_dim=128,
 )
 
-# Synthetic three-phase episode (Figure 2-style entropy trajectory)
+# Synthetic three-phase episode (high → plateau → decay entropy)
 traces = ctrl.run_synthetic_episode(prompt_len=4096, gen_len=500, seed=0)
 print(ctrl.stats())
 print("transitions:", ctrl.cache.aepd.events)
@@ -86,7 +86,7 @@ CLI demo:
 python -m memflow.examples.demo_decode --prompt-len 4096 --gen-len 500
 ```
 
-Calibrate PPM LSTM-lite (200 episodes, Appendix C):
+Calibrate PPM LSTM-lite:
 
 ```bash
 python -m memflow.examples.calibrate_lstm --episodes 50 --out ppm_lstm.pt
@@ -118,7 +118,7 @@ hook.begin_generate(prompt_len)
 hook.on_forward(outputs.attentions, step=current_len)
 ```
 
-## Hyperparameters (Table 8)
+## Hyperparameters
 
 | Module | Param | Value |
 |--------|-------|-------|
@@ -128,19 +128,25 @@ hook.on_forward(outputs.attentions, step=current_len)
 | PCRP budgets | M_I / M_II / M_III | 1.0 / 0.55 / 0.25 × M_max |
 | PPM | LSTM h / W_h / W | 32 / 50 / 20 |
 
+Key formulae:
+
+- `E_t = H̄_t / log(t)`, `Ê_t = β Ê_{t-1} + (1-β) E_t`
+- `score_φ(j,t) = μ_φ · ā_j + (1-μ_φ) · r_j + σ · 1[sink(j)]`
+- `F_t = top-K_{j∉HBM} score_{φ̂_{t+W}}(j, t+W)`
+
 Override via `MemFlowConfig(...)`.
 
 ## Package layout
 
 ```
 memflow/                 # Python control plane
-  config.py              # Table 8 + Table 1 schedules
+  config.py              # hyperparameters + aging schedules
   phase.py / retention.py / prefetch.py
   cache.py / controller.py
   cuda_ext.py            # Facade over memflow._C
   jit.py                 # torch.utils.cpp_extension JIT loader
   integration/ examples/
-csrc/                    # CUDA + C++ (Appendix C)
+csrc/                    # CUDA + C++
   include/memflow/       # Headers
   cuda/                  # entropy / quantize / gather kernels
   cpp/                   # AEPD, block manager, prefetch, pybind
@@ -157,12 +163,5 @@ pytest -q
 ## Notes
 
 - Entropy is normally reduced inside a fused attention kernel (`O(LH)`); this reference accepts full attention maps or pre-reduced per-head entropies.
-- Tier I/O is simulated in-process (pinned DMA / NVMe paths are interface-compatible with a C++ vLLM extension as described in Appendix C).
+- Tier I/O is simulated in-process (pinned DMA / NVMe paths are interface-compatible with a C++ vLLM extension).
 - Production serving should keep the same control plane (`AEPD → PCRP → PPM`) while swapping `TierStore` for real GPU/CPU/NVMe block movers.
-
-## Citation
-
-```
-MemFlow: Memory is the Bottleneck—Rethinking KV Cache Retention for Scalable LLM Inference.
-ATC '26.
-```

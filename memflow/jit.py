@@ -1,6 +1,6 @@
 """JIT-compile ``memflow._C`` via ``torch.utils.cpp_extension.load``.
 
-Useful during development without a full ``pip install``::
+Example (no full ``pip install`` needed)::
 
     import memflow.jit
     memflow.jit.load()

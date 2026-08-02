@@ -24,11 +24,10 @@ class ControllerStats:
 
 
 class MemFlowController:
-    """Orchestrates AEPD → PCRP → PPM at each decode step (Figure 4).
+    """Orchestrates AEPD → PCRP → PPM at each decode step.
 
-    This is the Python control plane described in Appendix C. A production
-    deployment would call the same methods from a C++ block manager /
-    fused attention entropy reduction.
+    Production deployments call the same methods from a C++ block manager
+    and fused attention entropy reduction.
     """
 
     def __init__(
@@ -114,7 +113,7 @@ class MemFlowController:
         """Simulate a decode episode with synthetic attention (for demos/tests).
 
         If ``entropy_schedule`` is None, synthesize a three-phase entropy
-        trajectory matching Figure 2 (high → plateau → decay).
+        trajectory (high → plateau → decay).
         """
         rng = np.random.default_rng(seed)
         self.on_prefill(prompt_len)

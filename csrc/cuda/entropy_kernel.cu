@@ -1,4 +1,4 @@
-// Fused attention-entropy aggregation kernel (MemFlow §5.1 / Appendix C).
+// Fused attention-entropy aggregation kernel.
 //
 // E_t = H̄_t / log(t),  H̄_t = mean_{ℓ,h} [ -Σ_j α log α ]
 

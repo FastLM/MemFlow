@@ -7,9 +7,11 @@
 
 namespace memflow {
 
-// Asynchronous prefetch I/O manager (paper §5.3 / Appendix C).
+// Asynchronous prefetch I/O manager.
 // Prefetch DMA uses pinned host buffers, queue depth 8, and respects
 // B_pf ≤ 0.3 B_PCIe. Staging only — PCRP owns live HBM eviction.
+//
+// F_t = top-K_{j ∉ HBM} score_{φ̂_{t+W}}(j, t+W)
 
 struct PrefetchRequest {
   int64_t step = 0;

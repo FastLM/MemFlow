@@ -1,4 +1,5 @@
-// KV quantization-aging kernels (MemFlow Table 1): fp16 → int8 → int4 → int2
+// KV quantization-aging kernels: fp16 → int8 → int4 → int2
+// q = clamp(round(x / scale), -qmax, qmax),  scale = amax(|x|) / qmax
 
 #include "memflow/common.cuh"
 #include "memflow/quantize.h"

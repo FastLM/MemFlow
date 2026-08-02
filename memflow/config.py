@@ -1,4 +1,4 @@
-"""Hyperparameters from MemFlow paper Table 8 (ATC '26)."""
+"""MemFlow hyperparameters and phase / tier schedules."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Dict
 
 
 class GenerationPhase(IntEnum):
-    """Three generation phases (paper §3.2 / §5)."""
+    """Autoregressive generation phases."""
 
     CONTEXT_SCAN = 1  # Phase I
     REASONING = 2  # Phase II
@@ -16,7 +16,7 @@ class GenerationPhase(IntEnum):
 
 
 class QuantTier(Enum):
-    """KV residency / precision tiers (paper Figure 4 / Table 1)."""
+    """KV residency / precision tiers: HBM(fp16) → CPU(int8) → NVMe(int4/int2)."""
 
     HBM_FP16 = "hbm_fp16"
     CPU_INT8 = "cpu_int8"
@@ -27,26 +27,26 @@ class QuantTier(Enum):
 
 @dataclass
 class AgingRule:
-    """One row of Table 1: quantization-aging schedule per phase."""
+    """Per-phase quantization-aging rule and HBM budget fraction."""
 
     hbm_budget_frac: float
     hbm_to_cpu: QuantTier
     cpu_to_nvme: QuantTier
-    nvme_evict_steps_mul: float  # multiplied by W
+    nvme_evict_steps_mul: float  # multiplied by prefetch horizon W
 
 
 @dataclass
 class MemFlowConfig:
-    """Fixed hyperparameters (paper Table 8 + Table 1)."""
+    """Default MemFlow controller hyperparameters."""
 
-    # AEPD (§5.1 / Appendix C)
+    # AEPD: Ê_t = β Ê_{t-1} + (1-β) E_t; CUSUM threshold κ, drift δ₀
     aepd_kappa: float = 0.15
     aepd_delta0: float = 0.02
-    aepd_beta: float = 0.9  # EMA + CUSUM leak
+    aepd_beta: float = 0.9
     aepd_trailing_mean_window: int = 512
     aepd_max_transitions: int = 2  # I→II then II→III
 
-    # PCRP (§5.2)
+    # PCRP: score_φ(j,t) = μ_φ · ā_j + (1-μ_φ) · r_j + σ · 1[sink(j)]
     mu: Dict[GenerationPhase, float] = field(
         default_factory=lambda: {
             GenerationPhase.CONTEXT_SCAN: 0.85,
@@ -57,17 +57,17 @@ class MemFlowConfig:
     recency_gamma: float = 0.99
     sink_bonus: float = 5.0
     num_sink_tokens: int = 4
+    # HBM budgets: M_I = M_max, M_II = 0.55 M_max, M_III = 0.25 M_max
     budget_frac: Dict[GenerationPhase, float] = field(
         default_factory=lambda: {
-            GenerationPhase.CONTEXT_SCAN: 1.00,  # M_I = M_max
-            GenerationPhase.REASONING: 0.55,  # M_II
-            GenerationPhase.SYNTHESIS: 0.25,  # M_III
+            GenerationPhase.CONTEXT_SCAN: 1.00,
+            GenerationPhase.REASONING: 0.55,
+            GenerationPhase.SYNTHESIS: 0.25,
         }
     )
-    # Max HBM token slots (set from model/hardware). None → use full resident.
     m_max_tokens: int | None = None
 
-    # PPM (§5.3 / Appendix C)
+    # PPM: LSTM-lite over f_t = (Ê_t, ΔÊ_t, g_t, σ²_t), horizon W
     ppm_hidden: int = 32
     ppm_history: int = 50  # W_h
     ppm_horizon: int = 20  # W
@@ -76,17 +76,14 @@ class MemFlowConfig:
     ppm_pcie_cap_frac: float = 0.30
     ppm_transition_threshold: float = 0.5
 
-    # Bytes / bandwidth (for accounting; device-specific)
-    bytes_per_token_fp16: float = 1.0  # relative unit; set absolutely by caller
+    bytes_per_token_fp16: float = 1.0
     pcie_peak_gbps: float = 12.0
     nvme_peak_gbps: float = 7.0
 
-    # Aging schedule Table 1
     aging: Dict[GenerationPhase, AgingRule] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.aging:
-            w = float(self.ppm_horizon)
             self.aging = {
                 GenerationPhase.CONTEXT_SCAN: AgingRule(
                     hbm_budget_frac=1.0,
@@ -107,13 +104,11 @@ class MemFlowConfig:
                     nvme_evict_steps_mul=1.0,
                 ),
             }
-            # keep budget_frac aligned with aging table
             for ph, rule in self.aging.items():
                 self.budget_frac[ph] = rule.hbm_budget_frac
-            _ = w  # W used via ppm_horizon in eviction age checks
 
     def hbm_budget_tokens(self, phase: GenerationPhase, seq_len: int) -> int:
-        """Return k_max = floor(M_phi / b_KV) in token slots."""
+        """k_max = floor(M_φ / b_KV) in token slots."""
         m_max = self.m_max_tokens if self.m_max_tokens is not None else seq_len
         frac = self.budget_frac[phase]
         return max(1, int(m_max * frac))

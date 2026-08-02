@@ -51,7 +51,7 @@ def attention_entropy(
     attn_probs: Union[torch.Tensor, np.ndarray],
     step: int,
 ) -> float:
-    """Macro entropy E_t (Def. 1). Uses CUDA kernel when available."""
+    """Macro entropy E_t = H̄_t / log(t). Uses CUDA kernel when available."""
     if isinstance(attn_probs, np.ndarray):
         attn_probs = torch.from_numpy(np.asarray(attn_probs))
     if _C is not None:

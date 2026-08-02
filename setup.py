@@ -1,4 +1,4 @@
-"""Build MemFlow C++/CUDA extension (Appendix C).
+"""Build MemFlow C++/CUDA extension.
 
 CUDA build (default when toolkit + GPU present, or MEMFLOW_BUILD_CUDA=1)::
 
