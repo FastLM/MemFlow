@@ -21,3 +21,6 @@ torch_extensions/
 .ninja_log
 memflow/_C*.so
 csrc/**/*.o
+results/
+ncu_memflow*
+nsys_memflow*

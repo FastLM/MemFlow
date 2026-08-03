@@ -104,6 +104,8 @@ class MemFlowKVCache:
             # default: allow full prompt in HBM at Phase I
             self.cfg.m_max_tokens = prompt_len
 
+        self.ppm.on_prefill(prompt_len)
+
         if keys is not None and values is not None:
             for i, (k, v) in enumerate(zip(keys, values)):
                 self.store.put_fp16(i, k.to(self.device), v.to(self.device))
@@ -144,38 +146,74 @@ class MemFlowKVCache:
         else:
             attn_np = np.asarray(attn_probs)
 
-        # Append newly generated token KV if provided
         tid = token_id if token_id is not None else step - 1
         if new_key is not None and new_value is not None:
             self.append_token(tid, new_key, new_value, step)
 
-        # E_t = H̄_t / log(t); prefer fused CUDA reduction when built
         e_t = self._macro_entropy(attn_probs, attn_np, step=max(step, 2))
         phase, fired = self.aepd.update(e_t, step)
+        return self._pcrp_ppm_step(
+            step, attn_np, phase=phase, entropy=e_t, fired=fired, run_ppm=True
+        )
 
-        # Attention mass accumulation for PCRP (mean over layers/heads)
+    def step_with_fixed_phase(
+        self,
+        step: int,
+        attn_probs: np.ndarray | torch.Tensor,
+        phase: GenerationPhase,
+        *,
+        entropy: float = 0.0,
+        fired: bool = False,
+        run_ppm: bool = True,
+        new_key: Optional[torch.Tensor] = None,
+        new_value: Optional[torch.Tensor] = None,
+        token_id: Optional[int] = None,
+    ) -> StepTrace:
+        """PCRP/PPM step under an externally supplied phase (beam broadcast)."""
+        if isinstance(attn_probs, torch.Tensor):
+            attn_np = attn_probs.detach().float().cpu().numpy()
+        else:
+            attn_np = np.asarray(attn_probs)
+        tid = token_id if token_id is not None else step - 1
+        if new_key is not None and new_value is not None:
+            self.append_token(tid, new_key, new_value, step)
+        self.aepd.state.phase = phase
+        return self._pcrp_ppm_step(
+            step, attn_np, phase=phase, entropy=entropy, fired=fired, run_ppm=run_ppm
+        )
+
+    def _pcrp_ppm_step(
+        self,
+        step: int,
+        attn_np: np.ndarray,
+        *,
+        phase: GenerationPhase,
+        entropy: float,
+        fired: bool,
+        run_ppm: bool,
+    ) -> StepTrace:
         mass = _reduce_attn_mass(attn_np)
         self.pcrp.observe_attention(mass, step)
-
-        # PCRP eviction / aging
         decision = self.pcrp.evict(phase, step, seq_len=step)
         self._apply_tiers(decision)
 
-        # PPM feature push + optional prefetch
-        self.ppm.push_features(self.aepd.feature_vector())
-        order = self.ppm.maybe_prefetch(step, phase, self.pcrp)
-        if fired:
-            self.ppm.commit_staging_to_hbm(self.pcrp, step)
-            # Re-apply HBM residency after commit
-            for pid in self.pcrp.hbm_set():
-                if pid in self.store.blocks:
-                    self.store.quantize_to(pid, QuantTier.HBM_FP16)
+        order = None
+        if run_ppm:
+            self.ppm.push_features(self.aepd.feature_vector(), step=step)
+            if fired:
+                self.ppm.on_phase_fire(step, phase)
+            order = self.ppm.maybe_prefetch(step, phase, self.pcrp)
+            if fired:
+                self.ppm.commit_staging_to_hbm(self.pcrp, step)
+                for pid in self.pcrp.hbm_set():
+                    if pid in self.store.blocks:
+                        self.store.quantize_to(pid, QuantTier.HBM_FP16)
 
         fp = self.store.footprint()
         trace = StepTrace(
             step=step,
             phase=phase,
-            entropy=e_t,
+            entropy=entropy,
             phase_fired=fired,
             budget=decision.budget,
             hbm_tokens=len(decision.kept_hbm),

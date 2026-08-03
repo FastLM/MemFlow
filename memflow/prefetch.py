@@ -2,36 +2,28 @@
 
 from __future__ import annotations
 
-from collections import deque
 from dataclasses import dataclass, field
-from typing import Deque, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import torch
-import torch.nn as nn
 
 from memflow.config import GenerationPhase, MemFlowConfig
+from memflow.predictors import (
+    LSTMLite,
+    PredictorKind,
+    TransitionPredictor,
+    build_predictor,
+)
 from memflow.retention import PhaseConditionedRetentionPolicy
 
-
-class LSTMLite(nn.Module):
-    """1-layer LSTM (hidden=32) over f_t ∈ R^4."""
-
-    def __init__(self, input_dim: int = 4, hidden: int = 32) -> None:
-        super().__init__()
-        self.lstm = nn.LSTM(
-            input_size=input_dim,
-            hidden_size=hidden,
-            num_layers=1,
-            batch_first=True,
-        )
-        self.head = nn.Linear(hidden, 1)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (B, T, F)
-        out, _ = self.lstm(x)
-        logits = self.head(out[:, -1, :])  # (B, 1)
-        return logits.squeeze(-1)
+# Re-export for backward compatibility
+__all__ = [
+    "LSTMLite",
+    "PrefetchOrder",
+    "ProactivePrefetchManager",
+    "PredictorKind",
+]
 
 
 @dataclass
@@ -43,11 +35,11 @@ class PrefetchOrder:
     token_ids: List[int]
     probability: float
     bytes_estimate: float = 0.0
+    predictor: str = "lstm_lite"
 
 
 @dataclass
 class PPMState:
-    features: Deque[np.ndarray] = field(default_factory=deque)
     staging: Set[int] = field(default_factory=set)
     last_order: Optional[PrefetchOrder] = None
 
@@ -58,9 +50,9 @@ class ProactivePrefetchManager:
     Prefetch candidate set under predicted next phase φ̂_{t+W}:
         F_t = top-K_{j ∉ HBM} score_{φ̂_{t+W}}(j, t+W)
 
-    Prefetch only promotes to a staging buffer; PCRP owns live HBM eviction.
-    False-alarm transitions release staging without modifying the resident set.
-    Bandwidth cap: B_pf ≤ 0.3 B_PCIe.
+    Predictors share this API (LSTM-lite default; also GRU-lite, MLP-W_h,
+    HMM, Threshold-CUSUM, Fixed-W). Prefetch only promotes to a staging
+    buffer; PCRP owns live HBM eviction. Bandwidth cap: B_pf ≤ 0.3 B_PCIe.
     """
 
     NEXT_PHASE = {
@@ -72,54 +64,54 @@ class ProactivePrefetchManager:
     def __init__(
         self,
         config: Optional[MemFlowConfig] = None,
-        model: Optional[LSTMLite] = None,
+        predictor: Optional[TransitionPredictor] = None,
         device: str = "cpu",
+        *,
+        model: Optional[torch.nn.Module] = None,  # legacy: wrap as LSTM-lite
     ) -> None:
         self.cfg = config or MemFlowConfig()
         self.device = device
-        self.model = model or LSTMLite(hidden=self.cfg.ppm_hidden)
-        self.model.to(device)
-        self.model.eval()
-        self.state = PPMState(
-            features=deque(maxlen=self.cfg.ppm_history),
-        )
-        self._trained = model is not None
+        if predictor is not None:
+            self.predictor = predictor
+        else:
+            kind = PredictorKind(self.cfg.ppm_predictor)
+            self.predictor = build_predictor(kind, self.cfg, device=device)
+            if model is not None and hasattr(self.predictor, "model"):
+                self.predictor.model = model.to(device)  # type: ignore[attr-defined]
+                self.predictor._trained = True  # type: ignore[attr-defined]
+        self.state = PPMState()
+
+    @property
+    def _trained(self) -> bool:
+        return bool(getattr(self.predictor, "_trained", not self.predictor.trainable))
 
     def reset(self) -> None:
-        self.state = PPMState(features=deque(maxlen=self.cfg.ppm_history))
+        self.predictor.reset()
+        self.state = PPMState()
+
+    def on_prefill(self, prompt_len: int) -> None:
+        self.predictor.on_prefill(prompt_len)
+
+    def on_phase_fire(self, step: int, phase: GenerationPhase) -> None:
+        self.predictor.on_phase_fire(step, phase)
 
     def load_weights(self, path: str) -> None:
+        if not hasattr(self.predictor, "load_state_dict"):
+            raise TypeError(f"{type(self.predictor).__name__} has no learned weights")
         ckpt = torch.load(path, map_location=self.device, weights_only=True)
-        self.model.load_state_dict(ckpt)
-        self.model.eval()
-        self._trained = True
+        self.predictor.load_state_dict(ckpt)  # type: ignore[attr-defined]
 
     def save_weights(self, path: str) -> None:
-        torch.save(self.model.state_dict(), path)
+        if not hasattr(self.predictor, "state_dict"):
+            raise TypeError(f"{type(self.predictor).__name__} has no learned weights")
+        torch.save(self.predictor.state_dict(), path)  # type: ignore[attr-defined]
 
-    def push_features(self, f_t: np.ndarray) -> None:
-        self.state.features.append(np.asarray(f_t, dtype=np.float32))
+    def push_features(self, f_t: np.ndarray, step: int = 0) -> None:
+        self.predictor.push(f_t, step)
 
-    @torch.no_grad()
     def transition_probability(self) -> float:
         """P(phase transition within next W steps)."""
-        hist = list(self.state.features)
-        if len(hist) < 2:
-            return 0.0
-        wh = self.cfg.ppm_history
-        if len(hist) < wh:
-            pad = [hist[0]] * (wh - len(hist))
-            hist = pad + hist
-        else:
-            hist = hist[-wh:]
-        x = torch.from_numpy(np.stack(hist, axis=0)).unsqueeze(0).to(self.device)
-        if self._trained:
-            logit = self.model(x)
-            return float(torch.sigmoid(logit).item())
-        # Untrained heuristic: high |ΔÊ| + CUSUM g
-        f = hist[-1]
-        score = abs(float(f[1])) * 8.0 + float(f[2]) / max(self.cfg.aepd_kappa, 1e-3)
-        return float(1.0 / (1.0 + np.exp(-score + 1.0)))
+        return self.predictor.probability()
 
     def maybe_prefetch(
         self,
@@ -167,6 +159,7 @@ class ProactivePrefetchManager:
             token_ids=ranked,
             probability=prob,
             bytes_estimate=len(ranked) * b_tok,
+            predictor=str(self.cfg.ppm_predictor),
         )
         self.state.last_order = order
         return order
@@ -201,46 +194,10 @@ class ProactivePrefetchManager:
         lr: float = 1e-3,
         batch_size: int = 32,
     ) -> Dict[str, float]:
-        """Train LSTM-lite on calibration episodes.
-
-        Each episode is (features[T, 4], labels[T]) where label[t]=1 if a
-        phase transition occurs in (t, t+W].
-        """
-        self.model.train()
-        opt = torch.optim.AdamW(self.model.parameters(), lr=lr)
-        loss_fn = nn.BCEWithLogitsLoss()
-
-        xs: List[torch.Tensor] = []
-        ys: List[torch.Tensor] = []
-        wh = self.cfg.ppm_history
-        for feats, labels in episodes:
-            T = feats.shape[0]
-            for t in range(wh - 1, T):
-                xs.append(torch.from_numpy(feats[t - wh + 1 : t + 1]))
-                ys.append(torch.tensor(float(labels[t])))
-
-        if not xs:
-            self.model.eval()
-            return {"loss": float("nan"), "n": 0}
-
-        X = torch.stack(xs).to(self.device)
-        Y = torch.stack(ys).to(self.device)
-        n = X.shape[0]
-        last_loss = 0.0
-        for _ in range(epochs):
-            perm = torch.randperm(n)
-            for i in range(0, n, batch_size):
-                idx = perm[i : i + batch_size]
-                opt.zero_grad()
-                logits = self.model(X[idx])
-                loss = loss_fn(logits, Y[idx])
-                loss.backward()
-                opt.step()
-                last_loss = float(loss.item())
-
-        self.model.eval()
-        self._trained = True
-        return {"loss": last_loss, "n": float(n)}
+        """Train / calibrate the active predictor on labeled episodes."""
+        return self.predictor.fit(
+            episodes, epochs=epochs, lr=lr, batch_size=batch_size
+        )
 
     @staticmethod
     def build_labels(

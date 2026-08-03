@@ -6,7 +6,7 @@ MemFlow is a generation-phase–aware KV retention framework with three coupled 
 
 1. **AEPD** — Attention Entropy Phase Detector (CUSUM on normalized attention entropy)
 2. **PCRP** — Phase-Conditioned Retention Policy (phase-specific scores, budgets, fp16→int8→int4 aging)
-3. **PPM** — Proactive Prefetch Manager (LSTM-lite forecasts transitions and pre-warms cold blocks)
+3. **PPM** — Proactive Prefetch Manager (default LSTM-lite; also GRU-lite / MLP / HMM / Threshold-CUSUM / Fixed-W)
 
 Python reference implementation with a synthetic decode demo, offline LSTM calibration, HuggingFace / vLLM-style integration shims, CUDA/C++ kernels, and unit tests.
 
@@ -86,11 +86,15 @@ CLI demo:
 python -m memflow.examples.demo_decode --prompt-len 4096 --gen-len 500
 ```
 
-Calibrate PPM LSTM-lite:
+Calibrate a PPM predictor:
 
 ```bash
-python -m memflow.examples.calibrate_lstm --episodes 50 --out ppm_lstm.pt
+python -m memflow.examples.calibrate_ppm --predictor lstm_lite --episodes 50 --out ppm_lstm.pt
+python -m memflow.examples.calibrate_ppm --predictor gru_lite --out ppm_gru.pt
+python -m memflow.examples.calibrate_ppm --predictor hmm
 ```
+
+Select at runtime via `MemFlowConfig(ppm_predictor=PrefetchPredictor.GRU_LITE)`.
 
 ## Decode-loop integration
 
@@ -126,32 +130,67 @@ hook.on_forward(outputs.attentions, step=current_len)
 | PCRP | μ_I / μ_II / μ_III | 0.85 / 0.50 / 0.15 |
 | PCRP | γ / σ (sink) | 0.99 / 5.0 |
 | PCRP budgets | M_I / M_II / M_III | 1.0 / 0.55 / 0.25 × M_max |
-| PPM | LSTM h / W_h / W | 32 / 50 / 20 |
+| PPM | LSTM/GRU h / W_h / W | 32 / 50 / 20 |
+| PPM | MLP width / κ_pf | 64 / 0.6 κ |
 
 Key formulae:
 
 - `E_t = H̄_t / log(t)`, `Ê_t = β Ê_{t-1} + (1-β) E_t`
 - `score_φ(j,t) = μ_φ · ā_j + (1-μ_φ) · r_j + σ · 1[sink(j)]`
 - `F_t = top-K_{j∉HBM} score_{φ̂_{t+W}}(j, t+W)`
+- Predictors share `f_t = (Ê_t, ΔÊ_t, g_t, σ²_t)` over window `W_h`
 
 Override via `MemFlowConfig(...)`.
+
+## Benchmarks, energy, profiling
+
+```bash
+# LongBench / RULER / SCROLLS (synthetic fixtures; or pass dataset roots)
+python scripts/run_benchmarks.py --synthetic --method memflow --out results/bench.json
+python scripts/run_benchmarks.py --method h2o --longbench-root /data/longbench
+
+# Cluster energy / cost (GPU + DRAM + PCIe + NVMe, $/1M tok)
+python scripts/run_energy.py --out results/energy.json
+
+# BW-Sweep (attention+KV bandwidth isolation) + Nsight command helpers
+python scripts/run_bw_sweep.py --device cpu --out results/bw_sweep.json
+python scripts/run_bw_sweep.py --print-ncu
+bash scripts/run_nsight.sh
+```
+
+## Serving: DuoAttention + beam
+
+```python
+from memflow.serving import (
+    DuoHeadClassifier, compose_duo_scores, duo_budgets, select_duo_resident,
+    BeamMemFlowController,
+)
+
+# DuoAttention: retrieval vs streaming heads with phase-specific budgets
+clf = DuoHeadClassifier(num_kv_heads=8, retrieval_frac=0.25)
+budgets = duo_budgets(cfg, duo_cfg, phase, seq_len)
+keep = select_duo_resident(compose_duo_scores(pcrp, phase, t, head_attn=attn, classifier=clf), budgets, seq_len=seq_len)
+
+# Beam search: shared AEPD phase from best beam; PCRP per beam
+beam = BeamMemFlowController(cfg, beam_width=4)
+beam.prefill(prompt_ids)
+result = beam.step_with_attentions(per_beam_attns, logits, step=t)
+# effective HBM ≈ shared_prefix + suffixes (≪ beam_width × full KV)
+```
 
 ## Package layout
 
 ```
-memflow/                 # Python control plane
-  config.py              # hyperparameters + aging schedules
-  phase.py / retention.py / prefetch.py
-  cache.py / controller.py
-  cuda_ext.py            # Facade over memflow._C
-  jit.py                 # torch.utils.cpp_extension JIT loader
-  integration/ examples/
-csrc/                    # CUDA + C++
-  include/memflow/       # Headers
-  cuda/                  # entropy / quantize / gather kernels
-  cpp/                   # AEPD, block manager, prefetch, pybind
+memflow/
+  eval/          # LongBench / RULER / SCROLLS + baselines
+  energy/        # cluster mJ/token and $/1M accounting
+  profiling/     # roofline ρ, BW-Sweep, Nsight helpers
+  serving/       # DuoAttention compose + beam shared phase
+  predictors.py  # PPM predictor family
+  ...
+csrc/            # CUDA + C++
+scripts/         # run_benchmarks / run_energy / run_bw_sweep / run_nsight
 tests/
-scripts/build_cuda.sh
 ```
 
 ## Tests
@@ -165,3 +204,4 @@ pytest -q
 - Entropy is normally reduced inside a fused attention kernel (`O(LH)`); this reference accepts full attention maps or pre-reduced per-head entropies.
 - Tier I/O is simulated in-process (pinned DMA / NVMe paths are interface-compatible with a C++ vLLM extension).
 - Production serving should keep the same control plane (`AEPD → PCRP → PPM`) while swapping `TierStore` for real GPU/CPU/NVMe block movers.
+- Dataset runners accept official JSON/JSONL roots; `--synthetic` exercises the full metrics path without downloads.

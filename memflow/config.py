@@ -25,6 +25,17 @@ class QuantTier(Enum):
     EVICTED = "evicted"
 
 
+class PrefetchPredictor(str, Enum):
+    """PPM predictor family (shared prefetch API; LSTM-lite is default)."""
+
+    LSTM_LITE = "lstm_lite"
+    GRU_LITE = "gru_lite"
+    MLP = "mlp"
+    HMM = "hmm"
+    THRESHOLD_CUSUM = "threshold_cusum"
+    FIXED_W = "fixed_w"
+
+
 @dataclass
 class AgingRule:
     """Per-phase quantization-aging rule and HBM budget fraction."""
@@ -67,7 +78,8 @@ class MemFlowConfig:
     )
     m_max_tokens: int | None = None
 
-    # PPM: LSTM-lite over f_t = (Ê_t, ΔÊ_t, g_t, σ²_t), horizon W
+    # PPM: predictors over f_t = (Ê_t, ΔÊ_t, g_t, σ²_t), horizon W
+    ppm_predictor: PrefetchPredictor = PrefetchPredictor.LSTM_LITE
     ppm_hidden: int = 32
     ppm_history: int = 50  # W_h
     ppm_horizon: int = 20  # W
@@ -75,6 +87,8 @@ class MemFlowConfig:
     ppm_prefetch_k: int = 256
     ppm_pcie_cap_frac: float = 0.30
     ppm_transition_threshold: float = 0.5
+    ppm_kappa_pf_frac: float = 0.6  # Threshold-CUSUM: κ_pf = 0.6 κ
+    ppm_mlp_width: int = 64
 
     bytes_per_token_fp16: float = 1.0
     pcie_peak_gbps: float = 12.0
