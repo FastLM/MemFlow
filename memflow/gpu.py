@@ -11,7 +11,7 @@ Data plane (only when K/V are supplied):
   * CPU / NVMe: bit-packed int8/int4/int2 rows with per-head scales, held in
     host memory. NVMe is a separate host arena (no disk I/O).
   * Prefetch: packed rows are copied into a device staging buffer on a side
-    CUDA stream and consumed at the next phase boundary.
+    CUDA stream and consumed when PCRP promotes them.
 
 Without K/V the controller runs in accounting-only mode.
 """
@@ -208,6 +208,7 @@ class GpuMemFlowController:
         self.m_max = 0
         self._cap = 0
         self._staged: set = set()
+        self._hold_until = -1
         self._staged_kv: Dict[int, torch.Tensor] = {}
         self._stage_event = None
         self._pool: Optional[torch.Tensor] = None
@@ -527,9 +528,9 @@ class GpuMemFlowController:
             self._apply_moves(idx.tolist(), a[idx].tolist())
             self._prefill_kv = None
         if fired:
-            self._wait_staging()
-            self._staged, self._staged_kv = set(), {}
-        elif self._staged:
+            # Reloads often trail the boundary, so keep staged rows for W steps.
+            self._hold_until = step + self.cfg.ppm_horizon
+        if self._staged:
             self._staged = {t for t in self._staged if a[t] == b[t]}
             self._staged_kv = {t: r for t, r in self._staged_kv.items() if t in self._staged}
 
@@ -537,8 +538,12 @@ class GpuMemFlowController:
         order_pf = None
         if fired:
             self.predictor.on_phase_fire(step, det)
+        elif step <= self._hold_until:
+            pass
         elif self.cfg.ppm_enabled and p < min(self.cfg.aepd_max_transitions, 2):
             order_pf = self._maybe_prefetch(step, p, a)
+        else:
+            self._drop_staging()
 
         pf = order_pf.bytes_estimate if order_pf else 0.0
         src, dst = b[moved], a[moved]
@@ -561,12 +566,16 @@ class GpuMemFlowController:
             self.traces.append(trace)
         return trace
 
+    def _drop_staging(self) -> None:
+        if self._staged or self._staged_kv:
+            self._wait_staging()
+            self._staged, self._staged_kv = set(), {}
+
     def _maybe_prefetch(self, step: int, p: int, tiers: np.ndarray) -> Optional[PrefetchOrder]:
         prob = self.predictor.probability()
         if prob < self.cfg.ppm_transition_threshold:
             if prob < 0.25:
-                self._wait_staging()
-                self._staged, self._staged_kv = set(), {}
+                self._drop_staging()
             return None
         nxt = p + 1
         # F_t = top-K cold tokens under the next phase's score at t+W.
@@ -582,6 +591,8 @@ class GpuMemFlowController:
         for t in cand:
             if t in self._staged:
                 continue
+            if len(self._staged) + len(new) >= k:
+                break
             cost = self.bpt * _SCALE[tiers[t]]
             if moved > 0 and moved + cost > cap:
                 break

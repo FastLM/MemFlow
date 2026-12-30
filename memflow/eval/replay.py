@@ -222,12 +222,13 @@ def replay_memflow(tr: Trace, cfg: MemFlowConfig, *, geom=(32, 8, 128),
                   sm["pcie_bytes"], sm["nvme_bytes"], int(sm["promoted"]), int(sm["prefetch_hits"]))
 
 
-def replay_baseline(tr: Trace, kind: str, budget: int, *, sinks: int = 4,
+def replay_baseline(tr: Trace, kind: str, budget, *, sinks: int = 4,
                     gen_len: Optional[int] = None) -> Replay:
     """Irreversible-eviction baselines with a fixed token budget.
 
     ``streaming``: sinks + recent window. ``h2o``: half heavy hitters, half
-    recent. ``topk``: clairvoyant upper bound that picks each step's top-k.
+    recent. ``topk``: clairvoyant upper bound that picks each step's top-k (accepts
+    a per-step budget array).
     """
     G = gen_len or tr.gen_len
     T = tr.prompt_len + G
@@ -256,7 +257,7 @@ def replay_baseline(tr: Trace, kind: str, budget: int, *, sinks: int = 4,
         t = tr.prompt_len + i + 1
         a = tr.row(i)
         if kind == "topk":
-            k = min(budget, t)
+            k = min(int(budget[i] if np.ndim(budget) else budget), t)
             cov[i] = np.partition(a, t - k)[t - k :].sum()
             hbm[i] = k
             continue

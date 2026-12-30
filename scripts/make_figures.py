@@ -196,8 +196,8 @@ def fig_policies(c: Ctx):
             T = tr.prompt_len + tr.gen_len
             m = c.run(tr, cfg)
             acc["MemFlow"].append((m.hbm.mean() / T, m.coverage.mean()))
-            for k, name in (("h2o", "H2O"), ("streaming", "StreamingLLM"), ("topk", "Top-k (clairvoyant)")):
-                b = replay_baseline(tr, k, max(8, int(round(m.hbm.mean()))))
+            for k, name in (("h2o", "H2O"), ("streaming", "StreamingLLM"), ("topk", "Top-k (clairvoyant, per-step)")):
+                b = replay_baseline(tr, k, m.hbm if k == "topk" else max(8, int(round(m.hbm.mean()))))
                 acc[name].append((b.hbm.mean() / T, b.coverage.mean()))
         for k, v in acc.items():
             res[k].append(np.mean(v, axis=0).tolist())
