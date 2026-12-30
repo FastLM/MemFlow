@@ -99,6 +99,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
         py::arg("cum_attn"), py::arg("last_hit"), py::arg("tier"),
         py::arg("is_sink"), py::arg("phase_dev"), py::arg("mu_tab"),
         py::arg("recency_gamma"), py::arg("sink_bonus"), py::arg("step"),
+        py::arg("obs_steps") = 0,
         "Phase-conditioned scores on device (phase read from device)");
 
   m.def("pcrp_age", &memflow::pcrp_age_cuda,

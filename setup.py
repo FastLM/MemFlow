@@ -135,7 +135,7 @@ if _want_cuda() or _want_cpu_ext():
 setup(
     name="memflow",
     version="0.2.0",
-    description="MemFlow: GPU-oriented generation-phase–aware KV cache retention for scalable LLM inference",
+    description="MemFlow: generation-phase–aware KV cache retention for scalable LLM inference",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
     packages=find_packages(include=["memflow", "memflow.*"]),

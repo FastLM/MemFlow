@@ -86,6 +86,7 @@ def test_matches_reference_policy():
     c = _ctrl(ppm_enabled=False)
     c.on_prefill(100)
     ref = PhaseConditionedRetentionPolicy(c.cfg)
+    ref.clock_origin = 100
     for j in range(100):
         ref.register_tokens([j], step=j + 1)
     for i in range(60):
@@ -105,16 +106,15 @@ def test_data_plane_bounded_and_correct(device):
     g = torch.Generator().manual_seed(2)
     K, V = torch.randn(180, 2, 2, 8, generator=g), torch.randn(180, 2, 2, 8, generator=g)
     c = _ctrl(device, ppm_predictor=PrefetchPredictor.ORACLE, oracle_boundaries=[140])
-    seed = torch.zeros(100)
-    seed[4:40] = 30.0  # old heavy hitters; newer tokens overtake them in Phase II
-    c.on_prefill(100, keys=K[:100], values=V[:100], prefill_attn=seed)
-    c.last_hit[40:60] = 120
+    c.on_prefill(100, keys=K[:100], values=V[:100])
     hits = 0
     for i in range(80):
         t = 101 + i
         ph = GenerationPhase.CONTEXT_SCAN if t < 140 else GenerationPhase.REASONING
         a = torch.zeros(t)
         a[4:8] = 0.02
+        if t == 138:
+            a[70:100] = 0.02  # demand for cold tokens inside the prefetch window
         a[0] = 1 - a.sum()
         tr = c.on_decode_step(t, a, new_key=K[t - 1], new_value=V[t - 1], phase=ph)
         hits += tr.prefetch_hits

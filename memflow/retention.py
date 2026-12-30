@@ -57,10 +57,12 @@ class PhaseConditionedRetentionPolicy:
         self.cfg = config or MemFlowConfig()
         self.tokens: Dict[int, TokenMeta] = {}
         self._t: int = 0
+        self.clock_origin: int = 0  # step at which observation starts
 
     def reset(self) -> None:
         self.tokens.clear()
         self._t = 0
+        self.clock_origin = 0
 
     def register_tokens(
         self,
@@ -127,7 +129,7 @@ class PhaseConditionedRetentionPolicy:
         """score_φ(j,t) = μ_φ · ā_j + (1−μ_φ) · r_j + σ · 1[sink(j)]."""
         meta = self.tokens[token_id]
         mu = self.cfg.mu[phase]
-        t = max(step, 1)
+        t = max(step - self.clock_origin, 1)
         a_bar = meta.cum_attn / t
         r = math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit))
         sink = self.cfg.sink_bonus if meta.is_sink else 0.0

@@ -104,6 +104,7 @@ class MemFlowKVCache:
         self._prompt_len = prompt_len
         self._step = prompt_len
         ids = list(range(prompt_len))
+        self.pcrp.clock_origin = prompt_len  # ā_j averages over decode steps
         # Prompt recency follows position, on the same clock as decode steps.
         for i in ids:
             self.pcrp.register_tokens([i], step=i + 1, as_sink_prefix=True)
@@ -148,7 +149,7 @@ class MemFlowKVCache:
         tid = token_id if token_id is not None else step - 1
         if new_key is not None and new_value is not None:
             self.append_token(tid, new_key, new_value, step)
-        elif token_id is not None and not self.store.blocks:
+        elif not self.store.blocks and attn_np.shape[-1] > tid >= self._prompt_len:
             self.pcrp.register_tokens([tid], step=step, as_sink_prefix=False)
 
         e_t = self._macro_entropy(attn_probs, attn_np, step=max(step, 2))

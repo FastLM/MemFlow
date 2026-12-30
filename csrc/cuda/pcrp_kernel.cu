@@ -53,6 +53,7 @@ __global__ void pcrp_score_kernel(
     float gamma,
     float sigma,
     int t,
+    int obs,
     int n,
     float* __restrict__ scores) {
   const int j = blockIdx.x * blockDim.x + threadIdx.x;
@@ -64,7 +65,7 @@ __global__ void pcrp_score_kernel(
   int phase = static_cast<int>(phase_dev[0]);
   phase = min(max(phase, 1), 3);
   const float mu = mu_tab[phase - 1];
-  const float a_bar = cum_attn[j] / static_cast<float>(max(t, 1));
+  const float a_bar = cum_attn[j] / static_cast<float>(max(obs, 1));
   const float r = expf(-gamma * static_cast<float>(max(t - last_hit[j], 0)));
   const float sink = is_sink[j] ? sigma : 0.f;
   scores[j] = mu * a_bar + (1.f - mu) * r + sink;
@@ -156,7 +157,8 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,
                               torch::Tensor mu_tab,
                               double recency_gamma,
                               double sink_bonus,
-                              int64_t step) {
+                              int64_t step,
+                              int64_t obs_steps) {
   c10::cuda::CUDAGuard guard(cum_attn.device());
   const int n = static_cast<int>(cum_attn.numel());
   TORCH_CHECK(cum_attn.is_cuda() && cum_attn.scalar_type() == torch::kFloat32,
@@ -176,7 +178,9 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,
       tier.data_ptr<int>(), sink_u8.data_ptr<uint8_t>(),
       phase_f.data_ptr<float>(), mu_tab.data_ptr<float>(),
       static_cast<float>(recency_gamma), static_cast<float>(sink_bonus),
-      static_cast<int>(step), n, scores.data_ptr<float>());
+      static_cast<int>(step),
+      static_cast<int>(obs_steps > 0 ? obs_steps : step), n,
+      scores.data_ptr<float>());
   MEMFLOW_CUDA_CHECK(cudaGetLastError());
   return scores;
 }

@@ -256,6 +256,7 @@ class GpuMemFlowController:
         self._budgets = [max(1, int(self.m_max * self.cfg.budget_frac[p])) for p in _PHASES]
         self._alloc(max(64, prompt_len + max(gen_len_hint, 64)))
         self.n = prompt_len
+        self._origin = prompt_len
         pos = torch.arange(1, prompt_len + 1, dtype=torch.int32, device=self.device)
         self.last_hit[:prompt_len] = pos
         self.tier_enter[:prompt_len] = pos
@@ -263,6 +264,7 @@ class GpuMemFlowController:
         self.is_sink[: min(prompt_len, self.cfg.num_sink_tokens)] = 1
         if prefill_attn is not None:
             self.cum_attn[:prompt_len] = torch.as_tensor(prefill_attn, dtype=torch.float32).to(self.device)
+            self._origin -= max(0, round(float(self.cum_attn[:prompt_len].sum())))
         self.predictor.on_prefill(prompt_len)
         self._pending: Dict[int, torch.Tensor] = {}
         if keys is not None and values is not None:
@@ -409,15 +411,16 @@ class GpuMemFlowController:
 
     def _scores(self, phase_idx: int, step: int) -> torch.Tensor:
         n = self.n
+        obs = max(step - self._origin, 1)  # ā_j averages over observed steps
         if self.use_kernels:
             ph = torch.tensor([float(phase_idx + 1)], device=self.device)
             return cuda_ext.pcrp_score(
                 self.cum_attn[:n], self.last_hit[:n], self.tier[:n], self.is_sink[:n], ph,
-                self._mu, self.cfg.recency_gamma, self.cfg.sink_bonus, step,
+                self._mu, self.cfg.recency_gamma, self.cfg.sink_bonus, step, obs,
             )
         mu = self.cfg.mu[_PHASES[phase_idx]]
         age = (step - self.last_hit[:n]).clamp_min(0).float()
-        s = mu * self.cum_attn[:n] / max(step, 1) + (1 - mu) * torch.exp(-self.cfg.recency_gamma * age)
+        s = mu * self.cum_attn[:n] / obs + (1 - mu) * torch.exp(-self.cfg.recency_gamma * age)
         s = s + self.cfg.sink_bonus * self.is_sink[:n].float()
         return s.masked_fill(self.tier[:n] == _EV, -1e30)
 
@@ -566,10 +569,13 @@ class GpuMemFlowController:
                 self._staged, self._staged_kv = set(), {}
             return None
         nxt = p + 1
+        # F_t = top-K cold tokens under the next phase's score at t+W.
         scores = self._scores(nxt, step + self.cfg.ppm_horizon)
-        k = min(self._budgets[nxt], self.n)
+        cur = self.tier[: self.n]
+        scores = scores.masked_fill((cur == _HBM) | (cur == _EV), -1e30)
+        k = min(self.cfg.ppm_prefetch_k, self._budgets[nxt], self.n)
         top = torch.topk(scores, k).indices.cpu().numpy()
-        cand = [int(t) for t in top if tiers[t] not in (_HBM, _EV)][: self.cfg.ppm_prefetch_k]
+        cand = [int(t) for t in top if tiers[t] not in (_HBM, _EV)]
         if not cand:
             return None
         cap, moved, new = self.cfg.prefetch_cap_bytes(), 0.0, []

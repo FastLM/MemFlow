@@ -121,6 +121,8 @@ class MemFlowController:
             entropy_schedule = _default_entropy_schedule(gen_len)
 
         traces: List[StepTrace] = []
+        # A handful of heads is enough for the demo and keeps it fast.
+        n_l, n_h = min(self.cache.num_layers, 2), min(self.cache.num_kv_heads, 4)
         for i in range(gen_len):
             step = prompt_len + i + 1
             t_prefix = step
@@ -130,8 +132,8 @@ class MemFlowController:
                 target_e,
                 phase_hint=_phase_from_progress(i, gen_len),
                 rng=rng,
-                num_layers=self.cache.num_layers,
-                num_heads=self.cache.num_kv_heads,
+                num_layers=n_l,
+                num_heads=n_h,
             )
             tr = self.on_decode_step(step, attn, token_id=prompt_len + i)
             traces.append(tr)
@@ -139,21 +141,19 @@ class MemFlowController:
 
 
 def _default_entropy_schedule(gen_len: int) -> List[float]:
-    """Piecewise schedule: Phase I high, II plateau+osc, III decay (Fig. 2)."""
+    """Piecewise schedule: Phase I high, II plateau+osc, III decay."""
     t1 = max(1, int(0.16 * gen_len))
     t2 = max(t1 + 1, int(0.50 * gen_len))
     out: List[float] = []
     for i in range(gen_len):
         if i <= t1:
-            # rising toward ~0.85
-            out.append(0.70 + 0.15 * (i / max(t1, 1)))
+            out.append(0.82 + 0.03 * (i / max(t1, 1)))
         elif i <= t2:
             # plateau ~0.55 with oscillation
-            out.append(0.55 + 0.08 * np.sin(i / 3.0))
+            out.append(0.58 + 0.03 * np.sin(i / 3.0))
         else:
-            # monotonic decay toward ~0.25
             frac = (i - t2) / max(gen_len - t2, 1)
-            out.append(0.55 - 0.30 * frac)
+            out.append(0.40 - 0.15 * frac)
     return out
 
 
@@ -176,47 +176,26 @@ def _synthetic_attention(
     num_layers: int,
     num_heads: int,
 ) -> np.ndarray:
-    """Build (L, H, t) attention with approximate normalized entropy target_e."""
-    # Base distribution by phase
-    idx = np.arange(t)
-    if phase_hint == GenerationPhase.CONTEXT_SCAN:
-        logits = np.zeros(t)
-    elif phase_hint == GenerationPhase.REASONING:
-        # Focal span near middle of prompt
-        center = max(1, t // 3)
-        logits = -0.01 * (idx - center) ** 2
-        logits[-32:] += 1.5  # local refs
-    else:
-        # Recency + sinks
-        logits = -0.05 * (t - 1 - idx)
+    """Build (L, H, t) attention whose normalized entropy matches the target."""
+    idx = np.arange(t, dtype=np.float64)
+    logits = rng.standard_normal(t)
+    if phase_hint == GenerationPhase.REASONING:
+        logits += 3.0 * np.exp(-(((idx - t / 3) / max(t / 20, 2)) ** 2))
+        logits[-32:] += 1.5
+    elif phase_hint == GenerationPhase.SYNTHESIS:
+        logits += -0.05 * (t - 1 - idx)
         logits[:4] += 3.0
+    logits = (logits - logits.mean()) / max(logits.std(), 1e-9)
 
-    # Temperature search to match target macro entropy approximately
-    temp = 1.0
-    for _ in range(8):
-        p = _softmax(logits / temp)
-        h = -np.sum(p * np.log(np.clip(p, 1e-12, 1.0)))
-        e = h / np.log(max(t, 2))
-        if e > target_entropy + 0.02:
-            temp *= 0.85  # sharper
-        elif e < target_entropy - 0.02:
-            temp *= 1.15  # flatter
-        else:
-            break
-    p = _softmax(logits / temp)
-    # Broadcast with small head noise
-    attn = np.stack(
-        [
-            np.stack(
-                [np.clip(p + 0.01 * rng.standard_normal(t), 1e-8, None) for _ in range(num_heads)],
-                axis=0,
-            )
-            for _ in range(num_layers)
-        ],
-        axis=0,
-    )
-    attn = attn / attn.sum(axis=-1, keepdims=True)
-    return attn.astype(np.float32)
+    # Bisection on the inverse temperature.
+    lo, hi, norm = -6.0, 6.0, np.log(max(t, 2))
+    for _ in range(18):
+        mid = 0.5 * (lo + hi)
+        p = _softmax(logits * np.exp(mid))
+        e = -np.sum(p * np.log(np.clip(p, 1e-300, 1.0))) / norm
+        lo, hi = (mid, hi) if e > target_entropy else (lo, mid)
+    attn = p * rng.uniform(0.9, 1.1, size=(num_layers, num_heads, t))
+    return (attn / attn.sum(axis=-1, keepdims=True)).astype(np.float32)
 
 
 def _softmax(x: np.ndarray) -> np.ndarray:

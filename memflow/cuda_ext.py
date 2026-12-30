@@ -200,11 +200,12 @@ def pcrp_score(
     recency_gamma: float,
     sink_bonus: float,
     step: int,
+    obs_steps: int = 0,
 ) -> torch.Tensor:
     """score_φ(j,t) on device; the phase label is read from device memory."""
     return _C.pcrp_score(
         cum_attn, last_hit, tier, is_sink, phase_dev, mu_tab,
-        float(recency_gamma), float(sink_bonus), int(step),
+        float(recency_gamma), float(sink_bonus), int(step), int(obs_steps),
     )
 
 

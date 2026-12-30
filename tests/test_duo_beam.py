@@ -75,7 +75,8 @@ def test_beam_shared_phase():
 def test_beam_footprint_ratio():
     cfg = MemFlowConfig(m_max_tokens=100)
     greedy = MemFlowController(cfg, num_layers=2, num_kv_heads=2, head_dim=8)
-    greedy.run_synthetic_episode(64, 40, seed=0)
+    # Flat schedule keeps greedy in the same phase as the beams.
+    greedy.run_synthetic_episode(64, 40, seed=0, entropy_schedule=[0.8] * 40)
     greedy_hbm = len(greedy.cache.pcrp.hbm_set())
 
     beam = BeamMemFlowController(

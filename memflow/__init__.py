@@ -11,8 +11,6 @@ from memflow import cuda_ext
 
 
 def __getattr__(name: str):
-    # Lazy: memflow.gpu imports torch CUDA helpers but only requires a GPU
-    # at GpuMemFlowController construction time.
     if name in ("GpuMemFlowController", "GpuStepTrace"):
         from memflow import gpu
 
