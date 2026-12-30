@@ -449,7 +449,8 @@ def cluster_cost(c: Ctx):
     ax = fig.add_subplot(2, 2, 4, polar=True)
     axes = [("usd_per_1m", -1, "cost eff."), ("spill", -1, "spill thrift"), ("node_tok_s", 1, "throughput"),
             ("coverage", 1, "coverage"), ("p95_ms", -1, "tail lat.")]
-    M = np.array([[d[m][k] * s for k, s, _ in axes] for m in names if d[m]["coverage"] is not None])
+    M = np.array([[d[m]["usd_per_1m_tok" if k == "usd_per_1m" else k] * s
+                   for k, s, _ in axes] for m in names if d[m]["coverage"] is not None])
     M = (M - M.min(0)) / np.maximum(np.ptp(M, 0), 1e-12)
     ang = np.linspace(0, 2 * np.pi, len(axes), endpoint=False).tolist()
     for m, v in zip([m for m in names if d[m]["coverage"] is not None], M):
