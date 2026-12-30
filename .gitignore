@@ -22,5 +22,7 @@ torch_extensions/
 memflow/_C*.so
 csrc/**/*.o
 results/
+data/
+models/
 ncu_memflow*
 nsys_memflow*
