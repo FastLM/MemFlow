@@ -102,25 +102,24 @@ float PhaseAwareBlockManager::score(int32_t token_id, Phase phase,
   float t = static_cast<float>(std::max<int64_t>(step, 1));
   float a_bar = m.cum_attn / t;
   float r = std::exp(-params_.recency_gamma *
-                     static_cast<float>(step - m.last_hit));
+                     static_cast<float>(std::max<int64_t>(0, step - m.last_hit)));
   float sink = m.is_sink ? params_.sink_bonus : 0.f;
   return mu * a_bar + (1.f - mu) * r + sink;
 }
 
+static bool on_cpu(QuantTier t) {
+  return t == QuantTier::kCpuInt8 || t == QuantTier::kCpuInt4;
+}
+static bool on_nvme(QuantTier t) {
+  return t == QuantTier::kNvmeInt4 || t == QuantTier::kNvmeInt2;
+}
+
 QuantTier PhaseAwareBlockManager::next_tier(QuantTier cur, Phase phase) const {
-  // Aging: HBM fp16 → CPU int8 → NVMe int4 (Phase III: fp16 → int4 → int2)
-  if (cur == QuantTier::kHbmFp16) {
-    return (phase == Phase::kSynthesis) ? QuantTier::kNvmeInt4
-                                        : QuantTier::kCpuInt8;
-  }
-  if (cur == QuantTier::kCpuInt8) {
-    return QuantTier::kNvmeInt4;
-  }
-  if (cur == QuantTier::kNvmeInt4) {
-    return (phase == Phase::kSynthesis) ? QuantTier::kNvmeInt2
-                                        : QuantTier::kEvicted;
-  }
-  if (cur == QuantTier::kNvmeInt2) return QuantTier::kEvicted;
+  // HBM fp16 → CPU int8 → NVMe int4 (Phase III: fp16 → int4 → int2)
+  const bool p3 = phase == Phase::kSynthesis;
+  if (cur == QuantTier::kHbmFp16)
+    return p3 ? QuantTier::kCpuInt4 : QuantTier::kCpuInt8;
+  if (on_cpu(cur)) return p3 ? QuantTier::kNvmeInt2 : QuantTier::kNvmeInt4;
   return QuantTier::kEvicted;
 }
 
@@ -136,7 +135,8 @@ EvictionResult PhaseAwareBlockManager::evict(Phase phase, int64_t step,
   const int age_limit = nvme_evict_age(phase);
 
   std::sort(resident.begin(), resident.end(), [&](int32_t a, int32_t b) {
-    return score(a, phase, step) > score(b, phase, step);
+    float sa = score(a, phase, step), sb = score(b, phase, step);
+    return sa != sb ? sa > sb : a > b;
   });
 
   EvictionResult out;
@@ -152,18 +152,19 @@ EvictionResult PhaseAwareBlockManager::evict(Phase phase, int64_t step,
       }
       out.kept_hbm.push_back(j);
     } else {
-      QuantTier nt = next_tier(meta.tier, phase);
-      if (nt != meta.tier) {
-        meta.tier = nt;
+      const int64_t age = step - meta.tier_enter_step;
+      if (meta.tier == QuantTier::kHbmFp16 ||
+          (on_cpu(meta.tier) && age >= params_.prefetch_horizon_w)) {
+        meta.tier = next_tier(meta.tier, phase);
         meta.tier_enter_step = step;
-      }
-      out.demoted.emplace_back(j, meta.tier);
-      bool on_nvme = meta.tier == QuantTier::kNvmeInt4 ||
-                     meta.tier == QuantTier::kNvmeInt2;
-      if (on_nvme && (step - meta.tier_enter_step) > age_limit) {
+      } else if (on_nvme(meta.tier) && age > age_limit) {
         meta.tier = QuantTier::kEvicted;
         out.evicted.push_back(j);
+      } else if (phase == Phase::kSynthesis) {
+        if (meta.tier == QuantTier::kCpuInt8) meta.tier = QuantTier::kCpuInt4;
+        if (meta.tier == QuantTier::kNvmeInt4) meta.tier = QuantTier::kNvmeInt2;
       }
+      out.demoted.emplace_back(j, meta.tier);
     }
   }
   return out;
@@ -226,9 +227,7 @@ std::vector<int32_t> PhaseAwareBlockManager::hbm_tokens() const {
 std::vector<int32_t> PhaseAwareBlockManager::cold_tokens() const {
   std::vector<int32_t> out;
   for (const auto& kv : tokens_) {
-    if (kv.second.tier == QuantTier::kCpuInt8 ||
-        kv.second.tier == QuantTier::kNvmeInt4 ||
-        kv.second.tier == QuantTier::kNvmeInt2) {
+    if (on_cpu(kv.second.tier) || on_nvme(kv.second.tier)) {
       out.push_back(kv.first);
     }
   }

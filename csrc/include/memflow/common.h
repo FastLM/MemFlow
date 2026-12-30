@@ -18,6 +18,7 @@ enum class QuantTier : int32_t {
   kNvmeInt4 = 2,
   kNvmeInt2 = 3,
   kEvicted = 4,
+  kCpuInt4 = 5,  // Phase III CPU tier (appended to keep ids stable)
 };
 
 struct AepdParams {
@@ -26,14 +27,16 @@ struct AepdParams {
   float beta = 0.9f;
   int trailing_mean_window = 512;
   int max_transitions = 2;
+  int refractory = 10;
+  bool fire_on_rise = false;
 };
 
 struct PcrpParams {
   float mu_i = 0.85f;
   float mu_ii = 0.50f;
   float mu_iii = 0.15f;
-  // Exponent rate in r_j = exp(-gamma * age); -ln(0.97) ~= 0.0305 matches
-  // the paper's per-step decay base 0.97 (soft recency window W_r ~ 200).
+  // Exponent rate in r_j = exp(-gamma * age); -ln(0.97) ~= 0.0305 =
+  // per-step decay base 0.97 (soft recency window W_r ~ 200).
   float recency_gamma = 0.0305f;
   float sink_bonus = 5.0f;
   int num_sink_tokens = 4;

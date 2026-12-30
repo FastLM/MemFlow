@@ -68,6 +68,7 @@ class MemFlowBlockManager:
             order = [
                 QuantTier.HBM_FP16,
                 QuantTier.CPU_INT8,
+                QuantTier.CPU_INT4,
                 QuantTier.NVME_INT4,
                 QuantTier.NVME_INT2,
                 QuantTier.EVICTED,

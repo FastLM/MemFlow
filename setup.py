@@ -147,6 +147,7 @@ setup(
         "dev": ["pytest>=7.4", "ruff>=0.4"],
         "transformers": ["transformers>=4.40", "accelerate>=0.28"],
         "cuda": ["ninja"],
+        "figures": ["matplotlib>=3.7"],
     },
     entry_points={
         "console_scripts": [

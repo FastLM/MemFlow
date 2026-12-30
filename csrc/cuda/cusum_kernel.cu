@@ -24,105 +24,92 @@ __global__ void aepd_update_kernel(
     float delta0,
     float beta,
     int max_transitions,
-    int var_window) {
-  // Single-thread controller update.
+    int var_window,
+    int refractory,
+    bool fire_on_rise) {
   if (threadIdx.x != 0 || blockIdx.x != 0) return;
 
-  float e_t = fminf(fmaxf(e_t_ptr[0], 0.f), 1.f);
+  const float e_t = fminf(fmaxf(e_t_ptr[0], 0.f), 1.f);
   float* ring = state + AEPD_STATE_HEADER;
-
-  const float count = state[AEPD_IDX_COUNT];
+  int cnt = static_cast<int>(state[AEPD_IDX_COUNT]);
+  int head = static_cast<int>(state[AEPD_IDX_HEAD]);
+  float ring_sum = state[AEPD_IDX_RING_SUM];
   state[AEPD_IDX_FIRED] = 0.f;
   state[AEPD_IDX_E_RAW] = e_t;
 
-  if (count < 0.5f) {
-    // First sample: initialize EMA, no fire.
+  if (cnt == 0) {
     state[AEPD_IDX_EMA] = e_t;
     state[AEPD_IDX_PREV_EMA] = e_t;
     ring[0] = e_t;
     state[AEPD_IDX_RING_SUM] = e_t;
     state[AEPD_IDX_COUNT] = 1.f;
-    state[AEPD_IDX_HEAD] = (window > 1) ? 1.f : 0.f;
-    state[AEPD_IDX_DELTA_EMA] = 0.f;
-    state[AEPD_IDX_SIGMA2] = 0.f;
+    state[AEPD_IDX_HEAD] = static_cast<float>(1 % window);
     return;
   }
 
-  // Ê_t = β Ê_{t-1} + (1-β) E_t
   const float ema_prev = state[AEPD_IDX_EMA];
   const float ema = beta * ema_prev + (1.f - beta) * e_t;
+  const float delta = ema - ema_prev;
   state[AEPD_IDX_PREV_EMA] = ema_prev;
   state[AEPD_IDX_EMA] = ema;
+  state[AEPD_IDX_DELTA_EMA] = delta;
 
-  // Ring push (trailing mean window).
-  int head = static_cast<int>(state[AEPD_IDX_HEAD]);
-  float ring_sum = state[AEPD_IDX_RING_SUM];
-  float cnt = count;
-  if (static_cast<int>(cnt) < window) {
-    ring[head] = ema;
-    ring_sum += ema;
-    head = (head + 1) % window;
-    cnt += 1.f;
+  int cooldown = static_cast<int>(state[AEPD_IDX_COOLDOWN]);
+  const float x = cooldown > 0 ? e_t : ema;
+  if (cnt < window) {
+    ++cnt;
   } else {
-    ring_sum += ema - ring[head];
-    ring[head] = ema;
-    head = (head + 1) % window;
+    ring_sum -= ring[head];
   }
+  ring[head] = x;
+  ring_sum += x;
+  head = (head + 1) % window;
+
+  if (cooldown > 0) {
+    --cooldown;
+  } else {
+    const float z = ema - ring_sum / static_cast<float>(cnt);
+    float s_plus = fmaxf(0.f, beta * state[AEPD_IDX_S_PLUS] + (z - delta0));
+    float s_minus = fmaxf(0.f, beta * state[AEPD_IDX_S_MINUS] - (z + delta0));
+    const float move = fire_on_rise ? fabsf(delta) : fmaxf(0.f, -delta);
+    float g = fmaxf(0.f, state[AEPD_IDX_G] + move - delta0);
+    float score = fmaxf(s_minus, g);
+    if (fire_on_rise) score = fmaxf(score, s_plus);
+    const int transitions = static_cast<int>(state[AEPD_IDX_TRANSITIONS]);
+    if (score > kappa && transitions < min(max_transitions, 2)) {
+      state[AEPD_IDX_PHASE] = fminf(3.f, state[AEPD_IDX_PHASE] + 1.f);
+      state[AEPD_IDX_TRANSITIONS] = static_cast<float>(transitions + 1);
+      state[AEPD_IDX_FIRED] = 1.f;
+      s_plus = s_minus = g = score = 0.f;
+      ring[0] = e_t;
+      ring_sum = e_t;
+      cnt = 1;
+      head = 1 % window;
+      cooldown = refractory;
+    }
+    state[AEPD_IDX_S_PLUS] = s_plus;
+    state[AEPD_IDX_S_MINUS] = s_minus;
+    state[AEPD_IDX_G] = g;
+    state[AEPD_IDX_SCORE] = score;
+  }
+  state[AEPD_IDX_COOLDOWN] = static_cast<float>(cooldown);
   state[AEPD_IDX_HEAD] = static_cast<float>(head);
   state[AEPD_IDX_RING_SUM] = ring_sum;
-  state[AEPD_IDX_COUNT] = cnt;
+  state[AEPD_IDX_COUNT] = static_cast<float>(cnt);
 
-  // z_t = Ê_t - μ̂_t (μ̂ over trailing window)
-  const float mu_hat = ring_sum / cnt;
-  const float z = ema - mu_hat;
-
-  // S⁺/S⁻ with leak β; one-sided g on |ΔÊ|
-  float s_plus = fmaxf(0.f, beta * state[AEPD_IDX_S_PLUS] + (z - delta0));
-  float s_minus = fmaxf(0.f, beta * state[AEPD_IDX_S_MINUS] - (z + delta0));
-  const float delta_ema = fabsf(ema - ema_prev);
-  float g = fmaxf(0.f, state[AEPD_IDX_G] + delta_ema - delta0);
-  state[AEPD_IDX_DELTA_EMA] = delta_ema;
-
-  const float score = fmaxf(fmaxf(s_plus, s_minus), g);
-  int transitions = static_cast<int>(state[AEPD_IDX_TRANSITIONS]);
-  if (score > kappa && transitions < max_transitions) {
-    int phase = static_cast<int>(state[AEPD_IDX_PHASE]);
-    if (phase == 1) {
-      phase = 2;  // I → II
-    } else if (phase == 2) {
-      phase = 3;  // II → III
-    }
-    state[AEPD_IDX_PHASE] = static_cast<float>(phase);
-    state[AEPD_IDX_TRANSITIONS] = static_cast<float>(transitions + 1);
-    s_plus = s_minus = g = 0.f;
-    state[AEPD_IDX_FIRED] = 1.f;
-  }
-  state[AEPD_IDX_S_PLUS] = s_plus;
-  state[AEPD_IDX_S_MINUS] = s_minus;
-  state[AEPD_IDX_G] = g;
-
-  // σ² over the last min(count, var_window) ring entries (PPM feature).
-  const int n = static_cast<int>(cnt);
-  const int vw = min(min(n, var_window), window);
+  const int vw = min(cnt, var_window);
+  float var = 0.f;
   if (vw > 1) {
-    // Entries from oldest to newest starting at (head - n) mod window; the
-    // variance is order-independent, so walk the vw slots ending at head-1.
     float mean = 0.f;
-    for (int i = 0; i < vw; ++i) {
-      int idx = (head - 1 - i + 2 * window) % window;
-      mean += ring[idx];
-    }
+    for (int i = 0; i < vw; ++i) mean += ring[(head - 1 - i + window) % window];
     mean /= static_cast<float>(vw);
-    float acc = 0.f;
     for (int i = 0; i < vw; ++i) {
-      int idx = (head - 1 - i + 2 * window) % window;
-      const float d = ring[idx] - mean;
-      acc += d * d;
+      const float d = ring[(head - 1 - i + window) % window] - mean;
+      var += d * d;
     }
-    state[AEPD_IDX_SIGMA2] = acc / static_cast<float>(vw);
-  } else {
-    state[AEPD_IDX_SIGMA2] = 0.f;
+    var /= static_cast<float>(vw);
   }
+  state[AEPD_IDX_SIGMA2] = var;
 }
 
 }  // namespace
@@ -145,7 +132,9 @@ void aepd_update_cuda(torch::Tensor e_t,
                       double delta0,
                       double beta,
                       int64_t max_transitions,
-                      int64_t sigma2_var_window) {
+                      int64_t sigma2_var_window,
+                      int64_t refractory,
+                      bool fire_on_rise) {
   c10::cuda::CUDAGuard guard(state.device());
   TORCH_CHECK(e_t.is_cuda() && state.is_cuda(), "e_t/state must be CUDA");
   TORCH_CHECK(e_t.scalar_type() == torch::kFloat32 && e_t.numel() == 1,
@@ -160,7 +149,8 @@ void aepd_update_cuda(torch::Tensor e_t,
       e_t.data_ptr<float>(), state.data_ptr<float>(), window,
       static_cast<float>(kappa), static_cast<float>(delta0),
       static_cast<float>(beta), static_cast<int>(max_transitions),
-      static_cast<int>(sigma2_var_window));
+      static_cast<int>(sigma2_var_window), static_cast<int>(refractory),
+      fire_on_rise);
   MEMFLOW_CUDA_CHECK(cudaGetLastError());
 }
 

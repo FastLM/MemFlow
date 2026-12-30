@@ -10,9 +10,11 @@
 //   score_φ(j,t) = μ_φ · ā_j^(t) + (1-μ_φ) · r_j^(t) + σ · 1[sink(j)]
 //   ā_j^(t) = cum_attn_j / t,  r_j^(t) = exp(-γ (t - τ_j))
 //
-// Eviction keeps the top-k_max = ⌊M_φ / b_KV⌋ tokens HBM-resident and ages
-// the rest one tier per step (HBM fp16 → CPU int8 → NVMe int4/int2 → evict),
-// with a phase-dependent NVMe age limit (3W / 2W / W steps).
+// Eviction keeps the top-k_max = ⌊M_φ / b_KV⌋ tokens HBM-resident. The rest
+// go to the CPU tier, then NVMe after `cpu_dwell` steps, and are evicted
+// after the phase-dependent NVMe age limit (3W / 2W / W).
+// Tier ids: 0 HBM fp16, 1 CPU int8, 2 NVMe int4, 3 NVMe int2, 4 evicted,
+// 5 CPU int4.
 
 #include <torch/extension.h>
 
@@ -29,7 +31,7 @@ void pcrp_observe_cuda(torch::Tensor mass,      // [N] float32 CUDA
 // Phase-conditioned scores for all slots. `phase_dev` is a device int32/float
 // scalar (typically a view into the AEPD state) so no host sync is needed.
 // mu_tab is a device float32[3] (μ_I, μ_II, μ_III). Evicted slots
-// (tier == kEvicted) receive -INF so they never re-enter the top-k.
+// (tier == kEvicted) receive -1e30 so they never re-enter the top-k.
 torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,   // [N] f32
                               torch::Tensor last_hit,   // [N] i32
                               torch::Tensor tier,       // [N] i32
@@ -41,12 +43,12 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,   // [N] f32
                               int64_t step);
 
 // Age tokens ranked at positions ≥ k_max in `order` (descending score order)
-// one tier down; promote positions < k_max back to HBM fp16. Permanently
+// and promote positions < k_max back to HBM fp16. Permanently
 // evict NVMe-resident tokens whose age exceeds the phase age limit.
 // k_max, the phase, and the per-phase aging rules are all read from device
 // memory, so the whole step completes without host synchronization.
 // Rule tables are device int32[3] indexed by (phase - 1):
-//   hbm_to_cpu_tab:  HBM demotion target   (I/II: CPU_INT8, III: NVME_INT4)
+//   hbm_to_cpu_tab:  HBM demotion target   (I/II: CPU_INT8, III: CPU_INT4)
 //   cpu_to_nvme_tab: CPU demotion target   (I/II: NVME_INT4, III: NVME_INT2)
 //   age_limit_tab:   NVMe age limit steps  (I/II/III: 3W / 2W / W)
 void pcrp_age_cuda(torch::Tensor order,           // [N] int64 CUDA (desc)
@@ -57,6 +59,7 @@ void pcrp_age_cuda(torch::Tensor order,           // [N] int64 CUDA (desc)
                    int64_t step,
                    torch::Tensor hbm_to_cpu_tab,   // [3] i32 CUDA
                    torch::Tensor cpu_to_nvme_tab,  // [3] i32 CUDA
-                   torch::Tensor age_limit_tab);   // [3] i32 CUDA
+                   torch::Tensor age_limit_tab,    // [3] i32 CUDA
+                   int64_t cpu_dwell);
 
 }  // namespace memflow

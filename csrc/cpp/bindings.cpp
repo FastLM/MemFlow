@@ -86,7 +86,8 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
         py::arg("e_t"), py::arg("state"), py::arg("step"),
         py::arg("kappa") = 0.15, py::arg("delta0") = 0.02,
         py::arg("beta") = 0.9, py::arg("max_transitions") = 2,
-        py::arg("sigma2_var_window") = 128,
+        py::arg("sigma2_var_window") = 128, py::arg("refractory") = 10,
+        py::arg("fire_on_rise") = false,
         "In-place device CUSUM update from a device entropy scalar");
 
   m.def("pcrp_observe", &memflow::pcrp_observe_cuda,
@@ -104,7 +105,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
         py::arg("order"), py::arg("k_max_dev"), py::arg("tier"),
         py::arg("tier_enter"), py::arg("phase_dev"), py::arg("step"),
         py::arg("hbm_to_cpu_tab"), py::arg("cpu_to_nvme_tab"),
-        py::arg("age_limit_tab"),
+        py::arg("age_limit_tab"), py::arg("cpu_dwell") = 20,
         "Device aging: promote top-k_max, demote/age the rest per phase");
 #endif
 
@@ -119,7 +120,8 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
       .value("CPU_INT8", memflow::QuantTier::kCpuInt8)
       .value("NVME_INT4", memflow::QuantTier::kNvmeInt4)
       .value("NVME_INT2", memflow::QuantTier::kNvmeInt2)
-      .value("EVICTED", memflow::QuantTier::kEvicted);
+      .value("EVICTED", memflow::QuantTier::kEvicted)
+      .value("CPU_INT4", memflow::QuantTier::kCpuInt4);
 
   py::class_<memflow::AepdParams>(m, "AepdParams")
       .def(py::init<>())
@@ -128,7 +130,9 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
       .def_readwrite("beta", &memflow::AepdParams::beta)
       .def_readwrite("trailing_mean_window",
                      &memflow::AepdParams::trailing_mean_window)
-      .def_readwrite("max_transitions", &memflow::AepdParams::max_transitions);
+      .def_readwrite("max_transitions", &memflow::AepdParams::max_transitions)
+      .def_readwrite("refractory", &memflow::AepdParams::refractory)
+      .def_readwrite("fire_on_rise", &memflow::AepdParams::fire_on_rise);
 
   py::class_<memflow::AepdFeature>(m, "AepdFeature")
       .def_readonly("ema", &memflow::AepdFeature::ema)

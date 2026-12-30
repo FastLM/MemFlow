@@ -13,7 +13,8 @@ namespace memflow {
 //   S⁺_t = max{0, β S⁺_{t-1} + (z_t - δ₀)}
 //   S⁻_t = max{0, β S⁻_{t-1} - (z_t + δ₀)}
 //   g_t  = max{0, g_{t-1} + |Ê_t - Ê_{t-1}| - δ₀}
-//   fire if max(S⁺, S⁻, g_t) > κ
+//   fire if max(S⁻, g_t) > κ (S⁺ only with fire_on_rise)
+//   after a fire the baseline restarts and detection pauses briefly
 //
 // Host-side scalar state machine; E_t arrives from the CUDA reduction
 // each decode step.
@@ -45,7 +46,7 @@ class AepdController {
   Phase phase() const { return phase_; }
   int transitions() const { return transitions_; }
   float ema() const { return ema_; }
-  float g() const { return g_; }
+  float g() const { return score_; }
   AepdFeature feature() const;
   const std::vector<PhaseEvent>& events() const { return events_; }
 
@@ -59,7 +60,10 @@ class AepdController {
   Phase phase_ = Phase::kContextScan;
   int transitions_ = 0;
   bool initialized_ = false;
+  float score_ = 0.f;
+  int cooldown_ = 0;
   std::deque<float> history_;
+  std::deque<float> baseline_;
   std::vector<PhaseEvent> events_;
 };
 

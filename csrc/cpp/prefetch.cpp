@@ -42,9 +42,8 @@ PrefetchRequest AsyncPrefetchManager::enqueue(
     throw std::invalid_argument("prefetch ptr/token size mismatch");
   }
 
-  // Cap outstanding bytes ≈ pcie_cap_frac * chunk budget (simplified)
-  const size_t max_bytes =
-      static_cast<size_t>(pcie_cap_frac_ * 12.0 * 1e9 / 8.0 / 1000.0);
+  // Per-request cap: pcie_cap_frac of 12 GB/s over a nominal 5 ms step.
+  const size_t max_bytes = static_cast<size_t>(pcie_cap_frac_ * 12.0e9 * 5e-3);
   size_t budget = max_bytes > 0 ? max_bytes : chunk_bytes_ * queue_depth_;
 
   PrefetchRequest req;
@@ -53,29 +52,13 @@ PrefetchRequest AsyncPrefetchManager::enqueue(
   req.probability = probability;
 
   poll();  // free completed slots
+  size_t issued = 0;
 
   for (size_t i = 0; i < token_ids.size(); ++i) {
-    if (bytes_inflight_ + bytes_per_token > budget) break;
-
-    // Find free slot
-    int slot_i = -1;
-    for (int s = 0; s < queue_depth_; ++s) {
-      if (!slots_[s].active) {
-        slot_i = s;
-        break;
-      }
-    }
-    if (slot_i < 0) {
-      poll();
-      for (int s = 0; s < queue_depth_; ++s) {
-        if (!slots_[s].active) {
-          slot_i = s;
-          break;
-        }
-      }
-    }
-    if (slot_i < 0) break;
-
+    if (issued > 0 && issued + bytes_per_token > budget) break;
+    issued += bytes_per_token;
+    // Round-robin: copies queue on the streams instead of being dropped.
+    const int slot_i = static_cast<int>(i % queue_depth_);
     auto& slot = slots_[slot_i];
     // Chunked async D2H/H2D — here host→device staging
     size_t remaining = bytes_per_token;
@@ -89,9 +72,9 @@ PrefetchRequest AsyncPrefetchManager::enqueue(
       remaining -= n;
     }
     MEMFLOW_CUDA_CHECK(cudaEventRecord(slot.event, slot.stream));
+    if (!slot.active) ++inflight_;
     slot.active = true;
     slot.token_id = token_ids[i];
-    ++inflight_;
     bytes_inflight_ += bytes_per_token;
     staging_.push_back(token_ids[i]);
     req.token_ids.push_back(token_ids[i]);

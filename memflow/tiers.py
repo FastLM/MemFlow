@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 
-import numpy as np
 import torch
 
 from memflow.config import QuantTier
@@ -14,6 +13,7 @@ from memflow.config import QuantTier
 _BYTES = {
     QuantTier.HBM_FP16: 2,  # per element (bf16/fp16)
     QuantTier.CPU_INT8: 1,
+    QuantTier.CPU_INT4: 0.5,
     QuantTier.NVME_INT4: 0.5,
     QuantTier.NVME_INT2: 0.25,
     QuantTier.EVICTED: 0.0,
@@ -72,12 +72,10 @@ class TierStore:
             self.nvme_bytes.pop(token_id, None)
             return self.blocks[token_id]
 
-        k = blk.key
-        v = blk.value
-        if k is None or v is None:
-            # Cannot re-quantize missing data; mark tier only
-            blk.tier = target
+        if blk.key is None or blk.value is None or blk.tier == target:
+            # Evicted data cannot come back; same tier is a no-op.
             return blk
+        k, v = self.dequantize(token_id)
 
         if target == QuantTier.HBM_FP16:
             blk.key = k.to(torch.float16)
@@ -87,22 +85,14 @@ class TierStore:
             self.nvme_bytes.pop(token_id, None)
             return blk
 
-        bits = {
-            QuantTier.CPU_INT8: 8,
-            QuantTier.NVME_INT4: 4,
-            QuantTier.NVME_INT2: 2,
-        }[target]
-        qk, sk = _symmetric_quantize(k.float(), bits)
-        qv, sv = _symmetric_quantize(v.float(), bits)
+        qk, sk = _symmetric_quantize(k.float(), target.bits)
+        qv, sv = _symmetric_quantize(v.float(), target.bits)
         blk.key, blk.scale_k = qk, sk
         blk.value, blk.scale_v = qv, sv
         blk.tier = target
 
-        if target in (QuantTier.NVME_INT4, QuantTier.NVME_INT2):
-            nbytes = int(qk.numel() * _BYTES[target] + qv.numel() * _BYTES[target])
-            self.nvme_bytes[token_id] = nbytes
-            # Optionally drop host tensors to simulate cold storage
-            # Keep packed tensors for demo correctness
+        if target.location == "nvme":
+            self.nvme_bytes[token_id] = int((qk.numel() + qv.numel()) * _BYTES[target])
         else:
             self.nvme_bytes.pop(token_id, None)
         return blk
@@ -132,6 +122,10 @@ def _symmetric_quantize(
     bits: int,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Per-tensor symmetric quantization to int8 storage (packed logically)."""
+    if bits == 2:  # four symmetric levels {-1.5, -0.5, 0.5, 1.5}·scale
+        scale = x.abs().amax().clamp(min=1e-8) / 1.5
+        q = torch.clamp(torch.floor(x / scale), -2, 1).to(torch.int8)
+        return q, torch.stack([scale, torch.tensor(0.5, device=x.device)]).detach()
     qmax = (1 << (bits - 1)) - 1
     scale = x.abs().amax().clamp(min=1e-8) / qmax
     q = torch.clamp(torch.round(x / scale), -qmax, qmax).to(torch.int8)
@@ -144,6 +138,8 @@ def _symmetric_dequantize(
 ) -> torch.Tensor:
     if scale is None:
         return q.float()
+    if scale.numel() == 2:
+        return (q.float() + scale[1]) * scale[0]
     return q.float() * scale
 
 

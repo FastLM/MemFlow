@@ -32,6 +32,11 @@ class AEPDState:
     transitions: int = 0
     last_fire_step: int = -1
     history: Deque[float] = field(default_factory=lambda: deque(maxlen=512))
+    baseline: Deque[float] = field(default_factory=lambda: deque(maxlen=512))
+    baseline_sum: float = 0.0
+    delta: float = 0.0  # signed ΔÊ_t
+    score: float = 0.0  # CUSUM score compared against κ
+    cooldown: int = 0
 
 
 class AttentionEntropyPhaseDetector:
@@ -48,7 +53,10 @@ class AttentionEntropyPhaseDetector:
     Two-sided Page CUSUM with leak β (residual z_t = Ê_t - μ̂_t):
         S⁺_t = max{0, β S⁺_{t-1} + (z_t - δ₀)}
         S⁻_t = max{0, β S⁻_{t-1} - (z_t + δ₀)}
-        fire if max(S⁺, S⁻, g_t) > κ
+        fire if max(S⁻, g_t) > κ (S⁺ included only with aepd_fire_on_rise)
+
+    After a fire the baseline μ̂_t restarts at the raw E_t and detection
+    pauses for ``aepd_refractory`` steps, so one drop fires once.
 
     One-sided score for PPM features:
         g_t = max(0, g_{t-1} + |Ê_t - Ê_{t-1}| - δ₀)
@@ -56,12 +64,18 @@ class AttentionEntropyPhaseDetector:
 
     def __init__(self, config: Optional[MemFlowConfig] = None) -> None:
         self.cfg = config or MemFlowConfig()
-        self.state = AEPDState(history=deque(maxlen=self.cfg.aepd_trailing_mean_window))
+        self.state = AEPDState(
+            history=deque(maxlen=max(self.cfg.ppm_var_window, 2)),
+            baseline=deque(maxlen=self.cfg.aepd_trailing_mean_window),
+        )
         self.events: List[PhaseEvent] = []
         self._initialized = False
 
     def reset(self) -> None:
-        self.state = AEPDState(history=deque(maxlen=self.cfg.aepd_trailing_mean_window))
+        self.state = AEPDState(
+            history=deque(maxlen=max(self.cfg.ppm_var_window, 2)),
+            baseline=deque(maxlen=self.cfg.aepd_trailing_mean_window),
+        )
         self.events.clear()
         self._initialized = False
 
@@ -102,6 +116,13 @@ class AttentionEntropyPhaseDetector:
         denom = np.log(max(step, 2))
         return float(np.clip(h_bar / denom, 0.0, 1.0))
 
+    def _push_baseline(self, x: float) -> None:
+        st = self.state
+        if len(st.baseline) == st.baseline.maxlen:
+            st.baseline_sum -= st.baseline[0]
+        st.baseline.append(x)
+        st.baseline_sum += x
+
     def update(self, e_t: float, step: int) -> Tuple[GenerationPhase, bool]:
         """Ingest E_t at decode step t; return (phase, fired). O(1) scalar work."""
         cfg = self.cfg
@@ -111,42 +132,50 @@ class AttentionEntropyPhaseDetector:
         if not self._initialized:
             st.ema_entropy = e_t
             st.history.append(e_t)
+            self._push_baseline(e_t)
             self._initialized = True
             return st.phase, False
 
         # Ê_t = β Ê_{t-1} + (1 - β) E_t
         beta = cfg.aepd_beta
         prev_ema = st.ema_entropy
-        st.ema_entropy = beta * st.ema_entropy + (1.0 - beta) * e_t
+        st.ema_entropy = beta * prev_ema + (1.0 - beta) * e_t
         st.history.append(st.ema_entropy)
+        st.delta = st.ema_entropy - prev_ema
+
+        if st.cooldown > 0:
+            # Let the EMA settle onto the new level before re-arming.
+            st.cooldown -= 1
+            self._push_baseline(e_t)
+            return st.phase, False
 
         # z_t = Ê_t - μ̂_t
-        mu_hat = float(np.mean(st.history))
-        z_t = st.ema_entropy - mu_hat
+        self._push_baseline(st.ema_entropy)
+        z_t = st.ema_entropy - st.baseline_sum / len(st.baseline)
 
-        # S⁺_t / S⁻_t with leak β
         d0 = cfg.aepd_delta0
         st.s_plus = max(0.0, beta * st.s_plus + (z_t - d0))
         st.s_minus = max(0.0, beta * st.s_minus - (z_t + d0))
+        move = abs(st.delta) if cfg.aepd_fire_on_rise else max(0.0, -st.delta)
+        st.g = max(0.0, st.g + move - d0)
 
-        # g_t = max(0, g_{t-1} + |ΔÊ_t| - δ₀)
-        delta_ema = abs(st.ema_entropy - prev_ema)
-        st.g = max(0.0, st.g + delta_ema - d0)
-
+        score = max(st.s_minus, st.g)
+        if cfg.aepd_fire_on_rise:
+            score = max(score, st.s_plus)
+        st.score = score
         fired = False
-        score = max(st.s_plus, st.s_minus, st.g)
-        if score > cfg.aepd_kappa and st.transitions < cfg.aepd_max_transitions:
+        limit = min(cfg.aepd_max_transitions, 2)
+        if score > cfg.aepd_kappa and st.transitions < limit:
             fired = True
             from_phase = st.phase
-            if st.phase == GenerationPhase.CONTEXT_SCAN:
-                st.phase = GenerationPhase.REASONING
-            elif st.phase == GenerationPhase.REASONING:
-                st.phase = GenerationPhase.SYNTHESIS
+            st.phase = GenerationPhase(min(3, int(st.phase) + 1))
             st.transitions += 1
             st.last_fire_step = step
-            st.s_plus = 0.0
-            st.s_minus = 0.0
-            st.g = 0.0
+            st.s_plus = st.s_minus = st.g = st.score = 0.0
+            st.baseline.clear()
+            st.baseline_sum = 0.0
+            self._push_baseline(e_t)
+            st.cooldown = cfg.aepd_refractory
             self.events.append(
                 PhaseEvent(
                     step=step,
@@ -160,15 +189,12 @@ class AttentionEntropyPhaseDetector:
         return st.phase, fired
 
     def feature_vector(self) -> np.ndarray:
-        """PPM input f_t = (Ê_t, ΔÊ_t, g_t, σ²_t)."""
-        hist = list(self.state.history)
-        if len(hist) < 2:
-            delta = 0.0
-        else:
-            delta = hist[-1] - hist[-2]
-        var_w = min(len(hist), self.cfg.ppm_var_window)
-        sigma2 = float(np.var(hist[-var_w:])) if var_w > 1 else 0.0
-        return np.array(
-            [self.state.ema_entropy, delta, self.state.g, sigma2],
-            dtype=np.float32,
-        )
+        """PPM input f_t = (Ê_t, ΔÊ_t, g_t, σ²_t).
+
+        The third feature is the CUSUM score AEPD compares against κ, so
+        Threshold-CUSUM (κ_pf = 0.6κ) fires ahead of the hard boundary.
+        """
+        hist = list(self.state.history)[-self.cfg.ppm_var_window :]
+        sigma2 = float(np.var(hist)) if len(hist) > 1 else 0.0
+        st = self.state
+        return np.array([st.ema_entropy, st.delta, st.score, sigma2], dtype=np.float32)

@@ -28,6 +28,8 @@ class StepTrace:
     prefetch: Optional[PrefetchOrder] = None
     eviction: Optional[EvictionDecision] = None
     footprint: Dict[str, float] = field(default_factory=dict)
+    prefetch_hits: int = 0
+    stall_ms: float = 0.0  # modeled cost of reloads not covered by prefetch
 
 
 class MemFlowKVCache:
@@ -69,6 +71,7 @@ class MemFlowKVCache:
         self.traces: List[StepTrace] = []
         self._prompt_len = 0
         self._step = 0
+        self._auto_budget = self.cfg.m_max_tokens is None
 
     def reset(self) -> None:
         self.aepd.reset()
@@ -96,30 +99,26 @@ class MemFlowKVCache:
         tensors shaped ``(num_layers, num_kv_heads, head_dim)``.
         """
         self.reset()
+        if self._auto_budget:
+            self.cfg.m_max_tokens = None
         self._prompt_len = prompt_len
         self._step = prompt_len
         ids = list(range(prompt_len))
-        self.pcrp.register_tokens(ids, step=0, as_sink_prefix=True)
-        if self.cfg.m_max_tokens is None:
-            # default: allow full prompt in HBM at Phase I
-            self.cfg.m_max_tokens = prompt_len
+        # Prompt recency follows position, on the same clock as decode steps.
+        for i in ids:
+            self.pcrp.register_tokens([i], step=i + 1, as_sink_prefix=True)
+        if self._auto_budget:
+            # default: full prompt in HBM at Phase I
+            self.cfg.m_max_tokens = (
+                self.cfg.resolve_m_max(prompt_len) if self.cfg.auto_m_max else prompt_len
+            )
 
         self.ppm.on_prefill(prompt_len)
 
         if keys is not None and values is not None:
             for i, (k, v) in enumerate(zip(keys, values)):
                 self.store.put_fp16(i, k.to(self.device), v.to(self.device))
-        else:
-            # Placeholder zero blocks for policy simulation
-            for i in ids:
-                k = torch.zeros(
-                    self.num_layers,
-                    self.num_kv_heads,
-                    self.head_dim,
-                    dtype=torch.float16,
-                    device=self.device,
-                )
-                self.store.put_fp16(i, k, k.clone())
+        # Without K/V the cache runs in accounting-only mode.
 
     def append_token(
         self,
@@ -149,6 +148,8 @@ class MemFlowKVCache:
         tid = token_id if token_id is not None else step - 1
         if new_key is not None and new_value is not None:
             self.append_token(tid, new_key, new_value, step)
+        elif token_id is not None and not self.store.blocks:
+            self.pcrp.register_tokens([tid], step=step, as_sink_prefix=False)
 
         e_t = self._macro_entropy(attn_probs, attn_np, step=max(step, 2))
         phase, fired = self.aepd.update(e_t, step)
@@ -177,6 +178,8 @@ class MemFlowKVCache:
         tid = token_id if token_id is not None else step - 1
         if new_key is not None and new_value is not None:
             self.append_token(tid, new_key, new_value, step)
+        elif token_id is not None and not self.store.blocks:
+            self.pcrp.register_tokens([tid], step=step, as_sink_prefix=False)
         self.aepd.state.phase = phase
         return self._pcrp_ppm_step(
             step, attn_np, phase=phase, entropy=entropy, fired=fired, run_ppm=run_ppm
@@ -198,18 +201,22 @@ class MemFlowKVCache:
         self._apply_tiers(decision)
 
         order = None
+        hits: List[int] = []
+        promoted = [t for t, _ in decision.promoted]
+        if fired:
+            hits = self.ppm.commit_staging_to_hbm(self.pcrp, step, promoted)
         if run_ppm:
             self.ppm.push_features(self.aepd.feature_vector(), step=step)
             if fired:
                 self.ppm.on_phase_fire(step, phase)
-            order = self.ppm.maybe_prefetch(step, phase, self.pcrp)
-            if fired:
-                self.ppm.commit_staging_to_hbm(self.pcrp, step)
-                for pid in self.pcrp.hbm_set():
-                    if pid in self.store.blocks:
-                        self.store.quantize_to(pid, QuantTier.HBM_FP16)
+            else:
+                order = self.ppm.maybe_prefetch(step, phase, self.pcrp)
+        hit_set = set(hits)
+        stall = sum(
+            self.cfg.miss_cost_ms(src) for t, src in decision.promoted if t not in hit_set
+        )
 
-        fp = self.store.footprint()
+        fp = self.store.footprint() if self.store.blocks else self.pcrp.footprint_bytes()
         trace = StepTrace(
             step=step,
             phase=phase,
@@ -220,17 +227,22 @@ class MemFlowKVCache:
             prefetch=order,
             eviction=decision,
             footprint=fp,
+            prefetch_hits=len(hits),
+            stall_ms=stall,
         )
         self.traces.append(trace)
         self._step = step
         return trace
 
     def _apply_tiers(self, decision: EvictionDecision) -> None:
+        if not self.store.blocks:
+            return
+        evicted = set(decision.evicted)
         for tid in decision.kept_hbm:
             if tid in self.store.blocks:
                 self.store.quantize_to(tid, QuantTier.HBM_FP16)
         for tid, tier in decision.demoted:
-            if tid in decision.evicted:
+            if tid in evicted:
                 continue
             if tid in self.store.blocks:
                 self.store.quantize_to(tid, tier)

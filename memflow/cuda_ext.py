@@ -6,7 +6,7 @@ pure-Python package are used so demos/tests still run.
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Sequence, Tuple, Union
+from typing import Any, Optional, Tuple, Union
 
 import numpy as np
 import torch
@@ -85,7 +85,7 @@ def attention_entropy(
 
 
 def attention_entropy_from_logits(logits: torch.Tensor, step: int) -> float:
-    if _C is None:
+    if not cuda_available():
         probs = torch.softmax(logits.float(), dim=-1)
         return attention_entropy(probs, step)
     if not logits.is_cuda:
@@ -98,8 +98,8 @@ def quantize_kv(
     value: torch.Tensor,
     bits: int = 8,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, int]:
-    if _C is None:
-        raise RuntimeError("memflow._C not built; cannot run CUDA quantize_kv")
+    if not cuda_available():
+        raise RuntimeError("memflow._C CUDA kernels not built; cannot run CUDA quantize_kv")
     if not key.is_cuda:
         key = key.cuda()
         value = value.cuda()
@@ -113,13 +113,13 @@ def dequantize_kv(
     scale_v: torch.Tensor,
     bits: int = 8,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
-    if _C is None:
-        raise RuntimeError("memflow._C not built")
+    if not cuda_available():
+        raise RuntimeError("memflow._C CUDA kernels not built")
     return _C.dequantize_kv(q_key, q_value, scale_k, scale_v, int(bits))
 
 
 def gather_kv_rows(src: torch.Tensor, indices: torch.Tensor) -> torch.Tensor:
-    if _C is None:
+    if not cuda_available() or not src.is_cuda:
         return src[indices.long()]
     if not src.is_cuda:
         src = src.cuda()
@@ -141,10 +141,12 @@ def attention_entropy_device(
     """
     if isinstance(attn_probs, np.ndarray):
         attn_probs = torch.from_numpy(np.asarray(attn_probs))
-    if _C is None or not hasattr(_C, "attention_entropy_device"):
-        # Fallback: host-computed scalar wrapped as a device tensor.
-        e = attention_entropy(attn_probs, step)
-        return torch.tensor([e], dtype=torch.float32, device=attn_probs.device)
+    if not (cuda_available() and hasattr(_C, "attention_entropy_device")):
+        import math
+
+        p = attn_probs.float().clamp_min(1e-12)
+        h = -(p * p.log()).sum(-1).mean()
+        return (h / math.log(max(step, 2))).clamp(0.0, 1.0).reshape(1)
     if not attn_probs.is_cuda:
         attn_probs = attn_probs.cuda()
     return _C.attention_entropy_device(attn_probs, int(step))
@@ -167,11 +169,14 @@ def aepd_update_device(
     beta: float = 0.9,
     max_transitions: int = 2,
     sigma2_var_window: int = 128,
+    refractory: int = 10,
+    fire_on_rise: bool = False,
 ) -> None:
     """In-place device CUSUM update from a device entropy scalar (no sync)."""
     _C.aepd_update_device(
         e_t, state, int(step), float(kappa), float(delta0), float(beta),
         int(max_transitions), int(sigma2_var_window),
+        int(refractory), bool(fire_on_rise),
     )
 
 
@@ -213,11 +218,12 @@ def pcrp_age(
     hbm_to_cpu_tab: torch.Tensor,
     cpu_to_nvme_tab: torch.Tensor,
     age_limit_tab: torch.Tensor,
+    cpu_dwell: int = 20,
 ) -> None:
     """Promote top-k_max to HBM; demote/age the rest per phase (device)."""
     _C.pcrp_age(
         order, k_max_dev, tier, tier_enter, phase_dev, int(step),
-        hbm_to_cpu_tab, cpu_to_nvme_tab, age_limit_tab,
+        hbm_to_cpu_tab, cpu_to_nvme_tab, age_limit_tab, int(cpu_dwell),
     )
 
 

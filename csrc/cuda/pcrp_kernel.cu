@@ -17,6 +17,14 @@ constexpr int kTierCpuInt8 = 1;
 constexpr int kTierNvmeInt4 = 2;
 constexpr int kTierNvmeInt2 = 3;
 constexpr int kTierEvicted = 4;
+constexpr int kTierCpuInt4 = 5;
+
+__device__ inline bool on_cpu(int t) {
+  return t == kTierCpuInt8 || t == kTierCpuInt4;
+}
+__device__ inline bool on_nvme(int t) {
+  return t == kTierNvmeInt4 || t == kTierNvmeInt2;
+}
 
 __global__ void pcrp_observe_kernel(
     const float* __restrict__ mass,
@@ -57,7 +65,7 @@ __global__ void pcrp_score_kernel(
   phase = min(max(phase, 1), 3);
   const float mu = mu_tab[phase - 1];
   const float a_bar = cum_attn[j] / static_cast<float>(max(t, 1));
-  const float r = __expf(-gamma * static_cast<float>(t - last_hit[j]));
+  const float r = expf(-gamma * static_cast<float>(max(t - last_hit[j], 0)));
   const float sink = is_sink[j] ? sigma : 0.f;
   scores[j] = mu * a_bar + (1.f - mu) * r + sink;
 }
@@ -72,6 +80,7 @@ __global__ void pcrp_age_kernel(
     const int* __restrict__ hbm_to_cpu_tab,
     const int* __restrict__ cpu_to_nvme_tab,
     const int* __restrict__ age_limit_tab,
+    int cpu_dwell,
     int n) {
   const int pos = blockIdx.x * blockDim.x + threadIdx.x;
   if (pos >= n) return;
@@ -91,27 +100,24 @@ __global__ void pcrp_age_kernel(
   const int hbm_to_cpu = hbm_to_cpu_tab[phase - 1];
   const int cpu_to_nvme = cpu_to_nvme_tab[phase - 1];
   const int age_limit = age_limit_tab[phase - 1];
-  // Demote one tier per step, phase-dependent schedule.
   const int cur = tier[j];
-  int nxt = cur;
+  const int age = step - tier_enter[j];
   if (cur == kTierHbmFp16) {
-    nxt = hbm_to_cpu;
-  } else if (cur == kTierCpuInt8) {
-    nxt = cpu_to_nvme;
-  } else if (cur == kTierNvmeInt4) {
-    nxt = (cpu_to_nvme == kTierNvmeInt2) ? kTierNvmeInt2 : kTierEvicted;
-  } else {
-    nxt = kTierEvicted;
-  }
-  if (nxt != cur) {
-    tier[j] = nxt;
+    tier[j] = hbm_to_cpu;
     tier_enter[j] = step;
-  }
-  // Age-limit eviction on NVMe tiers.
-  const int t2 = tier[j];
-  if ((t2 == kTierNvmeInt4 || t2 == kTierNvmeInt2) &&
-      (step - tier_enter[j]) > age_limit) {
-    tier[j] = kTierEvicted;
+  } else if (on_cpu(cur)) {
+    if (age >= cpu_dwell) {
+      tier[j] = cpu_to_nvme;
+      tier_enter[j] = step;
+    } else if (cur == kTierCpuInt8 && hbm_to_cpu == kTierCpuInt4) {
+      tier[j] = kTierCpuInt4;
+    }
+  } else if (on_nvme(cur)) {
+    if (age > age_limit) {
+      tier[j] = kTierEvicted;
+    } else if (cur == kTierNvmeInt4 && cpu_to_nvme == kTierNvmeInt2) {
+      tier[j] = kTierNvmeInt2;
+    }
   }
 }
 
@@ -134,6 +140,7 @@ void pcrp_observe_cuda(torch::Tensor mass,
   const int n = static_cast<int>(mass.numel());
   TORCH_CHECK(cum_attn.numel() == n && last_hit.numel() == n,
               "shape mismatch");
+  if (n == 0) return;
   auto stream = at::cuda::getCurrentCUDAStream();
   pcrp_observe_kernel<<<ceil_div(n, 256), 256, 0, stream>>>(
       mass.data_ptr<float>(), cum_attn.data_ptr<float>(),
@@ -162,6 +169,7 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,
   auto phase_f = phase_dev.to(torch::kFloat32).contiguous();
   auto sink_u8 = is_sink.to(torch::kUInt8).contiguous();
   auto scores = torch::empty({n}, cum_attn.options());
+  if (n == 0) return scores;
   auto stream = at::cuda::getCurrentCUDAStream();
   pcrp_score_kernel<<<ceil_div(n, 256), 256, 0, stream>>>(
       cum_attn.data_ptr<float>(), last_hit.data_ptr<int>(),
@@ -181,7 +189,8 @@ void pcrp_age_cuda(torch::Tensor order,
                    int64_t step,
                    torch::Tensor hbm_to_cpu_tab,
                    torch::Tensor cpu_to_nvme_tab,
-                   torch::Tensor age_limit_tab) {
+                   torch::Tensor age_limit_tab,
+                   int64_t cpu_dwell) {
   c10::cuda::CUDAGuard guard(order.device());
   const int n = static_cast<int>(order.numel());
   TORCH_CHECK(order.scalar_type() == torch::kLong, "order must be int64");
@@ -200,12 +209,14 @@ void pcrp_age_cuda(torch::Tensor order,
   TORCH_CHECK(h2c.is_cuda() && h2c.numel() == 3 && c2n.numel() == 3 &&
                   alim.numel() == 3,
               "rule tables must be CUDA int32[3]");
+  if (n == 0) return;
   auto stream = at::cuda::getCurrentCUDAStream();
   pcrp_age_kernel<<<ceil_div(n, 256), 256, 0, stream>>>(
       order.data_ptr<int64_t>(), kmax_i.data_ptr<int>(),
       tier.data_ptr<int>(), tier_enter.data_ptr<int>(),
       phase_f.data_ptr<float>(), static_cast<int>(step),
-      h2c.data_ptr<int>(), c2n.data_ptr<int>(), alim.data_ptr<int>(), n);
+      h2c.data_ptr<int>(), c2n.data_ptr<int>(), alim.data_ptr<int>(),
+      static_cast<int>(cpu_dwell), n);
   MEMFLOW_CUDA_CHECK(cudaGetLastError());
 }
 

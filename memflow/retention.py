@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
@@ -36,6 +37,7 @@ class EvictionDecision:
     evicted: List[int]
     scores: Dict[int, float] = field(default_factory=dict)
     budget: int = 0
+    promoted: List[Tuple[int, QuantTier]] = field(default_factory=list)  # (token, from)
 
 
 class PhaseConditionedRetentionPolicy:
@@ -46,8 +48,9 @@ class PhaseConditionedRetentionPolicy:
           r_j^{(t)} = exp(−γ (t − τ_j))
 
     Eviction: sort resident tokens by score, keep top k_max = ⌊M_φ / b_KV⌋ on
-    HBM, demote the rest fp16→int8→int4 (phase-dependent), permanently evict
-    NVMe tokens older than the phase age limit.
+    HBM (cold tokens may be re-promoted). Tokens beyond k_max move to the CPU
+    tier, then to NVMe after ``cpu_dwell`` steps, and are evicted once older
+    than the phase age limit. Cold precision is re-derived at each boundary.
     """
 
     def __init__(self, config: Optional[MemFlowConfig] = None) -> None:
@@ -68,12 +71,10 @@ class PhaseConditionedRetentionPolicy:
     ) -> None:
         """Register prompt / newly generated tokens into the resident set."""
         n_sink = self.cfg.num_sink_tokens
-        for i, tid in enumerate(token_ids):
+        for tid in token_ids:
             if tid in self.tokens:
                 continue
-            is_sink = as_sink_prefix and (tid < n_sink or i < n_sink)
-            if as_sink_prefix and tid < n_sink:
-                is_sink = True
+            is_sink = as_sink_prefix and tid < n_sink
             self.tokens[tid] = TokenMeta(
                 token_id=tid,
                 last_hit=step,
@@ -128,7 +129,7 @@ class PhaseConditionedRetentionPolicy:
         mu = self.cfg.mu[phase]
         t = max(step, 1)
         a_bar = meta.cum_attn / t
-        r = float(np.exp(-self.cfg.recency_gamma * (step - meta.last_hit)))
+        r = math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit))
         sink = self.cfg.sink_bonus if meta.is_sink else 0.0
         return mu * a_bar + (1.0 - mu) * r + sink
 
@@ -143,18 +144,17 @@ class PhaseConditionedRetentionPolicy:
     def _next_tier(self, current: QuantTier, rule: AgingRule) -> QuantTier:
         if current == QuantTier.HBM_FP16:
             return rule.hbm_to_cpu
-        if current in (QuantTier.CPU_INT8, QuantTier.NVME_INT4):
-            if current == QuantTier.CPU_INT8:
-                return rule.cpu_to_nvme
-            if current == QuantTier.NVME_INT4:
-                return (
-                    QuantTier.NVME_INT2
-                    if rule.cpu_to_nvme == QuantTier.NVME_INT2
-                    else QuantTier.EVICTED
-                )
-        if current == QuantTier.NVME_INT2:
-            return QuantTier.EVICTED
+        if current.location == "cpu":
+            return rule.cpu_to_nvme
         return QuantTier.EVICTED
+
+    @staticmethod
+    def _rederive(current: QuantTier, rule: AgingRule) -> QuantTier:
+        """Precision of the same tier under the current phase (never higher)."""
+        target = rule.hbm_to_cpu if current.location == "cpu" else rule.cpu_to_nvme
+        if target.location == current.location and target.bits < current.bits:
+            return target
+        return current
 
     def evict(
         self,
@@ -166,11 +166,7 @@ class PhaseConditionedRetentionPolicy:
     ) -> EvictionDecision:
         """Score, sort, demote beyond k_max, age-evict from NVMe."""
         if resident is None:
-            resident = {
-                tid
-                for tid, m in self.tokens.items()
-                if m.tier != QuantTier.EVICTED
-            }
+            resident = {t for t, m in self.tokens.items() if m.tier != QuantTier.EVICTED}
         else:
             resident = set(resident)
 
@@ -178,35 +174,40 @@ class PhaseConditionedRetentionPolicy:
         k_max = self.cfg.hbm_budget_tokens(phase, n)
         rule = self.cfg.aging[phase]
         age_limit = self.cfg.nvme_evict_age(phase)
+        dwell = self.cfg.cpu_dwell()
 
         score_map = self.scores_for(resident, phase, step)
-        ranked = sorted(resident, key=lambda j: score_map[j], reverse=True)
+        ranked = sorted(resident, key=lambda j: (score_map[j], j), reverse=True)
 
         kept_hbm: List[int] = []
         demoted: List[Tuple[int, QuantTier]] = []
         evicted: List[int] = []
+        promoted: List[Tuple[int, QuantTier]] = []
 
         for j in ranked[:k_max]:
             meta = self.tokens[j]
             if meta.tier != QuantTier.HBM_FP16:
+                promoted.append((j, meta.tier))
                 meta.tier = QuantTier.HBM_FP16
                 meta.tier_enter_step = step
             kept_hbm.append(j)
 
         for j in ranked[k_max:]:
             meta = self.tokens[j]
-            new_tier = self._next_tier(meta.tier, rule)
-            if new_tier != meta.tier:
-                meta.tier = new_tier
+            age = step - meta.tier_enter_step
+            new_tier = meta.tier
+            if meta.tier == QuantTier.HBM_FP16 or (
+                meta.tier.location == "cpu" and age >= dwell
+            ):
+                new_tier = self._next_tier(meta.tier, rule)
                 meta.tier_enter_step = step
-            demoted.append((j, meta.tier))
-
-            on_nvme = meta.tier in (
-                QuantTier.NVME_INT4,
-                QuantTier.NVME_INT2,
-            )
-            if on_nvme and (step - meta.tier_enter_step) > age_limit:
-                meta.tier = QuantTier.EVICTED
+            elif meta.tier.location == "nvme" and age > age_limit:
+                new_tier = QuantTier.EVICTED
+            else:
+                new_tier = self._rederive(meta.tier, rule)
+            meta.tier = new_tier
+            demoted.append((j, new_tier))
+            if new_tier == QuantTier.EVICTED:
                 evicted.append(j)
 
         return EvictionDecision(
@@ -215,38 +216,19 @@ class PhaseConditionedRetentionPolicy:
             evicted=evicted,
             scores=score_map,
             budget=k_max,
+            promoted=promoted,
         )
 
     def hbm_set(self) -> Set[int]:
-        return {
-            tid
-            for tid, m in self.tokens.items()
-            if m.tier == QuantTier.HBM_FP16
-        }
+        return {tid for tid, m in self.tokens.items() if m.tier == QuantTier.HBM_FP16}
 
     def cold_set(self) -> Set[int]:
-        return {
-            tid
-            for tid, m in self.tokens.items()
-            if m.tier
-            in (
-                QuantTier.CPU_INT8,
-                QuantTier.NVME_INT4,
-                QuantTier.NVME_INT2,
-            )
-        }
+        return {tid for tid, m in self.tokens.items() if m.tier.is_cold}
 
     def footprint_bytes(self, bytes_fp16: Optional[float] = None) -> Dict[str, float]:
         """Approximate resident bytes by tier (fp16 / int8 / int4 / int2)."""
         b = bytes_fp16 if bytes_fp16 is not None else self.cfg.bytes_per_token_fp16
-        scale = {
-            QuantTier.HBM_FP16: 1.0,
-            QuantTier.CPU_INT8: 0.5,
-            QuantTier.NVME_INT4: 0.25,
-            QuantTier.NVME_INT2: 0.125,
-            QuantTier.EVICTED: 0.0,
-        }
         out = {t.value: 0.0 for t in QuantTier}
         for m in self.tokens.values():
-            out[m.tier.value] += b * scale[m.tier]
+            out[m.tier.value] += b * m.tier.bits / 16.0
         return out

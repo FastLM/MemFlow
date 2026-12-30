@@ -9,6 +9,7 @@
 #include <c10/cuda/CUDAGuard.h>
 #include <torch/extension.h>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -70,6 +71,7 @@ __global__ void entropy_from_logits_kernel(
     __syncthreads();
   }
   tmax = smem[0];
+  __syncthreads();
 
   // Pass 2: sum exp
   float sum = 0.f;
@@ -83,6 +85,7 @@ __global__ void entropy_from_logits_kernel(
     __syncthreads();
   }
   const float Z = smem[0];
+  __syncthreads();
   const float logZ = logf(fmaxf(Z, 1e-12f));
 
   // Pass 3: entropy = -Σ p log p = logZ - (Σ e^{x-m} (x-m)) / Z ... 
@@ -93,7 +96,7 @@ __global__ void entropy_from_logits_kernel(
   for (int j = threadIdx.x; j < S; j += blockDim.x) {
     float x = static_cast<float>(row[j]) - tmax;
     float e = expf(x);
-    weighted += e * x;
+    if (e > 0.f) weighted += e * x;  // skip masked (-inf) logits
   }
   smem[threadIdx.x] = weighted;
   __syncthreads();

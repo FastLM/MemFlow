@@ -33,6 +33,7 @@ torch::Tensor gather_kv_rows_cuda(const torch::Tensor& src,
   const int K = static_cast<int>(idx.numel());
   const int D = static_cast<int>(s.size(1));
   auto dst = torch::empty({K, D}, s.options());
+  if (K == 0) return dst;
   gather_rows_kernel<<<K, 256, 0, at::cuda::getCurrentCUDAStream()>>>(
       s.data_ptr<float>(), idx.data_ptr<int32_t>(), dst.data_ptr<float>(), K, D);
   MEMFLOW_CUDA_CHECK(cudaGetLastError());

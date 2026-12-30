@@ -33,6 +33,7 @@ class PredictorKind(str, Enum):
     HMM = "hmm"
     THRESHOLD_CUSUM = "threshold_cusum"
     FIXED_W = "fixed_w"
+    ORACLE = "oracle"
 
 
 class TransitionPredictor(ABC):
@@ -185,14 +186,14 @@ class _TorchPredictor(TransitionPredictor):
     ) -> Dict[str, float]:
         self.model.train()
         opt = torch.optim.AdamW(self.model.parameters(), lr=lr)
-        loss_fn = nn.BCEWithLogitsLoss()
         wh = self.cfg.ppm_history
         xs: List[torch.Tensor] = []
         ys: List[torch.Tensor] = []
         for feats, labels in episodes:
             T = feats.shape[0]
-            for t in range(wh - 1, T):
-                xs.append(torch.from_numpy(feats[t - wh + 1 : t + 1].astype(np.float32)))
+            padded = np.concatenate([np.repeat(feats[:1], wh - 1, axis=0), feats]).astype(np.float32)
+            for t in range(1, T):
+                xs.append(torch.from_numpy(padded[t : t + wh]))
                 ys.append(torch.tensor(float(labels[t])))
         if not xs:
             self.model.eval()
@@ -200,6 +201,9 @@ class _TorchPredictor(TransitionPredictor):
         X = torch.stack(xs).to(self.device)
         Y = torch.stack(ys).to(self.device)
         n = X.shape[0]
+        pos = float(Y.sum().item())
+        weight = min(10.0, max(1.0, (n - pos) / max(pos, 1.0)))
+        loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(weight, device=self.device))
         last_loss = 0.0
         for _ in range(epochs):
             perm = torch.randperm(n)
@@ -307,6 +311,9 @@ class GaussianHMMPredictor(TransitionPredictor):
         filt = self._forward(obs)
         # State 1 = "leave / transition-imminent"
         p_leave = float(filt[1])
+        if self._trained:
+            # Fitted labels already mean "transition within W".
+            return float(np.clip(p_leave, 0.0, 1.0))
         # Approximate leave-within-W via geometric: 1 - (1 - A_{0→1})^W * P(stay)
         a01 = float(self.A[0, 1])
         p_within = 1.0 - ((1.0 - a01) ** self.cfg.ppm_horizon) * float(filt[0])
@@ -340,10 +347,11 @@ class GaussianHMMPredictor(TransitionPredictor):
             self.covs[1] = np.cov(L.T) + 1e-4 * np.eye(2) if L.shape[0] > 1 else np.eye(2) * 0.05
             # Transition rates from label frequency
             p_leave = len(leave_obs) / max(len(stay_obs) + len(leave_obs), 1)
-            self.A[0, 1] = float(np.clip(p_leave, 0.02, 0.4))
-            self.A[0, 0] = 1.0 - self.A[0, 1]
-            self.A[1, 0] = 0.25
-            self.A[1, 1] = 0.75
+            counts = np.ones((2, 2))
+            for _, labels in episodes:
+                y = (np.asarray(labels) >= 0.5).astype(int)
+                np.add.at(counts, (y[:-1], y[1:]), 1)
+            self.A = counts / counts.sum(axis=1, keepdims=True)
             self.pi = np.array([1.0 - p_leave, p_leave])
         self._trained = True
         n = float(len(stay_obs) + len(leave_obs))
@@ -420,6 +428,19 @@ class FixedWPredictor(TransitionPredictor):
         return 0.0
 
 
+class OraclePredictor(TransitionPredictor):
+    """Offline upper bound: knows the boundaries in ``cfg.oracle_boundaries``."""
+
+    trainable = False
+
+    def probability(self) -> float:
+        if not self._steps:
+            return 0.0
+        t = self._steps[-1]
+        W = self.cfg.ppm_horizon
+        return 1.0 if any(t < b <= t + W for b in self.cfg.oracle_boundaries) else 0.0
+
+
 def build_predictor(
     kind: PredictorKind | str,
     cfg: MemFlowConfig,
@@ -438,4 +459,6 @@ def build_predictor(
         return ThresholdCUSUMPredictor(cfg)
     if kind == PredictorKind.FIXED_W:
         return FixedWPredictor(cfg)
+    if kind == PredictorKind.ORACLE:
+        return OraclePredictor(cfg)
     raise ValueError(f"unknown predictor: {kind}")

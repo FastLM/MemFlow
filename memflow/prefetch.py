@@ -122,6 +122,8 @@ class ProactivePrefetchManager:
         force: bool = False,
     ) -> Optional[PrefetchOrder]:
         """Issue prefetch if predicted transition probability exceeds threshold."""
+        if not self.cfg.ppm_enabled and not force:
+            return None
         prob = self.transition_probability()
         if not force and prob < self.cfg.ppm_transition_threshold:
             if self.state.staging and prob < 0.25:
@@ -129,7 +131,9 @@ class ProactivePrefetchManager:
             return None
 
         next_phase = self.NEXT_PHASE[current_phase]
-        if next_phase == current_phase:
+        if next_phase == current_phase or (
+            not force and int(current_phase) > self.cfg.aepd_max_transitions
+        ):
             return None
 
         hbm = pcrp.hbm_set()
@@ -147,10 +151,20 @@ class ProactivePrefetchManager:
         k = self.cfg.ppm_prefetch_k
         ranked = sorted(scores, key=scores.get, reverse=True)[:k]
 
-        b_tok = self.cfg.bytes_per_token_fp16
-        max_bytes = self.cfg.ppm_pcie_cap_frac * self.cfg.pcie_peak_gbps * 1e9 / 8.0
-        max_tokens = max(1, int(max_bytes / max(b_tok, 1.0) / 1000.0))
-        ranked = ranked[: min(len(ranked), max_tokens, k)]
+        # B_pf ≤ 0.3·B_PCIe per step; already-staged tokens cost nothing.
+        cap = self.cfg.prefetch_cap_bytes()
+        kept: List[int] = []
+        moved = 0.0
+        for j in ranked:
+            if j in self.state.staging:
+                kept.append(j)
+                continue
+            cost = self.cfg.bytes_per_token_fp16 * pcrp.tokens[j].tier.bits / 16.0
+            if moved + cost > cap and (kept or moved > 0):
+                break
+            moved += cost
+            kept.append(j)
+        ranked = kept
 
         self.state.staging = set(ranked)
         order = PrefetchOrder(
@@ -158,8 +172,8 @@ class ProactivePrefetchManager:
             predicted_phase=next_phase,
             token_ids=ranked,
             probability=prob,
-            bytes_estimate=len(ranked) * b_tok,
-            predictor=str(self.cfg.ppm_predictor),
+            bytes_estimate=moved,
+            predictor=PredictorKind(self.cfg.ppm_predictor).value,
         )
         self.state.last_order = order
         return order
@@ -168,20 +182,30 @@ class ProactivePrefetchManager:
         self,
         pcrp: PhaseConditionedRetentionPolicy,
         step: int,
+        promoted: Optional[Sequence[int]] = None,
     ) -> List[int]:
-        """Promote staged tokens into HBM when a real transition commits."""
+        """Consume staging at a real transition.
+
+        With ``promoted`` (the tokens PCRP chose for HBM) this only reports
+        which of them were already staged, so the budget stays intact.
+        Without it, staged cold tokens are promoted directly.
+        """
         from memflow.config import QuantTier
 
-        promoted: List[int] = []
-        for tid in list(self.state.staging):
+        if promoted is not None:
+            hits = [t for t in promoted if t in self.state.staging]
+            self.state.staging.clear()
+            return hits
+        out: List[int] = []
+        for tid in sorted(self.state.staging):
             meta = pcrp.tokens.get(tid)
-            if meta is None:
+            if meta is None or not meta.tier.is_cold:
                 continue
             meta.tier = QuantTier.HBM_FP16
             meta.tier_enter_step = step
-            promoted.append(tid)
+            out.append(tid)
         self.state.staging.clear()
-        return promoted
+        return out
 
     def release_staging(self) -> None:
         self.state.staging.clear()

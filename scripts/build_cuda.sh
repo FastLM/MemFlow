@@ -5,8 +5,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 export MEMFLOW_BUILD_CUDA=1
-# Example arches: A100=8.0, 4090=8.9, H100=9.0
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0;8.6;8.9;9.0}"
+# Example arches: A100=8.0, 4090=8.9, H100=9.0, B200=10.0 (CUDA >= 12.8)
+DEFAULT_ARCHS="8.0;8.6;8.9;9.0"
+if nvcc --list-gpu-code 2>/dev/null | grep -q '^sm_100$'; then
+  DEFAULT_ARCHS="${DEFAULT_ARCHS};10.0"
+fi
+export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-$DEFAULT_ARCHS}"
 
 python -m pip install -U pip setuptools wheel ninja
 python -m pip install -e . --no-build-isolation

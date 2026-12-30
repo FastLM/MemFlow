@@ -48,11 +48,12 @@ def load(verbose: bool = True) -> Any:
         name="memflow_C_jit",
         sources=sources,
         extra_include_paths=[str(_CSRC / "include")],
-        extra_cflags=["-O3", "-std=c++17"],
+        extra_cflags=["-O3", "-std=c++17", "-DMEMFLOW_WITH_CUDA"],
         extra_cuda_cflags=[
             "-O3",
             "-std=c++17",
             "--expt-relaxed-constexpr",
+            "-DMEMFLOW_WITH_CUDA",
             "-U__CUDA_NO_HALF_OPERATORS__",
             "-U__CUDA_NO_HALF_CONVERSIONS__",
             "-U__CUDA_NO_BFLOAT16_CONVERSIONS__",
