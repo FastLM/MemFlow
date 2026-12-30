@@ -137,7 +137,7 @@ class Ctx:
         if not f.exists():
             raise Blocked(f"missing dataset {f}")
         out = []
-        with open(f) as fh:
+        with open(f, encoding="utf-8") as fh:
             for i, line in enumerate(fh):
                 if i >= skip:
                     out.append(json.loads(line))

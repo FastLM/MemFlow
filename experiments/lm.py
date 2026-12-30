@@ -42,7 +42,7 @@ def load_model(path: str, device: str, attn: str = "eager"):
 
     dtype = {"cuda": torch.bfloat16, "mps": torch.float16}.get(device, torch.float32)
     tok = AutoTokenizer.from_pretrained(path)
-    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+    model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=dtype, attn_implementation=attn)
     return tok, model.to(device).eval()
 
 
