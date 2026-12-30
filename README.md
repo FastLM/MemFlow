@@ -91,20 +91,27 @@ from memflow.cuda_ext import attention_entropy
 
 ## Quick start (GPU)
 
+This minimal accounting-only example runs without model weights or the optional
+CUDA extension. It uses the PyTorch CUDA fallback when the extension is absent.
+
 ```python
+import torch
 from memflow import GpuMemFlowController, MemFlowConfig
 
-ctrl = GpuMemFlowController(MemFlowConfig(), num_layers=32, num_kv_heads=8, head_dim=128)
-
-# keys/values: [prompt_len, L, H_kv, D]. Omit them for accounting-only mode.
-ctrl.on_prefill(prompt_len, gen_len_hint=gen_len, keys=K, values=V)
-for step in range(prompt_len + 1, prompt_len + gen_len + 1):
-    # attn_probs: (L, H, step); k_t/v_t: (L, H_kv, D)
-    trace = ctrl.on_decode_step(step, attn_probs, new_key=k_t, new_value=v_t)
-
-pos, k, v = ctrl.materialize_hbm()   # resident positions and their KV
+ctrl = GpuMemFlowController(
+    MemFlowConfig(m_max_tokens=16),
+    num_layers=2, num_kv_heads=2, head_dim=8, device="cuda",
+)
+ctrl.on_prefill(32)
+attn_probs = torch.full((2, 2, 33), 1 / 33, device="cuda")
+trace = ctrl.on_decode_step(33, attn_probs)
+print(trace.hbm_tokens, trace.budget)
 print(ctrl.summary())
 ```
+
+To retain actual KV tensors, pass `keys` and `values` to `on_prefill`, then
+`new_key` and `new_value` to each `on_decode_step` call. Their shapes are
+`[prompt_len, L, H_kv, D]` and `[L, H_kv, D]`, respectively.
 
 Pass `entropy=` to supply a kernel-side reduction, or `phase=` to override
 AEPD. `MemFlowConfig().ablation("no_aepd" | "no_aging" | "no_ppm" |
