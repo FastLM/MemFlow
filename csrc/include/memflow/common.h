@@ -32,7 +32,9 @@ struct PcrpParams {
   float mu_i = 0.85f;
   float mu_ii = 0.50f;
   float mu_iii = 0.15f;
-  float recency_gamma = 0.99f;
+  // Exponent rate in r_j = exp(-gamma * age); -ln(0.97) ~= 0.0305 matches
+  // the paper's per-step decay base 0.97 (soft recency window W_r ~ 200).
+  float recency_gamma = 0.0305f;
   float sink_bonus = 5.0f;
   int num_sink_tokens = 4;
   float budget_frac_i = 1.0f;

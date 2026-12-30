@@ -9,12 +9,25 @@ from memflow.predictors import build_predictor
 from memflow.cache import MemFlowKVCache
 from memflow import cuda_ext
 
-__version__ = "0.1.0"
+
+def __getattr__(name: str):
+    # Lazy: memflow.gpu imports torch CUDA helpers but only requires a GPU
+    # at GpuMemFlowController construction time.
+    if name in ("GpuMemFlowController", "GpuStepTrace"):
+        from memflow import gpu
+
+        return getattr(gpu, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+__version__ = "0.2.0"
 __all__ = [
     "MemFlowConfig",
     "QuantTier",
     "PrefetchPredictor",
     "MemFlowController",
+    "GpuMemFlowController",
+    "GpuStepTrace",
     "GenerationPhase",
     "AttentionEntropyPhaseDetector",
     "PhaseConditionedRetentionPolicy",

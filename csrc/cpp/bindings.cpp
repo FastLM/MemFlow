@@ -5,7 +5,9 @@
 #include "memflow/entropy.h"
 
 #ifdef MEMFLOW_WITH_CUDA
+#include "memflow/cusum_gpu.h"
 #include "memflow/kv_ops.h"
+#include "memflow/pcrp_gpu.h"
 #include "memflow/prefetch.h"
 #include "memflow/quantize.h"
 #endif
@@ -66,6 +68,44 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
 
   m.def("gather_kv_rows", &memflow::gather_kv_rows_cuda,
         py::arg("src"), py::arg("indices"));
+
+  // ---- GPU control plane (device-side AEPD + PCRP) ----
+  m.def("attention_entropy_device", &memflow::attention_entropy_device_cuda,
+        py::arg("attn_probs"), py::arg("step"),
+        "E_t as a CUDA float32[1] tensor (no host sync)");
+
+  m.def("aepd_state_new",
+        [](int64_t window) {
+          return memflow::aepd_state_new_cuda(
+              window, torch::Device(torch::kCUDA));
+        },
+        py::arg("window") = 512,
+        "Allocate zero-initialized device AEPD state (header + ring)");
+
+  m.def("aepd_update_device", &memflow::aepd_update_cuda,
+        py::arg("e_t"), py::arg("state"), py::arg("step"),
+        py::arg("kappa") = 0.15, py::arg("delta0") = 0.02,
+        py::arg("beta") = 0.9, py::arg("max_transitions") = 2,
+        py::arg("sigma2_var_window") = 128,
+        "In-place device CUSUM update from a device entropy scalar");
+
+  m.def("pcrp_observe", &memflow::pcrp_observe_cuda,
+        py::arg("mass"), py::arg("cum_attn"), py::arg("last_hit"),
+        py::arg("step"),
+        "Accumulate attention mass into device token state");
+
+  m.def("pcrp_score", &memflow::pcrp_score_cuda,
+        py::arg("cum_attn"), py::arg("last_hit"), py::arg("tier"),
+        py::arg("is_sink"), py::arg("phase_dev"), py::arg("mu_tab"),
+        py::arg("recency_gamma"), py::arg("sink_bonus"), py::arg("step"),
+        "Phase-conditioned scores on device (phase read from device)");
+
+  m.def("pcrp_age", &memflow::pcrp_age_cuda,
+        py::arg("order"), py::arg("k_max_dev"), py::arg("tier"),
+        py::arg("tier_enter"), py::arg("phase_dev"), py::arg("step"),
+        py::arg("hbm_to_cpu_tab"), py::arg("cpu_to_nvme_tab"),
+        py::arg("age_limit_tab"),
+        "Device aging: promote top-k_max, demote/age the rest per phase");
 #endif
 
   // ---- AEPD controller ----

@@ -183,6 +183,25 @@ float launch_entropy_logits(const torch::Tensor& logits, int64_t step) {
   return finalize_macro(head_ent, step);
 }
 
+// Reduce per-head entropies to E_t on device (no host sync).
+template <typename T>
+torch::Tensor launch_entropy_device(const torch::Tensor& attn, int64_t step) {
+  const int L = static_cast<int>(attn.size(0));
+  const int H = static_cast<int>(attn.size(1));
+  const int S = static_cast<int>(attn.size(2));
+  auto head_ent = torch::empty({L, H}, attn.options().dtype(torch::kFloat32));
+  auto stream = at::cuda::getCurrentCUDAStream();
+  entropy_per_head_kernel<T><<<L * H, 256, 0, stream>>>(
+      attn.data_ptr<T>(), head_ent.data_ptr<float>(), L, H, S);
+  MEMFLOW_CUDA_CHECK(cudaGetLastError());
+  auto mean = torch::empty({1}, head_ent.options());
+  mean_reduce_kernel<<<1, 256, 0, stream>>>(
+      head_ent.data_ptr<float>(), mean.data_ptr<float>(), L * H);
+  MEMFLOW_CUDA_CHECK(cudaGetLastError());
+  const double denom = std::log(static_cast<double>(std::max<int64_t>(step, 2)));
+  return (mean / denom).clamp_(0.0, 1.0).contiguous();
+}
+
 }  // namespace
 
 float attention_entropy_cuda(const torch::Tensor& attn_probs, int64_t step) {
@@ -225,6 +244,19 @@ float attention_entropy_from_logits_cuda(const torch::Tensor& logits,
     return launch_entropy_logits<at::Half>(t, step);
   }
   return launch_entropy_logits<at::BFloat16>(t, step);
+}
+
+torch::Tensor attention_entropy_device_cuda(const torch::Tensor& attn_probs,
+                                            int64_t step) {
+  c10::cuda::CUDAGuard guard(attn_probs.device());
+  auto attn = normalize_shape(attn_probs);
+  if (attn.scalar_type() == torch::kFloat32) {
+    return launch_entropy_device<float>(attn, step);
+  }
+  if (attn.scalar_type() == torch::kFloat16) {
+    return launch_entropy_device<at::Half>(attn, step);
+  }
+  return launch_entropy_device<at::BFloat16>(attn, step);
 }
 
 // attention_entropy_cpu is defined in csrc/cpp/entropy_cpu.cpp

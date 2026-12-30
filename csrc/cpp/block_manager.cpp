@@ -40,12 +40,16 @@ void PhaseAwareBlockManager::register_tokens(
 
 void PhaseAwareBlockManager::observe_attention(const float* mass, int32_t n,
                                                int64_t step) {
+  // Refresh last_hit only on above-uniform mass: softmax attention is
+  // strictly positive, so m > 0 would refresh every token every step and
+  // freeze the recency feature at a constant (PCRP degenerates to H2O).
+  const float hit_thresh = n > 0 ? 1.0f / static_cast<float>(n) : 0.0f;
   for (int32_t j = 0; j < n; ++j) {
     auto it = tokens_.find(j);
     if (it == tokens_.end()) continue;
     float m = mass[j];
     it->second.cum_attn += m;
-    if (m > 0.f) it->second.last_hit = step;
+    if (m > hit_thresh) it->second.last_hit = step;
   }
 }
 

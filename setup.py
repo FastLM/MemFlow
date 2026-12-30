@@ -74,6 +74,8 @@ def ext_modules():
             str(CSRC / "cuda" / "entropy_kernel.cu"),
             str(CSRC / "cuda" / "quantize_kernel.cu"),
             str(CSRC / "cuda" / "kv_gather_kernel.cu"),
+            str(CSRC / "cuda" / "cusum_kernel.cu"),
+            str(CSRC / "cuda" / "pcrp_kernel.cu"),
         ]
         nvcc_args = [
             "-O3",
@@ -132,8 +134,8 @@ if _want_cuda() or _want_cpu_ext():
 
 setup(
     name="memflow",
-    version="0.1.0",
-    description="MemFlow: Generation-phase–aware KV cache retention for scalable LLM inference",
+    version="0.2.0",
+    description="MemFlow: GPU-oriented generation-phase–aware KV cache retention for scalable LLM inference",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
     packages=find_packages(include=["memflow", "memflow.*"]),

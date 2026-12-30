@@ -32,10 +32,13 @@ def load(verbose: bool = True) -> Any:
         str(_CSRC / "cpp" / "bindings.cpp"),
         str(_CSRC / "cpp" / "aepd.cpp"),
         str(_CSRC / "cpp" / "block_manager.cpp"),
+        str(_CSRC / "cpp" / "entropy_cpu.cpp"),
         str(_CSRC / "cpp" / "prefetch.cpp"),
         str(_CSRC / "cuda" / "entropy_kernel.cu"),
         str(_CSRC / "cuda" / "quantize_kernel.cu"),
         str(_CSRC / "cuda" / "kv_gather_kernel.cu"),
+        str(_CSRC / "cuda" / "cusum_kernel.cu"),
+        str(_CSRC / "cuda" / "pcrp_kernel.cu"),
     ]
     for s in sources:
         if not Path(s).exists():

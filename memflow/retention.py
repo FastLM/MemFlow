@@ -87,25 +87,34 @@ class PhaseConditionedRetentionPolicy:
         attn_mass: Dict[int, float] | np.ndarray,
         step: int,
     ) -> None:
-        """Accumulate attention into ā_j and refresh last-hit times τ_j."""
+        """Accumulate attention into ā_j and refresh last-hit times τ_j.
+
+        τ_j is refreshed only when token j receives *above-uniform* mass
+        (> 1/N over the provided distribution). Softmax attention is
+        strictly positive, so a ``mass > 0`` test would refresh every token
+        every step, freezing r_j at a constant and degenerating the PCRP
+        score to H2O-style cumulative-attention ranking.
+        """
         self._t = step
         if isinstance(attn_mass, np.ndarray):
+            hit_thresh = 1.0 / max(int(attn_mass.shape[0]), 1)
             for j, mass in enumerate(attn_mass.tolist()):
                 meta = self.tokens.get(j)
                 if meta is None:
                     continue
                 meta.cum_attn += float(mass)
-                if mass > 0:
+                if mass > hit_thresh:
                     meta.last_hit = step
             return
 
+        hit_thresh = 1.0 / max(len(attn_mass), 1)
         for j, mass in attn_mass.items():
             meta = self.tokens.get(j)
             if meta is None:
                 continue
             m = float(mass)
             meta.cum_attn += m
-            if m > 0:
+            if m > hit_thresh:
                 meta.last_hit = step
 
     def score(

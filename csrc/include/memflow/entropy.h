@@ -33,6 +33,12 @@ float attention_entropy_with_heads_cuda(const torch::Tensor& attn_probs,
 float attention_entropy_from_logits_cuda(const torch::Tensor& logits,
                                          int64_t step);
 
+// Device-scalar variant for the GPU control plane: returns E_t as a
+// CUDA float32 tensor of shape [1] WITHOUT synchronizing the host, so the
+// AEPD CUSUM kernel can consume it directly on device.
+torch::Tensor attention_entropy_device_cuda(const torch::Tensor& attn_probs,
+                                            int64_t step);
+
 // CPU reference (tests / fallback)
 float attention_entropy_cpu(const torch::Tensor& attn_probs, int64_t step);
 

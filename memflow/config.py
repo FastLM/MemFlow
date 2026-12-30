@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import copy
+import math
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
-from typing import Dict
+from typing import Dict, List, Optional
 
 
 class GenerationPhase(IntEnum):
@@ -16,13 +18,36 @@ class GenerationPhase(IntEnum):
 
 
 class QuantTier(Enum):
-    """KV residency / precision tiers: HBM(fp16) → CPU(int8) → NVMe(int4/int2)."""
+    """KV residency / precision tiers: HBM(fp16) → CPU(int8/int4) → NVMe(int4/int2)."""
 
     HBM_FP16 = "hbm_fp16"
     CPU_INT8 = "cpu_int8"
+    CPU_INT4 = "cpu_int4"  # Phase III CPU tier
     NVME_INT4 = "nvme_int4"
     NVME_INT2 = "nvme_int2"
     EVICTED = "evicted"
+
+    @property
+    def bits(self) -> int:
+        return _TIER_BITS[self]
+
+    @property
+    def location(self) -> str:
+        return self.value.split("_")[0]
+
+    @property
+    def is_cold(self) -> bool:
+        return self.location in ("cpu", "nvme")
+
+
+_TIER_BITS = {
+    QuantTier.HBM_FP16: 16,
+    QuantTier.CPU_INT8: 8,
+    QuantTier.CPU_INT4: 4,
+    QuantTier.NVME_INT4: 4,
+    QuantTier.NVME_INT2: 2,
+    QuantTier.EVICTED: 0,
+}
 
 
 class PrefetchPredictor(str, Enum):
@@ -34,6 +59,7 @@ class PrefetchPredictor(str, Enum):
     HMM = "hmm"
     THRESHOLD_CUSUM = "threshold_cusum"
     FIXED_W = "fixed_w"
+    ORACLE = "oracle"  # offline upper bound; needs MemFlowConfig.oracle_boundaries
 
 
 @dataclass
@@ -56,6 +82,11 @@ class MemFlowConfig:
     aepd_beta: float = 0.9
     aepd_trailing_mean_window: int = 512
     aepd_max_transitions: int = 2  # I→II then II→III
+    # After a fire the baseline restarts and detection pauses while the EMA
+    # settles, so one entropy drop cannot consume both transitions.
+    aepd_refractory: int = 10
+    # Phases advance on entropy drops; S⁺ is tracked but does not fire by default.
+    aepd_fire_on_rise: bool = False
 
     # PCRP: score_φ(j,t) = μ_φ · ā_j + (1-μ_φ) · r_j + σ · 1[sink(j)]
     mu: Dict[GenerationPhase, float] = field(
@@ -65,7 +96,9 @@ class MemFlowConfig:
             GenerationPhase.SYNTHESIS: 0.15,
         }
     )
-    recency_gamma: float = 0.99
+    # Exponent rate in r_j = exp(-gamma * (t - tau_j)). -ln(0.97) gives
+    # r_j = 0.97^(t - tau_j), a soft recency window of roughly 200 steps.
+    recency_gamma: float = -math.log(0.97)  # ~0.0305
     sink_bonus: float = 5.0
     num_sink_tokens: int = 4
     # HBM budgets: M_I = M_max, M_II = 0.55 M_max, M_III = 0.25 M_max
@@ -77,6 +110,15 @@ class MemFlowConfig:
         }
     )
     m_max_tokens: int | None = None
+    # M_max = frac × Full-KV bytes, clipped by free HBM. The GPU controller
+    # uses this whenever m_max_tokens is None; the CPU reference uses it only
+    # when ``auto_m_max`` is set.
+    m_max_fullkv_frac: float = 0.45
+    m_max_free_hbm_frac: float = 0.90
+    auto_m_max: bool = False
+    iso_peak_bytes: Optional[float] = None  # hard cap on peak HBM KV bytes
+    # Dwell time on the CPU tier before CPU→NVMe, in units of W.
+    cpu_dwell_mul: float = 1.0
 
     # PPM: predictors over f_t = (Ê_t, ΔÊ_t, g_t, σ²_t), horizon W
     ppm_predictor: PrefetchPredictor = PrefetchPredictor.LSTM_LITE
@@ -89,10 +131,13 @@ class MemFlowConfig:
     ppm_transition_threshold: float = 0.5
     ppm_kappa_pf_frac: float = 0.6  # Threshold-CUSUM: κ_pf = 0.6 κ
     ppm_mlp_width: int = 64
+    ppm_enabled: bool = True
+    ppm_step_ms: float = 5.0  # nominal decode step used for the per-step DMA cap
+    oracle_boundaries: List[int] = field(default_factory=list)
 
     bytes_per_token_fp16: float = 1.0
-    pcie_peak_gbps: float = 12.0
-    nvme_peak_gbps: float = 7.0
+    pcie_peak_gbps: float = 12.0  # GB/s
+    nvme_peak_gbps: float = 7.0  # GB/s
 
     aging: Dict[GenerationPhase, AgingRule] = field(default_factory=dict)
 
@@ -113,7 +158,7 @@ class MemFlowConfig:
                 ),
                 GenerationPhase.SYNTHESIS: AgingRule(
                     hbm_budget_frac=0.25,
-                    hbm_to_cpu=QuantTier.NVME_INT4,  # Phase III: fp16→int4
+                    hbm_to_cpu=QuantTier.CPU_INT4,
                     cpu_to_nvme=QuantTier.NVME_INT2,
                     nvme_evict_steps_mul=1.0,
                 ),
@@ -129,3 +174,70 @@ class MemFlowConfig:
 
     def nvme_evict_age(self, phase: GenerationPhase) -> int:
         return int(self.aging[phase].nvme_evict_steps_mul * self.ppm_horizon)
+
+    def cpu_dwell(self) -> int:
+        return max(1, int(self.cpu_dwell_mul * self.ppm_horizon))
+
+    def resolve_m_max(
+        self,
+        seq_len: int,
+        bytes_per_token: Optional[float] = None,
+        free_hbm_bytes: Optional[float] = None,
+    ) -> int:
+        """M_max in tokens: explicit or frac × Full-KV, clipped by caps."""
+        b = max(bytes_per_token or self.bytes_per_token_fp16, 1.0)
+        if self.m_max_tokens is not None:
+            m = int(self.m_max_tokens)
+        else:
+            m = int(self.m_max_fullkv_frac * seq_len)
+        if free_hbm_bytes is not None:
+            m = min(m, int(free_hbm_bytes * self.m_max_free_hbm_frac / b))
+        if self.iso_peak_bytes is not None:
+            m = min(m, int(self.iso_peak_bytes / b))
+        return max(1, m)
+
+    def prefetch_cap_bytes(self) -> float:
+        """Per-step prefetch allowance: B_pf ≤ 0.3 · B_PCIe over one step."""
+        return self.ppm_pcie_cap_frac * self.pcie_peak_gbps * 1e9 * self.ppm_step_ms * 1e-3
+
+    def miss_cost_ms(self, tier: QuantTier, num_tokens: int = 1) -> float:
+        """Tier- and size-specific reload cost c_miss (ms)."""
+        nbytes = num_tokens * self.bytes_per_token_fp16 * tier.bits / 16.0
+        if tier.location == "cpu":
+            return nbytes / (self.pcie_peak_gbps * 1e9) * 1e3
+        if tier.location == "nvme":
+            return nbytes * (1.0 / self.nvme_peak_gbps + 1.0 / self.pcie_peak_gbps) / 1e9 * 1e3
+        return 0.0
+
+    def ablation(self, variant: str) -> "MemFlowConfig":
+        """Return a copy with one component disabled.
+
+        Variants: ``full``, ``no_aepd`` (static μ=0.5, 0.4·M_max),
+        ``no_aging`` (binary retain/evict), ``no_ppm``, ``fixed_w``,
+        ``no_phase3`` (only the I→II contraction), ``oracle``.
+        """
+        cfg = copy.deepcopy(self)
+        if variant == "full":
+            pass
+        elif variant == "no_aepd":
+            cfg.aepd_max_transitions = 0
+            for ph in GenerationPhase:
+                cfg.mu[ph] = 0.5
+                cfg.budget_frac[ph] = 0.4
+                cfg.aging[ph].hbm_budget_frac = 0.4
+            cfg.ppm_enabled = False
+        elif variant == "no_aging":
+            for ph in GenerationPhase:
+                cfg.aging[ph].hbm_to_cpu = QuantTier.EVICTED
+                cfg.aging[ph].cpu_to_nvme = QuantTier.EVICTED
+        elif variant == "no_ppm":
+            cfg.ppm_enabled = False
+        elif variant == "fixed_w":
+            cfg.ppm_predictor = PrefetchPredictor.FIXED_W
+        elif variant == "no_phase3":
+            cfg.aepd_max_transitions = 1
+        elif variant == "oracle":
+            cfg.ppm_predictor = PrefetchPredictor.ORACLE
+        else:
+            raise ValueError(f"unknown ablation variant: {variant}")
+        return cfg

@@ -43,6 +43,24 @@ def load_error() -> Optional[BaseException]:
     return _LOAD_ERROR
 
 
+_GPU_CONTROL_PLANE_SYMBOLS = (
+    "attention_entropy_device",
+    "aepd_state_new",
+    "aepd_update_device",
+    "pcrp_observe",
+    "pcrp_score",
+    "pcrp_age",
+)
+
+
+def has_gpu_control_plane() -> bool:
+    """True when the device-side AEPD/PCRP kernels are built and a GPU is up."""
+    return (
+        cuda_available()
+        and all(hasattr(_C, name) for name in _GPU_CONTROL_PLANE_SYMBOLS)
+    )
+
+
 # ---------------------------------------------------------------------------
 # Entropy
 # ---------------------------------------------------------------------------
@@ -107,6 +125,100 @@ def gather_kv_rows(src: torch.Tensor, indices: torch.Tensor) -> torch.Tensor:
         src = src.cuda()
         indices = indices.cuda()
     return _C.gather_kv_rows(src, indices)
+
+
+# ---------------------------------------------------------------------------
+# GPU control plane: device-side AEPD (CUSUM) + PCRP (score / aging)
+# ---------------------------------------------------------------------------
+
+def attention_entropy_device(
+    attn_probs: Union[torch.Tensor, np.ndarray],
+    step: int,
+) -> torch.Tensor:
+    """E_t as a CUDA float32[1] tensor WITHOUT host synchronization.
+
+    Feeds the device CUSUM kernel directly so the decode loop stays on GPU.
+    """
+    if isinstance(attn_probs, np.ndarray):
+        attn_probs = torch.from_numpy(np.asarray(attn_probs))
+    if _C is None or not hasattr(_C, "attention_entropy_device"):
+        # Fallback: host-computed scalar wrapped as a device tensor.
+        e = attention_entropy(attn_probs, step)
+        return torch.tensor([e], dtype=torch.float32, device=attn_probs.device)
+    if not attn_probs.is_cuda:
+        attn_probs = attn_probs.cuda()
+    return _C.attention_entropy_device(attn_probs, int(step))
+
+
+def aepd_state_new(window: int = 512) -> torch.Tensor:
+    """Allocate zero-initialized device AEPD state (header + ring buffer)."""
+    if _C is None or not hasattr(_C, "aepd_state_new"):
+        raise RuntimeError("memflow._C GPU control plane not built")
+    return _C.aepd_state_new(int(window))
+
+
+def aepd_update_device(
+    e_t: torch.Tensor,
+    state: torch.Tensor,
+    step: int,
+    *,
+    kappa: float = 0.15,
+    delta0: float = 0.02,
+    beta: float = 0.9,
+    max_transitions: int = 2,
+    sigma2_var_window: int = 128,
+) -> None:
+    """In-place device CUSUM update from a device entropy scalar (no sync)."""
+    _C.aepd_update_device(
+        e_t, state, int(step), float(kappa), float(delta0), float(beta),
+        int(max_transitions), int(sigma2_var_window),
+    )
+
+
+def pcrp_observe(
+    mass: torch.Tensor,
+    cum_attn: torch.Tensor,
+    last_hit: torch.Tensor,
+    step: int,
+) -> None:
+    """cum_attn += mass; refresh last_hit where mass > 1/N (device, no sync)."""
+    _C.pcrp_observe(mass, cum_attn, last_hit, int(step))
+
+
+def pcrp_score(
+    cum_attn: torch.Tensor,
+    last_hit: torch.Tensor,
+    tier: torch.Tensor,
+    is_sink: torch.Tensor,
+    phase_dev: torch.Tensor,
+    mu_tab: torch.Tensor,
+    recency_gamma: float,
+    sink_bonus: float,
+    step: int,
+) -> torch.Tensor:
+    """score_φ(j,t) on device; the phase label is read from device memory."""
+    return _C.pcrp_score(
+        cum_attn, last_hit, tier, is_sink, phase_dev, mu_tab,
+        float(recency_gamma), float(sink_bonus), int(step),
+    )
+
+
+def pcrp_age(
+    order: torch.Tensor,
+    k_max_dev: torch.Tensor,
+    tier: torch.Tensor,
+    tier_enter: torch.Tensor,
+    phase_dev: torch.Tensor,
+    step: int,
+    hbm_to_cpu_tab: torch.Tensor,
+    cpu_to_nvme_tab: torch.Tensor,
+    age_limit_tab: torch.Tensor,
+) -> None:
+    """Promote top-k_max to HBM; demote/age the rest per phase (device)."""
+    _C.pcrp_age(
+        order, k_max_dev, tier, tier_enter, phase_dev, int(step),
+        hbm_to_cpu_tab, cpu_to_nvme_tab, age_limit_tab,
+    )
 
 
 # ---------------------------------------------------------------------------
