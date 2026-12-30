@@ -62,7 +62,7 @@ def write_index(run):
                      "status": r["status"], "seconds": r.get("seconds"), "error": r.get("error")})
     (run / "index.json").write_text(json.dumps(rows, indent=2))
     md = ["| id | task | ref | evidence | status | s |", "|---|---|---|---|---|---|"]
-    md += [f"| {r['id']} | {r['name']} | {r['ref']} | {r['evidence']} | {r['status']} | {r['seconds'] or ''} |" for r in rows]
+    md += [f"| {r['id']} | {r['name']} | {r['ref']} | {r['evidence']} | {r['status']} | {'' if r['seconds'] is None else r['seconds']} |" for r in rows]
     (run / "INDEX.md").write_text("\n".join(md) + "\n")
     return rows
 
@@ -134,6 +134,9 @@ def main(argv=None):
         rec = {"id": t.id, "name": t.name, "ref": t.ref, "evidence": t.evidence,
                "started": datetime.now().isoformat(timespec="seconds"), "status": "running"}
         out = c.dir / "result.json"
+        if out.exists():  # keep earlier results when a task is rerun
+            with open(c.dir / "history.jsonl", "a") as fh:
+                fh.write(json.dumps(json.loads(out.read_text()), ensure_ascii=False) + "\n")
         out.write_text(json.dumps(rec))
         t0 = time.time()
         try:

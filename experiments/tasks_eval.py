@@ -6,7 +6,6 @@ import copy
 import json
 import random
 import time
-from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
@@ -17,7 +16,7 @@ import numpy as np
 import torch
 
 from experiments import lm
-from experiments.core import (BPT, GEOM, WEIGHTS, Blocked, Ctx, baseline, build_prompt, full_len, mean,
+from experiments.core import (BPT, Blocked, Ctx, baseline, build_prompt, mean,
                               median, niah_prompt, pred_onsets, reference_boundaries, residency, serve, task)
 from experiments.tasks_analysis import groups, record_set
 from memflow.config import PrefetchPredictor
@@ -345,14 +344,14 @@ def cross_model(c: Ctx):
             ts = c.test
         else:
             d = c.run_dir / "traces_x" / name
-            record_set(c, d, mp, ["lcc", "hotpotqa"], 2, min(512, c.s["P"]), 128)
+            record_set(c, d, mp, ["lcc", "hotpotqa"], 1, min(512, c.s["P"]), 128)
             ts = load_traces(d)
         ms = ["full", "h2o", "memflow"]
         ev = _cached_eval(c, f"x_{name}", niah_items(c, [768], [4]), ms, 12, mp)
         ev2 = _cached_eval(c, f"xqa_{name}", lb_items(c, ["triviaqa"], 3, 768, "qa"), ms, 16, mp)
         cfg = c.cfg.ablation("no_ppm")
         runs = [c.run(t, cfg, gen_len=128) for t in ts]
-        T = [t.prompt_len + t.gen_len for t in ts]
+        T = [t.prompt_len + len(r.hbm) for r, t in zip(runs, ts)]
         f = np.mean([r.hbm.mean() / n for r, n in zip(runs, T)])
         sc = lambda e, m: np.mean([r["methods"][m]["score"] for r in e])  # noqa: E731
         rows.append({"model": name, "lb_delta": sc(ev2, "memflow") - sc(ev2, "full"),
@@ -409,7 +408,7 @@ def cluster(c):
             "h2o": (0.3, 0.3, None, 0, 0, 0, 0), "snapkv": (0.3, 0.3, None, 0, 0, 0, 0),
             "quest": (1.0, 0.3, None, 0, 0, 0, 0), "kivi": (0.125, 0.125, None, 0, 0, 0, 0)}
     for m in ("streaming", "h2o", "snapkv", "quest"):
-        cov = np.mean([baseline(t, m, int(0.3 * (t.prompt_len + t.gen_len)), 128).coverage.mean() for t in c.test])
+        cov = np.mean([baseline(t, m, int(0.3 * (t.prompt_len + 128)), 128).coverage.mean() for t in c.test])
         spec[m] = spec[m][:2] + (cov,) + spec[m][3:]
     for m, v in (("memflow", "full"), ("no_ppm", "no_ppm"), ("hbm_only_pcrp", "no_aging")):
         r = residency(c, c.cfg.ablation(v))
@@ -447,7 +446,7 @@ def cluster_cost(c: Ctx):
         ax.set_title(t)
         plt.setp(ax.get_xticklabels(), rotation=35, ha="right")
     ax = fig.add_subplot(2, 2, 4, polar=True)
-    axes = [("usd_per_1m", -1, "cost eff."), ("spill", -1, "spill thrift"), ("node_tok_s", 1, "throughput"),
+    axes = [("usd_per_1m_tok", -1, "cost eff."), ("spill", -1, "spill thrift"), ("node_tok_s", 1, "throughput"),
             ("coverage", 1, "coverage"), ("p95_ms", -1, "tail lat.")]
     M = np.array([[d[m][k] * s for k, s, _ in axes] for m in names if d[m]["coverage"] is not None])
     M = (M - M.min(0)) / np.maximum(np.ptp(M, 0), 1e-12)
@@ -491,7 +490,7 @@ def predictors(c: Ctx):
         else:
             cfg.ppm_predictor = kind
         if kind == PrefetchPredictor.ORACLE:
-            row.update(f1=1.0, mae_1=0.0, mae_2=0.0)
+            row.update(f1=1.0 if nref else None, mae_1=0.0 if nref else None, mae_2=0.0 if nref else None)
         elif kind is not None:
             pred = c.predictor(kind)
             d = detector_eval(c, pred, c.test)
@@ -523,8 +522,8 @@ def genlen(c: Ctx):
         r = residency(c, G=g)
         row = {"G": g, "memflow_tok_s": _lat(r)[0], "memflow_kv_red": 1 - r["mean"], "memflow_cov": r["cov"]}
         for b in ("h2o", "snapkv"):
-            runs = [baseline(t, b, int(0.3 * (t.prompt_len + t.gen_len)), g) for t in c.test]
-            f = np.mean([x.hbm.mean() / full_len(t, g).mean() for x, t in zip(runs, c.test)])
+            runs = [baseline(t, b, int(0.3 * (t.prompt_len + g)), g) for t in c.test]
+            f = np.mean([x.hbm.mean() / (t.prompt_len + g) for x, t in zip(runs, c.test)])
             row.update({f"{b}_tok_s": serve(f)["tok_s"], f"{b}_kv_red": 1 - f,
                         f"{b}_cov": np.mean([x.coverage.mean() for x in runs])})
         row["gain_vs_h2o"] = row["memflow_tok_s"] / row["h2o_tok_s"]
@@ -543,16 +542,14 @@ def genlen(c: Ctx):
 @task("tab:decode-sens", "Decoding-setting sensitivity (temperature, batch)", "measured+modeled")
 def decode_sens(c: Ctx):
     rows = []
-    settings = [("greedy", 0.0, c.test[:4])]
+    settings = [("greedy", 0.0, [t for t in c.traces if t.source in ("lcc", "hotpotqa") and t.meta.get("idx") == 0] or c.test[:2])]
     for T in (0.7, 1.0):
         d = c.run_dir / f"traces_T{T}"
-        record_set(c, d, c.a.model, ["lcc", "hotpotqa"], 2, c.s["P"], 128, temperature=T)
+        record_set(c, d, c.a.model, ["lcc", "hotpotqa"], 1, c.s["P"], 128, temperature=T)
         settings.append((f"T={T},p=0.9", T, load_traces(d)))
-    base = None
     for name, T, ts in settings:
         errs = [abs(a - b) for t in ts for a, b in zip(run_aepd(t, c.cfg)["fires"], refs(c, t))]
         r = residency(c, traces=ts)
-        base = base or (mean(errs), r)
         for B in ((8, 1, 4, 16) if T == 0 else (8,)):
             m, h = serve(r["mean"], B=B, stall_ms=r["stall"]), serve(0.3, B=B)
             rows.append({"setting": name, "B": B, "mae": mean(errs), "coverage": r["cov"],

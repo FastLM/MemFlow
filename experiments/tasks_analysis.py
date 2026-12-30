@@ -64,7 +64,7 @@ def record_set(c: Ctx, out: Path, model_path, families, per, P, G, skip=0, tempe
             if not f.exists():
                 t0 = time.time()
                 tr = record(model, ids[:, :P].to(c.a.device), G, fam, temperature, c.a.seed + j,
-                            {"model": Path(model_path).name, "id": rec.get("_id"), "temperature": temperature,
+                            {"model": Path(model_path).name, "id": rec.get("_id"), "temperature": temperature, "idx": done,
                              "geom": geometry(model)})
                 save_trace(f, tr)
                 c.log.info("recorded %s E=%.3f (%.1fs)", f.name, tr.entropy.mean(), time.time() - t0)

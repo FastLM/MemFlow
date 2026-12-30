@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import csv
 import json
 import logging
@@ -17,7 +16,7 @@ import numpy as np
 import torch
 
 from memflow.config import MemFlowConfig, PrefetchPredictor
-from memflow.eval.replay import (Trace, load_traces, predict_series, replay_baseline,
+from memflow.eval.replay import (Trace, load_traces, replay_baseline,
                                  replay_memflow, run_aepd, train_predictor)
 from memflow.profiling.roofline import HARDWARE
 from memflow.tiers import bytes_per_token_kv
@@ -27,8 +26,8 @@ BPT = bytes_per_token_kv(*GEOM)
 WEIGHTS = 16e9
 
 SCALES = {
-    "small": dict(P=768, G=256, per_task=6, n_eval=3, eval_P=1024, eval_G=32, sum_G=64,
-                  niah=[1024, 2048], n_niah=[6, 4], lens=[512, 1024, 2048, 4096], reps=2,
+    "small": dict(P=768, G=256, per_task=4, n_eval=4, eval_P=1024, eval_G=24, sum_G=48,
+                  niah=[1024, 2048], n_niah=[8, 6], lens=[512, 1024, 2048, 4096], reps=2,
                   mm_lens=[128, 256, 512, 768], steps=8),
     "full": dict(P=2048, G=1024, per_task=50, n_eval=50, eval_P=8192, eval_G=64, sum_G=256,
                  niah=[4096, 8192, 16384], n_niah=[50, 50, 50],
@@ -262,7 +261,7 @@ def serve(frac, *, S=65536, B=8, hw="A100", bpt=BPT, weights=WEIGHTS, gpus=1, st
 def residency(c: Ctx, cfg=None, G=128, traces=None):
     traces = traces or c.test
     runs = [c.run(t, cfg, gen_len=min(G, t.gen_len)) for t in traces]
-    T = [t.prompt_len + t.gen_len for t in traces]
+    T = [t.prompt_len + len(r.hbm) for r, t in zip(runs, traces)]
     return {
         "mean": np.mean([r.hbm.mean() / n for r, n in zip(runs, T)]),
         "peak": np.mean([r.hbm.max() / n for r, n in zip(runs, T)]),
@@ -311,12 +310,13 @@ PROMPTS = {
 
 def build_prompt(tok, task, rec, P, device):
     tpl = PROMPTS[task]
-    fixed = len(tok(tpl.format(c="", q=rec["input"])).input_ids)
+    q = tok.decode(tok(rec["input"], add_special_tokens=False).input_ids[-P // 4 :]) if rec["input"] else ""
+    fixed = len(tok(tpl.format(c="", q=q)).input_ids)
     ids = tok(rec["context"][: P * 12], add_special_tokens=False).input_ids
     room = max(64, P - fixed)
     if len(ids) > room:  # LongBench-style middle truncation
         ids = ids[: room // 2] + ids[-room // 2 :]
-    return tok(tpl.format(c=tok.decode(ids), q=rec["input"]), return_tensors="pt").input_ids.to(device)
+    return tok(tpl.format(c=tok.decode(ids), q=q), return_tensors="pt").input_ids.to(device)
 
 
 def niah_prompt(tok, P, rng: random.Random, device):

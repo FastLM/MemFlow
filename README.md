@@ -226,6 +226,21 @@ HBM-resident tokens), which is a proxy rather than task accuracy. Reload
 stalls and the energy figure are modeled; bandwidth and overhead are
 measured on the host running the script.
 
+### Numbered experiment suite
+
+```bash
+python -m experiments.run --list
+python -m experiments.run --run r1 --model Qwen/Qwen2.5-0.5B \
+    --data /path/to/longbench/data --extra-models gpt2
+python -m experiments.run --run r1 --tasks 3 10-13   # subset; finished tasks are skipped
+python -m experiments.run --run r1 --status
+```
+
+Each task writes `run.log`, `result.json`, CSV tables and figures under
+`results/experiments/<run>/task_XX_<name>/`; `INDEX.md` summarizes the run.
+Every task is tagged `measured`, `replay` or `modeled`. `--scale small`
+(default) is sized for a workstation; `--scale full` needs a GPU.
+
 ## Benchmarks, energy, profiling
 
 ```bash
