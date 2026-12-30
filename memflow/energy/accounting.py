@@ -4,7 +4,7 @@ Constants match the paper's cluster accounting:
   - DDR5 access ≈ 12 pJ/bit
   - PCIe PHY ≈ 5 pJ/bit
   - NVMe flash read ≈ 30 nJ / 64B
-  - Cloud list: $1.50 / A100-hour, $0.08 / GB NVMe read
+  - Cloud list: $1.50 / A100-hour, $0.08 / TB NVMe read
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ class EnergyConstants:
     pcie_pj_per_bit: float = 5.0
     nvme_nj_per_64b: float = 30.0
     a100_usd_per_hour: float = 1.50
-    nvme_usd_per_gb: float = 0.08
+    nvme_usd_per_tb: float = 0.08
 
 
 @dataclass
@@ -76,9 +76,9 @@ def account_request(
     host_gbps = (dram_bytes + pcie_bytes) / dt / 1e9
     nvme_gbps = nvme_bytes / dt / 1e9
 
-    # Cost: GPU-time + NVMe GB
+    # Cost: GPU-time + NVMe TB
     gpu_cost = (gpu_seconds / 3600.0) * c.a100_usd_per_hour
-    nvme_cost = (nvme_bytes / 1e9) * c.nvme_usd_per_gb
+    nvme_cost = (nvme_bytes / 1e12) * c.nvme_usd_per_tb
     usd_per_1m = (gpu_cost + nvme_cost) / g * 1e6
 
     return EnergyBreakdown(

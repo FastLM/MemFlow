@@ -1,162 +1,154 @@
-"""GPU control-plane tests — device AEPD / PCRP kernels + GpuMemFlowController.
-
-All GPU tests skip unless the CUDA extension is built and a device is
-present; the CPU-only tests validate the fallback behavior.
-"""
+"""Tests for the tensorized controller (CPU always, CUDA when available)."""
 
 import numpy as np
 import pytest
 import torch
 
-import memflow
 from memflow import cuda_ext
-from memflow.config import GenerationPhase, MemFlowConfig, QuantTier
+from memflow.config import GenerationPhase, MemFlowConfig, PrefetchPredictor, QuantTier
+from memflow.gpu import GpuMemFlowController, pack_kv, unpack_kv
 from memflow.phase import AttentionEntropyPhaseDetector
 from memflow.retention import PhaseConditionedRetentionPolicy
+from memflow.tiers import TierStore
 
-requires_gpu_cp = pytest.mark.skipif(
-    not cuda_ext.has_gpu_control_plane(),
-    reason="GPU control plane not available (MEMFLOW_BUILD_CUDA=1 + CUDA device)",
-)
+DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 
 
-def test_gpu_controller_importable():
-    assert hasattr(memflow, "GpuMemFlowController")
+def _ctrl(device="cpu", **kw):
+    cfg = MemFlowConfig(**{"m_max_tokens": 40, "ppm_horizon": 5, **kw})
+    return GpuMemFlowController(cfg, num_layers=2, num_kv_heads=2, head_dim=8, device=device)
 
 
-def test_gpu_controller_requires_cuda():
-    if cuda_ext.has_gpu_control_plane():
-        pytest.skip("GPU present; constructor should succeed")
-    with pytest.raises(RuntimeError, match="GPU control plane unavailable"):
-        memflow.GpuMemFlowController(num_layers=2, num_kv_heads=2, head_dim=8)
+def _attn(t, g):
+    return torch.softmax(torch.randn(2, 2, t, generator=g) * 2, -1)
 
 
-@requires_gpu_cp
-def test_device_cusum_matches_python_aepd():
-    """Device CUSUM phase sequence == Python AEPD on the same entropy stream."""
-    rng = np.random.default_rng(0)
+def _entropy(i):
+    return 0.9 if i < 30 else 0.6 if i < 70 else 0.3
+
+
+@pytest.mark.parametrize("bits,tol", [(8, 0.02), (4, 0.3), (2, 1.2)])
+def test_pack_roundtrip(bits, tol):
+    x = torch.randn(10, 4, 7)
+    q, s = pack_kv(x, bits)
+    assert q.shape[1] == -(-28 * bits // 8)
+    assert (unpack_kv(q, s, bits, 7).float() - x).abs().mean() < tol
+
+
+def test_single_drop_fires_once():
+    det = AttentionEntropyPhaseDetector()
+    for t in range(300):
+        det.update(0.9 if t < 100 else 0.5, t)
+    assert det.state.transitions == 1
+
+
+def test_aging_respects_lifetimes():
+    cfg = MemFlowConfig(m_max_tokens=4, ppm_horizon=5)
+    p = PhaseConditionedRetentionPolicy(cfg)
+    p.register_tokens(range(10))
+    ph = GenerationPhase.REASONING
+    p.evict(ph, 0)
+    assert p.tokens[9].tier == QuantTier.CPU_INT8
+    p.evict(ph, 4)
+    assert p.tokens[9].tier == QuantTier.CPU_INT8
+    p.evict(ph, 5)
+    assert p.tokens[9].tier == QuantTier.NVME_INT4
+    p.evict(ph, 15)
+    assert p.tokens[9].tier == QuantTier.NVME_INT4
+    assert 9 in p.evict(ph, 16).evicted
+
+
+def test_tier_store_roundtrip():
+    store, k = TierStore(), torch.randn(2, 2, 16)
+    store.put_fp16(0, k, k)
+    store.quantize_to(0, QuantTier.CPU_INT8)
+    store.quantize_to(0, QuantTier.CPU_INT4)
+    store.quantize_to(0, QuantTier.HBM_FP16)
+    assert (store.dequantize(0)[0].float() - k).abs().mean() < 0.3
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_budget_and_phases(device):
+    g = torch.Generator().manual_seed(0)
+    c = _ctrl(device, ppm_predictor=PrefetchPredictor.THRESHOLD_CUSUM)
+    c.on_prefill(100)
+    for i in range(100):
+        tr = c.on_decode_step(101 + i, _attn(101 + i, g), entropy=_entropy(i))
+        assert tr.hbm_tokens <= tr.budget
+    assert c.phase == GenerationPhase.SYNTHESIS
+    assert len(c.events) == 2 and c.events[1].step > 170
+    assert tr.tier_counts["cpu_int8"] == 0 and tr.tier_counts["nvme_int4"] == 0
+    assert c.retained_positions()[:4] == [0, 1, 2, 3]
+
+
+def test_matches_reference_policy():
+    g = torch.Generator().manual_seed(1)
+    c = _ctrl(ppm_enabled=False)
+    c.on_prefill(100)
+    ref = PhaseConditionedRetentionPolicy(c.cfg)
+    for j in range(100):
+        ref.register_tokens([j], step=j + 1)
+    for i in range(60):
+        t = 101 + i
+        ph = GenerationPhase(1 + i // 20)
+        a = _attn(t, g)
+        c.on_decode_step(t, a, phase=ph)
+        ref.register_tokens([t - 1], step=t, as_sink_prefix=False)
+        ref.observe_attention(a.mean((0, 1)).numpy(), t)
+        ref.evict(ph, t, seq_len=t)
+        assert len(set(c.retained_positions()) ^ ref.hbm_set()) <= 2
+    assert c.traces[-1].footprint == pytest.approx(ref.footprint_bytes(), rel=0.05)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_data_plane_bounded_and_correct(device):
+    g = torch.Generator().manual_seed(2)
+    K, V = torch.randn(180, 2, 2, 8, generator=g), torch.randn(180, 2, 2, 8, generator=g)
+    c = _ctrl(device, ppm_predictor=PrefetchPredictor.ORACLE, oracle_boundaries=[140])
+    seed = torch.zeros(100)
+    seed[4:40] = 30.0  # old heavy hitters; newer tokens overtake them in Phase II
+    c.on_prefill(100, keys=K[:100], values=V[:100], prefill_attn=seed)
+    c.last_hit[40:60] = 120
+    hits = 0
+    for i in range(80):
+        t = 101 + i
+        ph = GenerationPhase.CONTEXT_SCAN if t < 140 else GenerationPhase.REASONING
+        a = torch.zeros(t)
+        a[4:8] = 0.02
+        a[0] = 1 - a.sum()
+        tr = c.on_decode_step(t, a, new_key=K[t - 1], new_value=V[t - 1], phase=ph)
+        hits += tr.prefetch_hits
+        assert sorted(c._slot) == c.retained_positions()
+    pos, k, v = c.materialize_hbm()
+    pos = pos.cpu()
+    assert (k.float().cpu() - K[pos]).abs().mean() < 0.2
+    assert (v.float().cpu() - V[pos]).abs().mean() < 0.2
+    assert hits > 0
+
+
+def test_auto_budget_and_ablations():
     cfg = MemFlowConfig()
-    py_aepd = AttentionEntropyPhaseDetector(cfg)
-    state = cuda_ext.aepd_state_new(cfg.aepd_trailing_mean_window)
-
-    # Three-regime entropy trajectory: high → plateau → decay.
-    e_stream = (
-        [0.85] * 60
-        + [0.55 + 0.05 * np.sin(i / 3.0) for i in range(60)]
-        + list(np.linspace(0.5, 0.25, 60))
-    )
-    py_phases, dev_phases = [], []
-    for i, e in enumerate(e_stream):
-        step = 100 + i
-        py_phase, _ = py_aepd.update(float(e), step)
-        e_t = torch.tensor([float(e)], dtype=torch.float32, device="cuda")
-        cuda_ext.aepd_update_device(
-            e_t, state, step,
-            kappa=cfg.aepd_kappa, delta0=cfg.aepd_delta0, beta=cfg.aepd_beta,
-            max_transitions=cfg.aepd_max_transitions,
-            sigma2_var_window=cfg.ppm_var_window,
-        )
-        py_phases.append(int(py_phase))
-        dev_phases.append(int(state[8].item()))
-    assert dev_phases == py_phases
-    assert int(state[9].item()) == py_aepd.state.transitions
+    assert cfg.resolve_m_max(1000) == 450
+    assert cfg.resolve_m_max(1000, 10.0, free_hbm_bytes=1000.0) == 90
+    assert MemFlowConfig(iso_peak_bytes=500).resolve_m_max(1000, 10.0) == 50
+    assert cfg.ablation("no_aepd").aepd_max_transitions == 0
+    assert cfg.mu[GenerationPhase.CONTEXT_SCAN] == 0.85
+    c = _ctrl()
+    c = GpuMemFlowController(c.cfg.ablation("no_aging"), num_layers=1, num_kv_heads=1, head_dim=8, device="cpu")
+    c.on_prefill(100)
+    tr = c.on_decode_step(100, np.full(100, 0.01))
+    assert tr.tier_counts["evicted"] == 60
 
 
-@requires_gpu_cp
-def test_device_score_matches_python_pcrp():
-    """GPU score_φ == Python PCRP score for the same token state."""
-    cfg = MemFlowConfig()
-    pcrp = PhaseConditionedRetentionPolicy(cfg)
-    n, step = 64, 40
-    pcrp.register_tokens(list(range(n)), step=0, as_sink_prefix=True)
-    rng = np.random.default_rng(1)
-    for t in range(1, step + 1):
-        mass = rng.random(n)
-        mass /= mass.sum()
-        pcrp.observe_attention(mass.astype(np.float64), t)
-
-    cum = torch.tensor(
-        [pcrp.tokens[j].cum_attn for j in range(n)],
-        dtype=torch.float32, device="cuda")
-    last = torch.tensor(
-        [pcrp.tokens[j].last_hit for j in range(n)],
-        dtype=torch.int32, device="cuda")
-    tier = torch.zeros(n, dtype=torch.int32, device="cuda")
-    sink = torch.tensor(
-        [1 if pcrp.tokens[j].is_sink else 0 for j in range(n)],
-        dtype=torch.uint8, device="cuda")
-    mu_tab = torch.tensor([0.85, 0.50, 0.15], dtype=torch.float32, device="cuda")
-
-    for phase_id, phase in ((1, GenerationPhase.CONTEXT_SCAN),
-                            (2, GenerationPhase.REASONING),
-                            (3, GenerationPhase.SYNTHESIS)):
-        phase_dev = torch.tensor([float(phase_id)], device="cuda")
-        got = cuda_ext.pcrp_score(
-            cum, last, tier, sink, phase_dev, mu_tab,
-            cfg.recency_gamma, cfg.sink_bonus, step).cpu().numpy()
-        want = np.array([pcrp.score(j, phase, step) for j in range(n)])
-        assert np.allclose(got, want, atol=1e-5), phase
-
-
-@requires_gpu_cp
-def test_device_aging_budget_contracts():
-    """After aging, HBM-resident count == phase budget (device k_max)."""
-    from memflow.gpu import _TIER_ID
-
-    n = 128
-    cum = torch.rand(n, device="cuda") * 0.01
-    last = torch.zeros(n, dtype=torch.int32, device="cuda")
-    tier = torch.zeros(n, dtype=torch.int32, device="cuda")  # all HBM
-    enter = torch.zeros(n, dtype=torch.int32, device="cuda")
-    sink = torch.zeros(n, dtype=torch.uint8, device="cuda")
-    mu_tab = torch.tensor([0.85, 0.50, 0.15], dtype=torch.float32, device="cuda")
-    phase_dev = torch.tensor([3.0], device="cuda")  # Phase III: 0.25 × M_max
-    m_max = 64
-
-    scores = cuda_ext.pcrp_score(cum, last, tier, sink, phase_dev, mu_tab,
-                                 0.0305, 5.0, 10)
-    order = torch.argsort(scores, descending=True)
-    k_max = torch.tensor([int(0.25 * m_max)], dtype=torch.int32, device="cuda")
-    h2c = torch.tensor([1, 1, 2], dtype=torch.int32, device="cuda")
-    c2n = torch.tensor([2, 2, 3], dtype=torch.int32, device="cuda")
-    alim = torch.tensor([60, 40, 20], dtype=torch.int32, device="cuda")
-    cuda_ext.pcrp_age(order, k_max, tier, enter, phase_dev, 10, h2c, c2n, alim)
-    hbm = int((tier == _TIER_ID[QuantTier.HBM_FP16]).sum())
-    assert hbm == 16  # 0.25 × 64
-
-
-@requires_gpu_cp
-def test_gpu_controller_synthetic_episode():
-    ctrl = memflow.GpuMemFlowController(
-        MemFlowConfig(m_max_tokens=256),
-        num_layers=2, num_kv_heads=2, head_dim=16,
-    )
-    traces = ctrl.run_synthetic_episode(prompt_len=256, gen_len=300, seed=0)
-    assert len(traces) == 300
-    summary = ctrl.summary()
-    assert summary["hbm_tokens"] <= 256
-    # Tier census accounts every alive token.
-    total_tokens = sum(
-        summary[t.value] / (ctrl.cfg.bytes_per_token_fp16 * scale)
-        for t, scale in (
-            (QuantTier.HBM_FP16, 1.0),
-            (QuantTier.CPU_INT8, 0.5),
-            (QuantTier.NVME_INT4, 0.25),
-            (QuantTier.NVME_INT2, 0.125),
-        )
-        if summary.get(t.value, 0.0) > 0
-    )
-    assert total_tokens <= 256 + 300
-    keep = ctrl.retained_positions()
-    assert len(keep) == int(summary["hbm_tokens"])
-    mask = ctrl.attention_mask_over_prefix(256)
-    assert mask[: ctrl.cfg.num_sink_tokens].all()
-
-
-@requires_gpu_cp
-def test_entropy_device_scalar_no_sync():
-    attn = torch.softmax(torch.randn(2, 4, 128, device="cuda"), dim=-1)
-    e_t = cuda_ext.attention_entropy_device(attn, 128)
-    assert e_t.is_cuda and e_t.numel() == 1
-    ref = cuda_ext.attention_entropy(attn, 128)
-    assert abs(float(e_t.item()) - ref) < 1e-4
+@pytest.mark.skipif(not cuda_ext.has_gpu_control_plane(), reason="CUDA kernels unavailable")
+def test_kernels_match_torch_path():
+    runs = []
+    for use in (True, False):
+        g = torch.Generator().manual_seed(3)
+        c = GpuMemFlowController(MemFlowConfig(m_max_tokens=40, ppm_horizon=5), device="cuda", use_kernels=use)
+        c.on_prefill(100)
+        for i in range(100):
+            c.on_decode_step(101 + i, _attn(101 + i, g), entropy=_entropy(i))
+        runs.append(c)
+    assert [e.step for e in runs[0].events] == [e.step for e in runs[1].events]
+    assert len(set(runs[0].retained_positions()) ^ set(runs[1].retained_positions())) <= 2

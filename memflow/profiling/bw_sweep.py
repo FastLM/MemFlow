@@ -12,10 +12,15 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
-import numpy as np
 import torch
 
-from memflow.profiling.roofline import ModelGeom, estimate_kv_bytes, gqa_traffic_ratio
+from memflow.profiling.roofline import (
+    HARDWARE,
+    ModelGeom,
+    detect_profile,
+    estimate_kv_bytes,
+    gqa_traffic_ratio,
+)
 
 
 @dataclass
@@ -27,6 +32,9 @@ class BWSweepConfig:
     geom: ModelGeom = field(default_factory=ModelGeom)
     device: str = "cuda"
     seed: int = 0
+    hardware: Optional[str] = None  # key of HARDWARE; auto-detected on CUDA
+    peak_hbm_tb_s: Optional[float] = None
+    peak_tflops: Optional[float] = None
 
 
 @dataclass
@@ -37,8 +45,8 @@ class BWSweepPoint:
     bytes_per_step: float
     ms_per_step: float
     gbps: float
-    hbm_util_pct: float  # vs 2 TB/s A100 peak
-    arith_util_pct: float  # proxy
+    hbm_util_pct: float  # vs profile peak
+    arith_util_pct: float  # vs profile peak
 
 
 @dataclass
@@ -46,11 +54,13 @@ class BWSweepResult:
     points: List[BWSweepPoint]
     peak_hbm_tb_s: float = 2.0
     peak_tflops: float = 312.0
+    device: str = "cuda"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "peak_hbm_tb_s": self.peak_hbm_tb_s,
             "peak_tflops": self.peak_tflops,
+            "device": self.device,
             "points": [asdict(p) for p in self.points],
         }
 
@@ -68,60 +78,77 @@ def _attn_kv_step(
     return torch.matmul(probs, v)
 
 
+def measure_cpu_peaks() -> tuple[float, float]:
+    """Measured host read bandwidth (TB/s) and matmul throughput (TFLOPS)."""
+    x = torch.ones(32 * 1024 * 1024)
+    x.sum()
+    t0 = time.perf_counter()
+    for _ in range(5):
+        x.sum()
+    bw = 5 * x.numel() * 4 / (time.perf_counter() - t0) / 1e12
+    a = torch.randn(1024, 1024)
+    a @ a
+    t0 = time.perf_counter()
+    for _ in range(5):
+        a @ a
+    return bw, 5 * 2 * 1024**3 / (time.perf_counter() - t0) / 1e12
+
+
+@torch.no_grad()
 def run_bw_sweep(config: Optional[BWSweepConfig] = None) -> BWSweepResult:
     cfg = config or BWSweepConfig()
     device = cfg.device
     if device == "cuda" and not torch.cuda.is_available():
         device = "cpu"
+    is_cuda = device.startswith("cuda")
 
     g = cfg.geom
+    if is_cuda:
+        prof = HARDWARE[cfg.hardware] if cfg.hardware else detect_profile(torch.cuda.get_device_name())
+        peak_bw, peak_fl = prof.hbm_tb_s, prof.tflops
+    else:
+        peak_bw, peak_fl = measure_cpu_peaks()
+    peak_bw = cfg.peak_hbm_tb_s or peak_bw
+    peak_fl = cfg.peak_tflops or peak_fl
+
+    dtype = torch.float16 if is_cuda else torch.float32
+    elem = 2 if is_cuda else 4
+    layer = ModelGeom(1, g.hidden_size, g.num_q_heads, g.num_kv_heads, g.head_dim, elem)
+    group = max(1, g.num_q_heads // g.num_kv_heads)
+    torch.manual_seed(cfg.seed)
     points: List[BWSweepPoint] = []
-    rng = np.random.default_rng(cfg.seed)
 
     for S in cfg.seq_lens:
         for B in cfg.batches:
-            # Materialize synthetic KV once (N(0,1)); measure repeated decode reads
-            H = g.num_kv_heads
-            D = g.head_dim
-            k = torch.randn(B, H, S, D, device=device, dtype=torch.float16)
-            v = torch.randn(B, H, S, D, device=device, dtype=torch.float16)
-
-            # Warmup
-            for _ in range(min(cfg.T_warm, 10)):
-                q = torch.randn(B, H, 1, D, device=device, dtype=torch.float16)
-                _ = _attn_kv_step(k, v, q)
-            if device == "cuda":
-                torch.cuda.synchronize()
+            H, D = g.num_kv_heads, g.head_dim
+            k = torch.randn(B, H, S, D, device=device, dtype=dtype)
+            v = torch.randn(B, H, S, D, device=device, dtype=dtype)
+            q = torch.randn(B, H, group, D, device=device, dtype=dtype)  # GQA
+            for _ in range(min(cfg.T_warm, 10 if is_cuda else 2)):
+                _attn_kv_step(k, v, q)
 
             n_steps = max(1, cfg.T_end - cfg.T_warm)
-            if device == "cuda":
+            if is_cuda:
                 starter = torch.cuda.Event(enable_timing=True)
                 ender = torch.cuda.Event(enable_timing=True)
                 starter.record()
                 for _ in range(n_steps):
-                    q = torch.randn(B, H, 1, D, device=device, dtype=torch.float16)
-                    _ = _attn_kv_step(k, v, q)
+                    _attn_kv_step(k, v, q)
                 ender.record()
                 torch.cuda.synchronize()
                 ms_total = starter.elapsed_time(ender)
             else:
+                n_steps = min(n_steps, 20)
                 t0 = time.perf_counter()
-                for _ in range(min(n_steps, 50)):  # CPU: shorter
-                    q = torch.randn(B, H, 1, D, device=device, dtype=torch.float16)
-                    _ = _attn_kv_step(k, v, q)
+                for _ in range(n_steps):
+                    _attn_kv_step(k, v, q)
                 ms_total = (time.perf_counter() - t0) * 1e3
-                n_steps = min(n_steps, 50)
 
             ms_per = ms_total / n_steps
-            # bytes: read K+V each step (bf16)
-            b_step = estimate_kv_bytes(S, B, g)
-            gbps = (b_step / 1e9) / max(ms_per / 1e3, 1e-12)
-            hbm_util = 100.0 * min(gbps / (cfg.peak_hbm_tb_s * 1e3), 1.0) if device == "cuda" else 0.0
-            # Arithmetic util proxy from attention FLOPs / peak
-            flops = 2.0 * B * H * S * D  # matmul approx
-            tflops = (flops / 1e12) / max(ms_per / 1e3, 1e-12)
-            arith = 100.0 * min(tflops / 312.0, 1.0)
-
+            sec = max(ms_per / 1e3, 1e-12)
+            b_step = estimate_kv_bytes(S, B, layer)  # one layer is timed
+            gbps = b_step / 1e9 / sec
+            flops = 4.0 * B * H * group * S * D  # QK^T + AV
             points.append(
                 BWSweepPoint(
                     seq_len=S,
@@ -133,10 +160,10 @@ def run_bw_sweep(config: Optional[BWSweepConfig] = None) -> BWSweepResult:
                     bytes_per_step=b_step,
                     ms_per_step=ms_per,
                     gbps=gbps,
-                    hbm_util_pct=hbm_util,
-                    arith_util_pct=arith,
+                    hbm_util_pct=100.0 * gbps / (peak_bw * 1e3),
+                    arith_util_pct=100.0 * (flops / 1e12 / sec) / peak_fl,
                 )
             )
-            _ = rng  # silence unused in CPU path
+            del k, v
 
-    return BWSweepResult(points=points)
+    return BWSweepResult(points=points, peak_hbm_tb_s=peak_bw, peak_tflops=peak_fl, device=device)

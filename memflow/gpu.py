@@ -1,69 +1,135 @@
-"""GPU-oriented MemFlow control plane: device-resident AEPD → PCRP → PPM.
+"""Tensorized MemFlow controller for GPU decode loops.
 
-This is the GPU-facing counterpart of :class:`memflow.MemFlowController`.
-The sense–decide–act loop of the paper runs entirely on the accelerator:
+AEPD, PCRP scoring/aging and PPM candidate selection run on flat device
+tensors. When the CUDA extension is built the fused kernels are used;
+otherwise the same semantics run as vectorized PyTorch ops on any device
+(CUDA, MPS or CPU), which keeps the path testable without a GPU.
 
-* **Sense** — the fused entropy kernel reduces attention maps to ``E_t`` as a
-  *device scalar*; no per-step host read-back.
-* **Decide** — AEPD's EMA + CUSUM state and PCRP's token state
-  (``cum_attn``, ``last_hit``, ``tier``, ``is_sink``) live in flat device
-  arrays; the phase label is consumed by the scoring/aging kernels directly
-  from device memory. Per-step host work is a handful of kernel launches.
-* **Act** — PPM features are mirrored to pinned host memory with a
-  non-blocking copy (polled one step later, far inside the W=20-step
-  horizon); prefetch DMA is issued on dedicated copy streams under the
-  ``B_pf ≤ 0.3 · B_PCIe`` cap via the C++ ``AsyncPrefetchManager``.
+Data plane (only when K/V are supplied):
+  * HBM: a fixed pool of ``M_max`` fp16 slots, so residency is physically
+    bounded.
+  * CPU / NVMe: bit-packed int8/int4/int2 rows with per-head scales, held in
+    host memory. NVMe is a separate host arena (no disk I/O).
+  * Prefetch: packed rows are copied into a device staging buffer on a side
+    CUDA stream and consumed at the next phase boundary.
 
-Tier bytes: demoted blocks are quantized on device (int8/int4/int2 kernel)
-and moved D2H into pinned CPU-tier slots on a side stream; NVMe spill is
-accounted byte-for-byte (interface-compatible with a vLLM block mover).
-When no KV tensors are supplied the controller runs in control-plane-only
-mode: identical policy decisions and telemetry, KV payloads omitted.
-
-Requires the CUDA extension (``MEMFLOW_BUILD_CUDA=1``); use
-:class:`memflow.MemFlowController` for the CPU reference path.
+Without K/V the controller runs in accounting-only mode.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence
+import math
+from contextlib import nullcontext
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
 
 from memflow import cuda_ext
 from memflow.config import GenerationPhase, MemFlowConfig, QuantTier
-from memflow.prefetch import PrefetchOrder, ProactivePrefetchManager
+from memflow.phase import AttentionEntropyPhaseDetector, PhaseEvent
+from memflow.predictors import PredictorKind, TransitionPredictor, build_predictor
+from memflow.prefetch import PrefetchOrder
 from memflow.tiers import bytes_per_token_kv
 
-# QuantTier ids matching csrc (common.h / pcrp_kernel.cu).
-_TIER_ID = {
+# Tier ids shared with csrc/include/memflow/common.h
+TIER_ID: Dict[QuantTier, int] = {
     QuantTier.HBM_FP16: 0,
     QuantTier.CPU_INT8: 1,
     QuantTier.NVME_INT4: 2,
     QuantTier.NVME_INT2: 3,
     QuantTier.EVICTED: 4,
+    QuantTier.CPU_INT4: 5,
 }
-_ID_TIER = {v: k for k, v in _TIER_ID.items()}
-_TIER_BYTES_SCALE = {0: 1.0, 1: 0.5, 2: 0.25, 3: 0.125, 4: 0.0}
+ID_TIER = {v: k for k, v in TIER_ID.items()}
+_HBM, _C8, _N4, _N2, _EV, _C4 = 0, 1, 2, 3, 4, 5
+_SCALE = [ID_TIER[i].bits / 16.0 for i in range(6)]
+_PHASES = list(GenerationPhase)
 
-# AEPD state header indices (keep in sync with cusum_gpu.h).
-_HDR_EMA = 0
-_HDR_DELTA = 11
-_HDR_G = 4
-_HDR_SIGMA2 = 12
-_HDR_PHASE = 8
-_HDR_TRANSITIONS = 9
-_HDR_FIRED = 10
-_HDR_E_RAW = 13
-_HEADER_LEN = 16
+
+# ---------------------------------------------------------------------------
+# Bit-packed quantization
+# ---------------------------------------------------------------------------
+
+
+def pack_kv(x: torch.Tensor, bits: int) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Quantize ``[N, G, D]`` per group and bit-pack to ``[N, bytes]`` uint8."""
+    x = x.float()
+    levels = (1 << bits) - 1
+    half = levels / 2.0
+    scale = x.abs().amax(-1, keepdim=True).clamp_min(1e-8) / half
+    q = torch.round(x / scale + half).clamp_(0, levels).to(torch.uint8)
+    q = q.reshape(x.shape[0], -1)
+    per = 8 // bits
+    if per > 1:
+        pad = (-q.shape[1]) % per
+        if pad:
+            q = torch.nn.functional.pad(q, (0, pad))
+        q = q.reshape(q.shape[0], -1, per).to(torch.int32)
+        shifts = torch.arange(per, device=q.device, dtype=torch.int32) * bits
+        q = (q << shifts).sum(-1).to(torch.uint8)
+    return q, scale.squeeze(-1)
+
+
+def unpack_kv(
+    q: torch.Tensor, scale: torch.Tensor, bits: int, group: int
+) -> torch.Tensor:
+    """Inverse of :func:`pack_kv`; returns fp16 ``[N, G, D]``."""
+    n, groups = scale.shape
+    per = 8 // bits
+    if per > 1:
+        shifts = torch.arange(per, device=q.device, dtype=torch.int32) * bits
+        q = ((q.to(torch.int32).unsqueeze(-1) >> shifts) & ((1 << bits) - 1)).reshape(n, -1)
+    q = q[:, : groups * group].reshape(n, groups, group).float()
+    half = ((1 << bits) - 1) / 2.0
+    return ((q - half) * scale.unsqueeze(-1)).to(torch.float16)
+
+
+class _Arena:
+    """Growable host arena of packed rows for one cold tier."""
+
+    def __init__(self, bits: int, groups: int, group: int, pin: bool) -> None:
+        self.bits, self.groups, self.group, self.pin = bits, groups, group, pin
+        self.row_bytes = math.ceil(groups * group * bits / 8)
+        self.q = torch.empty(0, self.row_bytes, dtype=torch.uint8)
+        self.s = torch.empty(0, groups)
+        self.free: List[int] = []
+
+    def _grow(self, need: int) -> None:
+        old = self.q.shape[0]
+        new = max(64, 2 * old, old + need)
+        q = torch.empty(new, self.row_bytes, dtype=torch.uint8, pin_memory=self.pin)
+        s = torch.empty(new, self.groups, pin_memory=self.pin)
+        q[:old], s[:old] = self.q, self.s
+        self.q, self.s = q, s
+        self.free.extend(range(old, new))
+
+    def put(self, x: torch.Tensor) -> List[int]:
+        if len(self.free) < x.shape[0]:
+            self._grow(x.shape[0] - len(self.free))
+        rows = self.free[-x.shape[0] :]
+        del self.free[-x.shape[0] :]
+        q, s = pack_kv(x, self.bits)
+        idx = torch.tensor(rows)
+        self.q[idx], self.s[idx] = q.cpu(), s.cpu()
+        return rows
+
+    def get(self, rows: Sequence[int], device) -> torch.Tensor:
+        idx = torch.tensor(list(rows))
+        return unpack_kv(self.q[idx].to(device), self.s[idx].to(device), self.bits, self.group)
+
+    def drop(self, rows: Sequence[int]) -> None:
+        self.free.extend(rows)
+
+
+# ---------------------------------------------------------------------------
+# Controller
+# ---------------------------------------------------------------------------
 
 
 @dataclass
 class GpuStepTrace:
-    """Per-decode-step telemetry (host mirror; may lag the device by ≤1 step)."""
-
     step: int
     phase: GenerationPhase
     entropy: float
@@ -71,41 +137,24 @@ class GpuStepTrace:
     budget: int
     hbm_tokens: int
     prefetch: Optional[PrefetchOrder] = None
+    footprint: Dict[str, float] = field(default_factory=dict)
+    tier_counts: Dict[str, int] = field(default_factory=dict)
+    promoted: int = 0
+    prefetch_hits: int = 0
+    stall_ms: float = 0.0
+    prefetch_bytes: float = 0.0
+    pcie_bytes: float = 0.0  # bytes crossing PCIe this step
+    nvme_bytes: float = 0.0  # bytes read from / written to NVMe this step
 
 
-class _PinnedTelemetry:
-    """Double-buffered pinned mirror of the AEPD header + completion events."""
-
-    def __init__(self, device: torch.device, n_slots: int = 2) -> None:
-        self.slots = [
-            torch.zeros(_HEADER_LEN, dtype=torch.float32, pin_memory=True)
-            for _ in range(n_slots)
-        ]
-        self.events: List[Optional[torch.cuda.Event]] = [None] * n_slots
-        self.stream = torch.cuda.Stream(device=device)
-        self._next = 0
-
-    def enqueue(self, state: torch.Tensor) -> None:
-        i = self._next
-        self._next = (self._next + 1) % len(self.slots)
-        with torch.cuda.stream(self.stream):
-            self.slots[i].copy_(state[:_HEADER_LEN], non_blocking=True)
-            ev = torch.cuda.Event()
-            ev.record(self.stream)
-        self.events[i] = ev
-
-    def poll(self) -> Optional[np.ndarray]:
-        """Newest completed header snapshot, or None if none ready."""
-        best: Optional[np.ndarray] = None
-        for i, ev in enumerate(self.events):
-            if ev is not None and ev.query():
-                best = self.slots[i].numpy().copy()
-                self.events[i] = None
-        return best
+def _auto_device() -> str:
+    if torch.cuda.is_available():
+        return "cuda"
+    return "cpu"
 
 
 class GpuMemFlowController:
-    """Device-resident MemFlow controller (AEPD → PCRP → PPM on GPU)."""
+    """AEPD → PCRP → PPM on device tensors with a bounded HBM slot pool."""
 
     def __init__(
         self,
@@ -114,560 +163,460 @@ class GpuMemFlowController:
         num_layers: int = 32,
         num_kv_heads: int = 8,
         head_dim: int = 128,
-        device: str = "cuda",
+        device: Optional[str] = None,
+        predictor: Optional[TransitionPredictor] = None,
         ppm_weights: Optional[str] = None,
+        use_kernels: Optional[bool] = None,
+        keep_traces: bool = True,
     ) -> None:
-        if not cuda_ext.has_gpu_control_plane():
-            raise RuntimeError(
-                "GPU control plane unavailable: build the CUDA extension "
-                "(MEMFLOW_BUILD_CUDA=1 pip install -e . --no-build-isolation) "
-                "on a CUDA host, or use MemFlowController (CPU reference)."
-            )
         self.cfg = config or MemFlowConfig()
-        self.num_layers = num_layers
-        self.num_kv_heads = num_kv_heads
-        self.head_dim = head_dim
-        self.device = torch.device(device)
-        self.cfg.bytes_per_token_fp16 = bytes_per_token_kv(
-            num_layers, num_kv_heads, head_dim
-        )
+        self.num_layers, self.num_kv_heads, self.head_dim = num_layers, num_kv_heads, head_dim
+        self.device = torch.device(device or _auto_device())
+        self.bpt = bytes_per_token_kv(num_layers, num_kv_heads, head_dim)
+        self.cfg.bytes_per_token_fp16 = self.bpt
+        have = self.device.type == "cuda" and cuda_ext.has_gpu_control_plane()
+        if use_kernels and not have:
+            raise RuntimeError("CUDA control-plane kernels are not available")
+        self.use_kernels = have if use_kernels is None else use_kernels
+        self.keep_traces = keep_traces
 
-        cfg = self.cfg
-        f32 = dict(dtype=torch.float32, device=self.device)
-        i32 = dict(dtype=torch.int32, device=self.device)
-        # Phase-conditioned tables (indexed by phase - 1), device-resident.
-        self.mu_tab = torch.tensor(
-            [cfg.mu[GenerationPhase.CONTEXT_SCAN],
-             cfg.mu[GenerationPhase.REASONING],
-             cfg.mu[GenerationPhase.SYNTHESIS]], **f32)
-        self.budget_frac_tab = torch.tensor(
-            [cfg.budget_frac[GenerationPhase.CONTEXT_SCAN],
-             cfg.budget_frac[GenerationPhase.REASONING],
-             cfg.budget_frac[GenerationPhase.SYNTHESIS]], **f32)
-        aging = cfg.aging
-        self.hbm_to_cpu_tab = torch.tensor(
-            [_TIER_ID[aging[GenerationPhase.CONTEXT_SCAN].hbm_to_cpu],
-             _TIER_ID[aging[GenerationPhase.REASONING].hbm_to_cpu],
-             _TIER_ID[aging[GenerationPhase.SYNTHESIS].hbm_to_cpu]], **i32)
-        self.cpu_to_nvme_tab = torch.tensor(
-            [_TIER_ID[aging[GenerationPhase.CONTEXT_SCAN].cpu_to_nvme],
-             _TIER_ID[aging[GenerationPhase.REASONING].cpu_to_nvme],
-             _TIER_ID[aging[GenerationPhase.SYNTHESIS].cpu_to_nvme]], **i32)
-        self.age_limit_tab = torch.tensor(
-            [cfg.nvme_evict_age(GenerationPhase.CONTEXT_SCAN),
-             cfg.nvme_evict_age(GenerationPhase.REASONING),
-             cfg.nvme_evict_age(GenerationPhase.SYNTHESIS)], **i32)
-
-        self.aepd_state = cuda_ext.aepd_state_new(cfg.aepd_trailing_mean_window)
-        self.ppm = ProactivePrefetchManager(cfg, device=str(self.device))
+        # Predictors are tiny; running them on the host avoids launch overhead.
+        self.predictor = predictor or build_predictor(self.cfg.ppm_predictor, self.cfg)
         if ppm_weights:
-            self.ppm.load_weights(ppm_weights)
-        self.telemetry = _PinnedTelemetry(self.device)
+            self.predictor.load_state_dict(torch.load(ppm_weights, map_location="cpu", weights_only=True))
+        self._miss = [self.cfg.miss_cost_ms(ID_TIER[i]) for i in range(6)]
+        self._mu = torch.tensor([self.cfg.mu[p] for p in _PHASES], dtype=torch.float32, device=self.device)
+        tabs = [
+            [TIER_ID[self.cfg.aging[p].hbm_to_cpu] for p in _PHASES],
+            [TIER_ID[self.cfg.aging[p].cpu_to_nvme] for p in _PHASES],
+            [self.cfg.nvme_evict_age(p) for p in _PHASES],
+        ]
+        self._h2c, self._c2n, self._age = tabs
+        self._tabs = [torch.tensor(t, dtype=torch.int32, device=self.device) for t in tabs]
+        self._stream = torch.cuda.Stream(self.device) if self.device.type == "cuda" else None
+        self.reset()
 
-        self._capacity = 0
-        self._prompt_len = 0
-        self._step = 0
-        self._m_max_tokens = 1
-        self.traces: List[GpuStepTrace] = []
-        self._last_header: Optional[np.ndarray] = None
-        # Optional KV payload pools (allocated lazily on first append).
-        self._k_pool: Optional[torch.Tensor] = None
-        self._v_pool: Optional[torch.Tensor] = None
-        self._pinned_qk: Optional[torch.Tensor] = None
-        self._pinned_qv: Optional[torch.Tensor] = None
-        self._pinned_scale: Optional[torch.Tensor] = None
-        self._copy_stream = torch.cuda.Stream(device=self.device)
-        self.nvme_bytes: Dict[int, int] = {}
-
-    # ------------------------------------------------------------------
-    # State allocation
-    # ------------------------------------------------------------------
-
-    def _alloc_state(self, capacity: int) -> None:
-        f32 = dict(dtype=torch.float32, device=self.device)
-        i32 = dict(dtype=torch.int32, device=self.device)
-        evicted = _TIER_ID[QuantTier.EVICTED]
-        self.cum_attn = torch.zeros(capacity, **f32)
-        self.last_hit = torch.zeros(capacity, **i32)
-        self.tier = torch.full(capacity, evicted, **i32)
-        self.tier_enter = torch.zeros(capacity, **i32)
-        self.is_sink = torch.zeros(capacity, dtype=torch.uint8, device=self.device)
-        self._capacity = capacity
-
-    def _ensure_capacity(self, need: int) -> None:
-        if need <= self._capacity:
-            return
-        new_cap = max(need, max(2 * self._capacity, 1024))
-        old = getattr(self, "cum_attn", None)
-        if old is None:
-            self._alloc_state(new_cap)
-            return
-        evicted = _TIER_ID[QuantTier.EVICTED]
-        for name, fill in (("cum_attn", 0), ("last_hit", 0),
-                           ("tier", evicted), ("tier_enter", 0),
-                           ("is_sink", 0)):
-            t = getattr(self, name)
-            grown = torch.full((new_cap,), fill, dtype=t.dtype, device=t.device)
-            grown[: self._capacity] = t
-            setattr(self, name, grown)
-        self._capacity = new_cap
+    # -- lifecycle ---------------------------------------------------------
 
     def reset(self) -> None:
-        self._alloc_state(max(self._capacity, 1024))
-        self.aepd_state = cuda_ext.aepd_state_new(
-            self.cfg.aepd_trailing_mean_window)
-        self.ppm.reset()
-        self.traces.clear()
-        self.nvme_bytes.clear()
-        self._mirrored_cpu: set = set()
-        self._prompt_len = 0
-        self._step = 0
-        self._last_header = None
+        self.aepd = AttentionEntropyPhaseDetector(self.cfg)
+        self.predictor.reset()
+        self.traces: List[GpuStepTrace] = []
+        self.events: List[PhaseEvent] = []
+        self._phase = GenerationPhase.CONTEXT_SCAN
+        self.n = 0
+        self.m_max = 0
+        self._cap = 0
+        self._staged: set = set()
+        self._staged_kv: Dict[int, torch.Tensor] = {}
+        self._stage_event = None
+        self._pool: Optional[torch.Tensor] = None
+        self._slot: Dict[int, int] = {}
+        self._free: List[int] = []
+        self._arenas: Dict[int, _Arena] = {}
+        self._cold: Dict[int, Tuple[int, int]] = {}
+        self._state = None
+        if self.use_kernels:
+            self._state = cuda_ext.aepd_state_new(self.cfg.aepd_trailing_mean_window).to(self.device)
 
-    # ------------------------------------------------------------------
-    # Prefill / decode
-    # ------------------------------------------------------------------
+    def _alloc(self, cap: int) -> None:
+        def grow(name, dtype, fill):
+            new = torch.full((cap,), fill, dtype=dtype, device=self.device)
+            old = getattr(self, name, None)
+            if self._cap and old is not None:
+                new[: self._cap] = old
+            setattr(self, name, new)
 
-    def on_prefill(self, prompt_len: int, *, gen_len_hint: int = 0, **_: Any) -> None:
-        # Fresh episode: clear token state, AEPD state, and PPM history.
-        self._alloc_state(max(self._capacity, prompt_len + max(gen_len_hint, 0) + 1, 1024))
-        self.aepd_state = cuda_ext.aepd_state_new(
-            self.cfg.aepd_trailing_mean_window)
-        self.ppm.reset()
-        self.traces.clear()
-        self.nvme_bytes.clear()
-        self._mirrored_cpu: set = set()
-        self._last_header = None
-        self._ensure_capacity(prompt_len + max(gen_len_hint, 0) + 1)
-        self._prompt_len = prompt_len
-        self._step = prompt_len
-        hbm = _TIER_ID[QuantTier.HBM_FP16]
-        self.tier[:prompt_len] = hbm
-        self.tier_enter[:prompt_len] = 0
-        self.is_sink[: self.cfg.num_sink_tokens] = 1
+        grow("cum_attn", torch.float32, 0.0)
+        grow("last_hit", torch.int32, 0)
+        grow("tier", torch.int32, _EV)
+        grow("tier_enter", torch.int32, 0)
+        grow("is_sink", torch.uint8, 0)
+        self._cap = cap
 
-        if self.cfg.m_max_tokens is not None:
-            m_max = self.cfg.m_max_tokens
+    def on_prefill(
+        self,
+        prompt_len: int,
+        *,
+        gen_len_hint: int = 0,
+        keys: Optional[torch.Tensor] = None,
+        values: Optional[torch.Tensor] = None,
+        prefill_attn: Optional[torch.Tensor] = None,
+    ) -> None:
+        """Start an episode. ``keys``/``values`` are ``[T, L, H_kv, D]``.
+
+        ``prefill_attn`` (``[T]``) optionally seeds cumulative attention from
+        the prefill pass, so the first eviction is informed.
+        """
+        self.reset()
+        free = None
+        if self.device.type == "cuda":
+            free = float(torch.cuda.mem_get_info(self.device)[0])
+        self.m_max = self.cfg.resolve_m_max(prompt_len + gen_len_hint, self.bpt, free)
+        self._budgets = [max(1, int(self.m_max * self.cfg.budget_frac[p])) for p in _PHASES]
+        self._alloc(max(64, prompt_len + max(gen_len_hint, 64)))
+        self.n = prompt_len
+        pos = torch.arange(1, prompt_len + 1, dtype=torch.int32, device=self.device)
+        self.last_hit[:prompt_len] = pos
+        self.tier_enter[:prompt_len] = pos
+        self.tier[:prompt_len] = _HBM
+        self.is_sink[: min(prompt_len, self.cfg.num_sink_tokens)] = 1
+        if prefill_attn is not None:
+            self.cum_attn[:prompt_len] = torch.as_tensor(prefill_attn, dtype=torch.float32).to(self.device)
+        self.predictor.on_prefill(prompt_len)
+        self._pending: Dict[int, torch.Tensor] = {}
+        if keys is not None and values is not None:
+            self._init_pool(keys.shape[1:])
+            self._prefill_kv = self._rows(keys, values)
         else:
-            # Paper default: M_max = 0.45 × Full-KV bytes, clipped by free HBM.
-            m_max = int(self.cfg.m_max_fullkv_frac * prompt_len)
-            free_b, _ = torch.cuda.mem_get_info(self.device)
-            hbm_clip = int(
-                free_b * self.cfg.m_max_free_hbm_frac
-                / max(self.cfg.bytes_per_token_fp16, 1.0)
-            )
-            m_max = max(1, min(m_max, hbm_clip))
-        self._m_max_tokens = max(1, m_max)
-        self.ppm.on_prefill(prompt_len)
+            self._prefill_kv = None
 
-    def _append_slot(self, pos: int, step: int) -> None:
-        """Bring the newly generated token's slot into the resident set."""
-        self._ensure_capacity(pos + 1)
-        self.tier[pos] = _TIER_ID[QuantTier.HBM_FP16]
-        self.tier_enter[pos] = step
-        self.last_hit[pos] = step
+    # -- data plane --------------------------------------------------------
+
+    def _init_pool(self, shape) -> None:
+        self._shape = tuple(shape)
+        self._group = self._shape[-1]
+        self._groups = 2 * math.prod(self._shape[:-1])
+        self._pool = torch.empty(
+            (self.m_max, self._groups, self._group), dtype=torch.float16, device=self.device
+        )
+        self._free = list(range(self.m_max - 1, -1, -1))
+        pin = self.device.type == "cuda"
+        self._arenas = {
+            i: _Arena(ID_TIER[i].bits, self._groups, self._group, pin) for i in (_C8, _C4, _N4, _N2)
+        }
+
+    def _rows(self, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+        k = k.detach().to(self.device, torch.float16).reshape(k.shape[0], -1, self._group)
+        v = v.detach().to(self.device, torch.float16).reshape(v.shape[0], -1, self._group)
+        return torch.cat([k, v], dim=1)
+
+    def _read(self, toks: Sequence[int]) -> torch.Tensor:
+        out = torch.empty((len(toks), self._groups, self._group), dtype=torch.float16, device=self.device)
+        groups: Dict[int, List[int]] = {}
+        for i, t in enumerate(toks):
+            if t in self._staged_kv:
+                out[i] = self._staged_kv[t]
+            elif t in self._pending:
+                out[i] = self._pending[t]
+            elif t in self._slot:
+                groups.setdefault(_HBM, []).append(i)
+            elif t in self._cold:
+                groups.setdefault(self._cold[t][0], []).append(i)
+            else:
+                out[i] = self._prefill_kv[t]
+        for tid, idx in groups.items():
+            if tid == _HBM:
+                src = torch.tensor([self._slot[toks[i]] for i in idx], device=self.device)
+                rows = self._pool[src]
+            else:
+                rows = self._arenas[tid].get([self._cold[toks[i]][1] for i in idx], self.device)
+            out[torch.tensor(idx, device=self.device)] = rows
+        return out
+
+    def _release(self, t: int) -> None:
+        self._pending.pop(t, None)
+        if t in self._slot:
+            self._free.append(self._slot.pop(t))
+        if t in self._cold:
+            tid, row = self._cold.pop(t)
+            self._arenas[tid].drop([row])
+
+    def _apply_moves(self, moved: List[int], dest: List[int]) -> None:
+        if self._pool is None or not moved:
+            return
+        self._wait_staging()
+        by_dest: Dict[int, List[int]] = {}
+        for t, d in zip(moved, dest):
+            by_dest.setdefault(d, []).append(t)
+        data = {d: self._read(ts) for d, ts in by_dest.items() if d != _EV}
+        for t in moved:
+            self._release(t)
+        for d, rows in data.items():
+            toks = by_dest[d]
+            if d == _HBM:
+                slots = [self._free.pop() for _ in toks]
+                self._pool[torch.tensor(slots, device=self.device)] = rows
+                self._slot.update(zip(toks, slots))
+            else:
+                for t, r in zip(toks, self._arenas[d].put(rows)):
+                    self._cold[t] = (d, r)
+
+    def _wait_staging(self) -> None:
+        if self._stage_event is not None:
+            torch.cuda.current_stream(self.device).wait_event(self._stage_event)
+            self._stage_event = None
+
+    def _stage(self, toks: List[int]) -> None:
+        if self._pool is None or not toks:
+            return
+        groups: Dict[int, List[int]] = {}
+        for t in toks:
+            groups.setdefault(self._cold[t][0], []).append(t)
+        ctx = torch.cuda.stream(self._stream) if self._stream is not None else nullcontext()
+        with ctx:
+            for tid, ts in groups.items():
+                arena = self._arenas[tid]
+                idx = torch.tensor([self._cold[t][1] for t in ts])
+                q, s = arena.q[idx], arena.s[idx]
+                if self._stream is not None:
+                    q = q.pin_memory().to(self.device, non_blocking=True)
+                    s = s.pin_memory().to(self.device, non_blocking=True)
+                rows = unpack_kv(q, s, arena.bits, arena.group)
+                self._staged_kv.update(zip(ts, rows.unbind(0)))
+            if self._stream is not None:
+                self._stage_event = torch.cuda.Event()
+                self._stage_event.record(self._stream)
+
+    def materialize_hbm(self) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return ``(positions, keys, values)`` for HBM-resident tokens."""
+        if self._pool is None:
+            raise RuntimeError("no K/V supplied; controller is in accounting-only mode")
+        toks = sorted(self._slot)
+        rows = self._pool[torch.tensor([self._slot[t] for t in toks], dtype=torch.long, device=self.device)]
+        g = self._groups // 2
+        pos = torch.tensor(toks, dtype=torch.long, device=self.device)
+        return pos, rows[:, :g].reshape(-1, *self._shape), rows[:, g:].reshape(-1, *self._shape)
+
+    # -- control plane -----------------------------------------------------
+
+    def _entropy(self, attn: torch.Tensor, step: int) -> torch.Tensor:
+        if self.use_kernels and attn.dim() >= 2:
+            return cuda_ext.attention_entropy_device(attn, step)
+        p = attn.float().clamp_min(1e-12)
+        p = p / p.sum(-1, keepdim=True)
+        h = -(p * p.log()).sum(-1).mean()
+        return (h / math.log(max(step, 2))).clamp(0.0, 1.0).reshape(1)
+
+    def _aepd_step(self, e: torch.Tensor, step: int):
+        if not self.use_kernels:
+            e_t = float(e)
+            phase, fired = self.aepd.update(e_t, step)
+            if fired:
+                self.events.append(self.aepd.events[-1])
+            return e_t, phase, fired, self.aepd.feature_vector()
+        c = self.cfg
+        cuda_ext.aepd_update_device(
+            e, self._state, step, kappa=c.aepd_kappa, delta0=c.aepd_delta0, beta=c.aepd_beta,
+            max_transitions=c.aepd_max_transitions, sigma2_var_window=c.ppm_var_window,
+            refractory=c.aepd_refractory, fire_on_rise=c.aepd_fire_on_rise,
+        )
+        h = self._state[:16].cpu().numpy()  # single 64-byte readback per step
+        phase, fired = GenerationPhase(int(h[8])), bool(h[10] > 0.5)
+        if fired:
+            self.events.append(PhaseEvent(step, self._phase, phase, c.aepd_kappa, float(h[0])))
+        return float(h[13]), phase, fired, h[[0, 11, 4, 12]].astype(np.float32)
+
+    def _scores(self, phase_idx: int, step: int) -> torch.Tensor:
+        n = self.n
+        if self.use_kernels:
+            ph = torch.tensor([float(phase_idx + 1)], device=self.device)
+            return cuda_ext.pcrp_score(
+                self.cum_attn[:n], self.last_hit[:n], self.tier[:n], self.is_sink[:n], ph,
+                self._mu, self.cfg.recency_gamma, self.cfg.sink_bonus, step,
+            )
+        mu = self.cfg.mu[_PHASES[phase_idx]]
+        age = (step - self.last_hit[:n]).clamp_min(0).float()
+        s = mu * self.cum_attn[:n] / max(step, 1) + (1 - mu) * torch.exp(-self.cfg.recency_gamma * age)
+        s = s + self.cfg.sink_bonus * self.is_sink[:n].float()
+        return s.masked_fill(self.tier[:n] == _EV, -1e30)
+
+    def _age_step(self, order: torch.Tensor, k: int, p: int, step: int) -> None:
+        n, dwell = self.n, self.cfg.cpu_dwell()
+        if self.use_kernels:
+            cuda_ext.pcrp_age(
+                order, torch.tensor([k], dtype=torch.int32, device=self.device),
+                self.tier[:n], self.tier_enter[:n],
+                torch.tensor([float(p + 1)], device=self.device), step, *self._tabs, dwell,
+            )
+            return
+        cur, ent = self.tier[:n], self.tier_enter[:n]
+        keep = torch.zeros(n, dtype=torch.bool, device=self.device)
+        keep[order[:k]] = True
+        keep &= cur != _EV
+        drop = ~keep
+        age = step - ent
+        h2c, c2n, lim = self._h2c[p], self._c2n[p], self._age[p]
+        cpu = drop & ((cur == _C8) | (cur == _C4))
+        nvme = drop & ((cur == _N4) | (cur == _N2))
+        new = cur.clone()
+        to_hbm = keep & (cur != _HBM)
+        to_cpu = drop & (cur == _HBM)
+        to_nvme = cpu & (age >= dwell)
+        new[to_hbm] = _HBM
+        new[to_cpu] = h2c
+        new[to_nvme] = c2n
+        new[nvme & (age > lim)] = _EV
+        if h2c == _C4:
+            new[cpu & ~to_nvme] = _C4
+        if c2n == _N2:
+            new[nvme & (age <= lim)] = _N2
+        ent[to_hbm | to_cpu | to_nvme] = step
+        self.tier[:n] = new
 
     @torch.no_grad()
     def on_decode_step(
         self,
         step: int,
-        attn_probs: torch.Tensor | np.ndarray,
+        attn_probs,
         *,
         new_key: Optional[torch.Tensor] = None,
         new_value: Optional[torch.Tensor] = None,
-        token_id: Optional[int] = None,
+        entropy: Optional[float] = None,
+        phase: Optional[GenerationPhase] = None,
     ) -> GpuStepTrace:
-        """One decode step, fully device-resident sense–decide–act.
+        """Run one step. ``attn_probs`` covers positions ``[0, step)``.
 
-        ``attn_probs``: (L, H, t) attention masses for the prefix (CUDA or
-        host; host inputs are copied once). Returns pipelined telemetry.
+        ``entropy`` overrides E_t (e.g. a kernel-side reduction) and
+        ``phase`` overrides AEPD (oracle-phase experiments).
         """
-        cfg = self.cfg
-        if isinstance(attn_probs, np.ndarray):
-            attn = torch.from_numpy(np.asarray(attn_probs))
+        attn = torch.as_tensor(attn_probs, device=self.device)
+        mass = attn.reshape(-1, attn.shape[-1]).float().mean(0).contiguous()
+        length = mass.shape[0]
+        added = list(range(self.n, length))
+        if length > self._cap:
+            self._alloc(max(length, 2 * self._cap))
+        if added:
+            self.tier[self.n : length] = _HBM
+            self.last_hit[self.n : length] = step
+            self.tier_enter[self.n : length] = step
+            self.n = length
+            if self._pool is not None:
+                if new_key is None or new_value is None or len(added) != 1:
+                    raise ValueError("new_key/new_value required for each new token")
+                self._pending[added[0]] = self._rows(new_key[None], new_value[None])[0]
+
+        e = self._entropy(attn, step) if entropy is None else torch.tensor([float(entropy)], device=self.device)
+        e_t, det, fired, feat = self._aepd_step(e, step)
+        if phase is not None:
+            det, fired = GenerationPhase(phase), phase != self._phase
+        self._phase = det
+        p = int(det) - 1
+        n = self.n
+
+        if self.use_kernels:
+            cuda_ext.pcrp_observe(mass, self.cum_attn[:n], self.last_hit[:n], step)
         else:
-            attn = attn_probs
-        if not attn.is_cuda:
-            attn = attn.to(self.device, non_blocking=True)
-        attn = attn.detach().float().contiguous()
+            self.cum_attn[:n] += mass
+            self.last_hit[:n].masked_fill_(mass > 1.0 / n, step)
 
-        t = int(step)
-        self._ensure_capacity(t)
-        self._append_slot(t - 1, t)
-        if new_key is not None and new_value is not None:
-            self._ingest_kv(t - 1, new_key, new_value)
+        before = self.tier[:n].clone()
+        k = self._budgets[p]
+        order = torch.argsort(self._scores(p, step), descending=True, stable=True)
+        self._age_step(order, k, p, step)
+        after = self.tier[:n]
 
-        # --- Sense: fused entropy → device CUSUM (AEPD) ---
-        e_t = cuda_ext.attention_entropy_device(attn, t)
-        cuda_ext.aepd_update_device(
-            e_t, self.aepd_state, t,
-            kappa=cfg.aepd_kappa, delta0=cfg.aepd_delta0, beta=cfg.aepd_beta,
-            max_transitions=cfg.aepd_max_transitions,
-            sigma2_var_window=cfg.ppm_var_window,
+        # One readback covers counts and moves.
+        snap = torch.stack([before, after]).cpu().numpy()
+        b, a = snap[0], snap[1]
+        moved = np.nonzero(b != a)[0]
+        promoted_idx = moved[a[moved] == _HBM]
+        promoted = set(promoted_idx.tolist())
+
+        hits = promoted & self._staged
+        stall = sum(self._miss[int(b[t])] for t in promoted - hits)
+
+        if self._pool is not None:
+            if self._prefill_kv is not None:
+                idx = np.arange(n)
+            else:
+                idx = np.union1d(moved, np.array(added, dtype=np.int64)).astype(np.int64)
+            self._apply_moves(idx.tolist(), a[idx].tolist())
+            self._prefill_kv = None
+        if fired:
+            self._wait_staging()
+            self._staged, self._staged_kv = set(), {}
+        elif self._staged:
+            self._staged = {t for t in self._staged if a[t] == b[t]}
+            self._staged_kv = {t: r for t, r in self._staged_kv.items() if t in self._staged}
+
+        self.predictor.push(feat, step)
+        order_pf = None
+        if fired:
+            self.predictor.on_phase_fire(step, det)
+        elif self.cfg.ppm_enabled and p < min(self.cfg.aepd_max_transitions, 2):
+            order_pf = self._maybe_prefetch(step, p, a)
+
+        pf = order_pf.bytes_estimate if order_pf else 0.0
+        src, dst = b[moved], a[moved]
+        size = self.bpt * np.asarray(_SCALE)
+        on_nvme = np.array([False, False, True, True, False, False])
+        up, down = dst == _HBM, src == _HBM
+        pcie = size[src[up]].sum() + size[dst[down]].sum() + pf
+        nvme = size[src[up & on_nvme[src]]].sum() + size[dst[on_nvme[dst] & ~on_nvme[src]]].sum()
+
+        counts = np.bincount(a, minlength=6).tolist()
+        trace = GpuStepTrace(
+            step=step, phase=det, entropy=e_t, phase_fired=fired, budget=k,
+            hbm_tokens=counts[_HBM], prefetch=order_pf,
+            footprint={ID_TIER[i].value: counts[i] * self.bpt * _SCALE[i] for i in range(6)},
+            tier_counts={ID_TIER[i].value: counts[i] for i in range(6)},
+            promoted=len(promoted), prefetch_hits=len(hits), stall_ms=stall,
+            prefetch_bytes=pf, pcie_bytes=float(pcie), nvme_bytes=float(nvme),
         )
-
-        # --- Decide: PCRP scoring + aging on device ---
-        mass = _reduce_mass(attn)  # [t] float32 CUDA
-        cuda_ext.pcrp_observe(mass, self.cum_attn[:t], self.last_hit[:t], t)
-        phase_dev = self.aepd_state[_HDR_PHASE:_HDR_PHASE + 1]
-        scores = cuda_ext.pcrp_score(
-            self.cum_attn[:t], self.last_hit[:t], self.tier[:t],
-            self.is_sink[:t], phase_dev, self.mu_tab,
-            cfg.recency_gamma, cfg.sink_bonus, t,
-        )
-        order = torch.argsort(scores, descending=True)
-        phase_idx = (phase_dev.long() - 1).clamp(0, 2)  # [1] device index
-        frac = self.budget_frac_tab.index_select(0, phase_idx)
-        k_max_dev = (frac * float(self._m_max_tokens)).to(torch.int32)
-        cuda_ext.pcrp_age(
-            order, k_max_dev, self.tier[:t], self.tier_enter[:t],
-            phase_dev, t, self.hbm_to_cpu_tab, self.cpu_to_nvme_tab,
-            self.age_limit_tab,
-        )
-
-        # --- Act: mirror header to pinned host, pipelined PPM decision ---
-        self.telemetry.enqueue(self.aepd_state)
-        header = self.telemetry.poll()
-        if header is not None:
-            self._last_header = header
-        order_out = self._ppm_step(header, t)
-
-        trace = self._make_trace(t, header, order_out)
-        self.traces.append(trace)
-        self._step = t
+        if self.keep_traces:
+            self.traces.append(trace)
         return trace
 
-    # ------------------------------------------------------------------
-    # PPM (host-pipelined; DMA on copy streams)
-    # ------------------------------------------------------------------
-
-    def _ppm_step(
-        self,
-        header: Optional[np.ndarray],
-        step: int,
-    ) -> Optional[PrefetchOrder]:
-        if header is None:
-            return None
-        cfg = self.cfg
-        f_t = np.array(
-            [header[_HDR_EMA], header[_HDR_DELTA], header[_HDR_G],
-             header[_HDR_SIGMA2]],
-            dtype=np.float32,
-        )
-        self.ppm.push_features(f_t, step=step)
-        fired = bool(header[_HDR_FIRED] > 0.5)
-        phase = GenerationPhase(int(header[_HDR_PHASE]))
-        if fired:
-            self.ppm.on_phase_fire(step, phase)
-            self._sync_tier_bytes(step)  # reconcile KV payloads at boundaries
-
-        prob = self.ppm.transition_probability()
-        if prob < cfg.ppm_transition_threshold:
+    def _maybe_prefetch(self, step: int, p: int, tiers: np.ndarray) -> Optional[PrefetchOrder]:
+        prob = self.predictor.probability()
+        if prob < self.cfg.ppm_transition_threshold:
             if prob < 0.25:
-                self.ppm.release_staging()
-            if fired:
-                self._commit_staging(step)
+                self._wait_staging()
+                self._staged, self._staged_kv = set(), {}
             return None
-
-        next_phase = ProactivePrefetchManager.NEXT_PHASE[phase]
-        if next_phase == phase:
+        nxt = p + 1
+        scores = self._scores(nxt, step + self.cfg.ppm_horizon)
+        k = min(self._budgets[nxt], self.n)
+        top = torch.topk(scores, k).indices.cpu().numpy()
+        cand = [int(t) for t in top if tiers[t] not in (_HBM, _EV)][: self.cfg.ppm_prefetch_k]
+        if not cand:
             return None
-        order = self._issue_prefetch(step, phase, next_phase, prob)
-        if fired:
-            self._commit_staging(step)
-        return order
-
-    def _commit_staging(self, step: int) -> List[int]:
-        """Promote staged tokens to HBM on device when a transition commits."""
-        staged = sorted(self.ppm.state.staging)
-        if staged:
-            idx = torch.tensor(staged, dtype=torch.long, device=self.device)
-            self.tier[idx] = _TIER_ID[QuantTier.HBM_FP16]
-            self.tier_enter[idx] = int(step)
-        self.ppm.state.staging.clear()
-        return staged
-
-    @torch.no_grad()
-    def _issue_prefetch(
-        self,
-        step: int,
-        phase: GenerationPhase,
-        next_phase: GenerationPhase,
-        prob: float,
-    ) -> Optional[PrefetchOrder]:
-        """Candidate set F_t = top-K cold tokens under next phase's score."""
-        t = int(step)
-        cold_mask = (
-            (self.tier[:t] == _TIER_ID[QuantTier.CPU_INT8])
-            | (self.tier[:t] == _TIER_ID[QuantTier.NVME_INT4])
-            | (self.tier[:t] == _TIER_ID[QuantTier.NVME_INT2])
-        )
-        if not bool(cold_mask.any()):
-            return None
-        next_dev = torch.tensor(
-            [float(int(next_phase))], dtype=torch.float32, device=self.device)
-        scores = cuda_ext.pcrp_score(
-            self.cum_attn[:t], self.last_hit[:t], self.tier[:t],
-            self.is_sink[:t], next_dev, self.mu_tab,
-            self.cfg.recency_gamma, self.cfg.sink_bonus,
-            t + self.cfg.ppm_horizon,
-        )
-        scores = scores.masked_fill(~cold_mask, -1e30)
-        k = min(self.cfg.ppm_prefetch_k, int(cold_mask.sum()))
-        top = torch.topk(scores, k).indices
-        # Prefetch issue is off the decode critical path; one sync to program
-        # the DMA queue, then copies proceed asynchronously.
-        token_ids = [int(i) for i in top.cpu().tolist()]
-        if not token_ids:
-            return None
-        self.ppm.state.staging = set(token_ids)
-        order = PrefetchOrder(
-            step=step,
-            predicted_phase=next_phase,
-            token_ids=token_ids,
-            probability=float(prob),
-            bytes_estimate=len(token_ids) * self.cfg.bytes_per_token_fp16,
-            predictor=str(self.cfg.ppm_predictor),
-        )
-        self.ppm.state.last_order = order
-        self._enqueue_prefetch_dma(token_ids)
-        return order
-
-    # ------------------------------------------------------------------
-    # KV payload movement (optional; real DMA for the CPU tier)
-    # ------------------------------------------------------------------
-
-    def _ensure_pools(self, like: torch.Tensor) -> None:
-        if self._k_pool is not None:
-            return
-        shape = (self._capacity, self.num_layers, self.num_kv_heads,
-                 self.head_dim)
-        self._k_pool = torch.zeros(shape, dtype=torch.float16, device=self.device)
-        self._v_pool = torch.zeros(shape, dtype=torch.float16, device=self.device)
-        self._pinned_qk = torch.zeros(shape, dtype=torch.int8, pin_memory=True)
-        self._pinned_qv = torch.zeros(shape, dtype=torch.int8, pin_memory=True)
-        self._pinned_scale = torch.zeros((self._capacity, 2),
-                                         dtype=torch.float32, pin_memory=True)
-
-    def _grow_pools(self, need: int) -> None:
-        if self._k_pool is None or need <= self._k_pool.shape[0]:
-            return
-        new_cap = max(need, 2 * self._k_pool.shape[0])
-        for name in ("_k_pool", "_v_pool", "_pinned_qk", "_pinned_qv"):
-            t = getattr(self, name)
-            if t.is_pinned():
-                grown = torch.zeros((new_cap, *t.shape[1:]), dtype=t.dtype,
-                                    pin_memory=True)
-            else:
-                grown = torch.zeros((new_cap, *t.shape[1:]), dtype=t.dtype,
-                                    device=t.device)
-            grown[: t.shape[0]] = t
-            setattr(self, name, grown)
-        scale = torch.zeros((new_cap, 2), dtype=torch.float32, pin_memory=True)
-        scale[: self._pinned_scale.shape[0]] = self._pinned_scale
-        self._pinned_scale = scale
-
-    def _ingest_kv(self, pos: int, key: torch.Tensor, value: torch.Tensor) -> None:
-        self._ensure_pools(key)
-        self._grow_pools(pos + 1)
-        assert self._k_pool is not None and self._v_pool is not None
-        self._k_pool[pos] = key.detach().to(self.device).half()
-        self._v_pool[pos] = value.detach().to(self.device).half()
-
-    @torch.no_grad()
-    def _sync_tier_bytes(self, step: int) -> None:
-        """Mirror tier decisions onto KV payloads (quantize + async D2H).
-
-        Called at phase fires and from ``summary()`` — never on the per-step
-        critical path — so the decode loop stays host-sync-free. Blocks that
-        landed on the CPU tier since the last sync are quantized on device
-        and copied to pinned host slots on a side stream; NVMe residency is
-        accounted byte-for-byte. No-op in control-plane-only mode.
-        """
-        if self._k_pool is None or cuda_ext._C is None:
-            return
-        assert self._pinned_qk is not None and self._pinned_qv is not None
-        t = min(int(step), self._k_pool.shape[0])
-        tiers = self.tier[:t].cpu()  # one sync, off the decode critical path
-        cpu_ids = (tiers == _TIER_ID[QuantTier.CPU_INT8]).nonzero().flatten()
-        mirrored = getattr(self, "_mirrored_cpu", set())
-        todo = [int(i) for i in cpu_ids.tolist() if int(i) not in mirrored]
-        with torch.cuda.stream(self._copy_stream):
-            for tid in todo:
-                qk, qv, sk, sv, _ = cuda_ext.quantize_kv(
-                    self._k_pool[tid].float(), self._v_pool[tid].float(), bits=8)
-                self._pinned_qk[tid].copy_(qk, non_blocking=True)
-                self._pinned_qv[tid].copy_(qv, non_blocking=True)
-                self._pinned_scale[tid, 0] = sk
-                self._pinned_scale[tid, 1] = sv
-                mirrored.add(tid)
-        nvme_ids = (
-            (tiers == _TIER_ID[QuantTier.NVME_INT4])
-            | (tiers == _TIER_ID[QuantTier.NVME_INT2])
-        ).nonzero().flatten()
-        b = self.cfg.bytes_per_token_fp16
-        self.nvme_bytes = {
-            int(i): int(b * _TIER_BYTES_SCALE[int(tiers[i])])
-            for i in nvme_ids.tolist()
-        }
-        self._mirrored_cpu = mirrored - set(nvme_ids.tolist())
-
-    def _enqueue_prefetch_dma(self, token_ids: Sequence[int]) -> None:
-        """H2D staging of pinned CPU-tier blocks via AsyncPrefetchManager."""
-        if self._pinned_qk is None or cuda_ext._C is None:
-            return
-        if getattr(self, "_pf_mgr", None) is None:
-            self._pf_mgr = cuda_ext.make_prefetch_manager(
-                queue_depth=8, pcie_cap_frac=self.cfg.ppm_pcie_cap_frac)
-        mgr = self._pf_mgr
-        if mgr is None:
-            return
-        bytes_per_token = int(self._pinned_qk[0].numel())
-        host_ptrs: List[int] = []
-        dev_ptrs: List[int] = []
-        staging = torch.empty(
-            (len(token_ids), *self._pinned_qk.shape[1:]),
-            dtype=torch.int8, device=self.device)
-        for i, tid in enumerate(token_ids):
-            host_ptrs.append(self._pinned_qk[tid].data_ptr())
-            dev_ptrs.append(staging[i].data_ptr())
-        mgr.enqueue(0, cuda_ext._C.Phase.REASONING, 1.0,
-                    list(token_ids), host_ptrs, dev_ptrs, bytes_per_token)
-        self._staging_buf = staging  # keep alive until commit
-
-    # ------------------------------------------------------------------
-    # Telemetry / inspection
-    # ------------------------------------------------------------------
-
-    def _make_trace(
-        self,
-        step: int,
-        header: Optional[np.ndarray],
-        order: Optional[PrefetchOrder],
-    ) -> GpuStepTrace:
-        if header is None:
-            header = self._last_header
-        if header is None:
-            phase = GenerationPhase.CONTEXT_SCAN
-            entropy = 0.0
-            fired = False
-        else:
-            phase = GenerationPhase(int(header[_HDR_PHASE]))
-            entropy = float(header[_HDR_E_RAW])
-            fired = bool(header[_HDR_FIRED] > 0.5)
-        frac = self.cfg.budget_frac[phase]
-        budget = max(1, int(self._m_max_tokens * frac))
-        return GpuStepTrace(
-            step=step,
-            phase=phase,
-            entropy=entropy,
-            phase_fired=fired,
-            budget=budget,
-            hbm_tokens=min(budget, step),
-            prefetch=order,
+        cap, moved, new = self.cfg.prefetch_cap_bytes(), 0.0, []
+        for t in cand:
+            if t in self._staged:
+                continue
+            cost = self.bpt * _SCALE[tiers[t]]
+            if moved > 0 and moved + cost > cap:
+                break
+            moved += cost
+            new.append(t)
+        self._staged.update(new)
+        self._stage(new)
+        return PrefetchOrder(
+            step=step, predicted_phase=_PHASES[nxt], token_ids=new, probability=prob,
+            bytes_estimate=moved, predictor=PredictorKind(self.cfg.ppm_predictor).value,
         )
 
-    @torch.no_grad()
-    def retained_positions(self) -> List[int]:
-        """HBM-resident token indices (synchronizes; use outside the loop)."""
-        t = max(self._step, 1)
-        hbm = (self.tier[:t] == _TIER_ID[QuantTier.HBM_FP16]).nonzero()
-        return [int(i) for i in hbm.flatten().cpu().tolist()]
-
-    @torch.no_grad()
-    def attention_mask_over_prefix(self, seq_len: int) -> torch.Tensor:
-        mask = torch.zeros(seq_len, dtype=torch.bool)
-        keep = self.retained_positions()
-        if keep:
-            idx = torch.tensor([i for i in keep if i < seq_len],
-                               dtype=torch.long)
-            mask[idx] = True
-        mask[: self.cfg.num_sink_tokens] = True
-        return mask
+    # -- queries -----------------------------------------------------------
 
     @property
     def phase(self) -> GenerationPhase:
-        if self._last_header is None:
-            return GenerationPhase.CONTEXT_SCAN
-        return GenerationPhase(int(self._last_header[_HDR_PHASE]))
+        return self._phase
 
-    @property
-    def cache(self) -> "GpuMemFlowController":  # API parity with CPU controller
-        return self
+    def retained_positions(self) -> List[int]:
+        return (self.tier[: self.n] == _HBM).nonzero().flatten().tolist()
 
-    @torch.no_grad()
+    def attention_mask_over_prefix(self, seq_len: int) -> torch.Tensor:
+        mask = torch.zeros(seq_len, dtype=torch.bool, device=self.device)
+        m = min(seq_len, self.n)
+        mask[:m] = self.tier[:m] == _HBM
+        return mask
+
     def summary(self) -> Dict[str, float]:
-        """Exact tier census (one sync; call outside the decode loop)."""
-        self._sync_tier_bytes(max(self._step, 1))
-        t = max(self._step, 1)
-        tiers = self.tier[:t].cpu()
-        b = self.cfg.bytes_per_token_fp16
-        out: Dict[str, float] = {}
-        hbm_tokens = 0
-        for tid, tier_enum in _ID_TIER.items():
-            n = int((tiers == tid).sum())
-            out[tier_enum.value] = n * b * _TIER_BYTES_SCALE[tid]
-            if tid == _TIER_ID[QuantTier.HBM_FP16]:
-                hbm_tokens = n
-        out["hbm_tokens"] = float(hbm_tokens)
-        out["transitions"] = float(
-            self._last_header[_HDR_TRANSITIONS] if self._last_header is not None else 0
-        )
-        out["steps"] = float(len(self.traces))
-        return out
-
-    def stats(self) -> Dict[str, float]:
-        return self.summary()
-
-    # ------------------------------------------------------------------
-    # Synthetic demo episode (mirrors the CPU controller)
-    # ------------------------------------------------------------------
-
-    @torch.no_grad()
-    def run_synthetic_episode(
-        self,
-        prompt_len: int,
-        gen_len: int,
-        *,
-        entropy_schedule: Optional[Sequence[float]] = None,
-        seed: int = 0,
-    ) -> List[GpuStepTrace]:
-        from memflow.controller import (
-            _default_entropy_schedule,
-            _phase_from_progress,
-            _synthetic_attention,
-        )
-
-        rng = np.random.default_rng(seed)
-        self.on_prefill(prompt_len, gen_len_hint=gen_len)
-        if entropy_schedule is None:
-            entropy_schedule = _default_entropy_schedule(gen_len)
-
-        traces: List[GpuStepTrace] = []
-        for i in range(gen_len):
-            step = prompt_len + i + 1
-            attn = _synthetic_attention(
-                step,
-                float(entropy_schedule[i]),
-                phase_hint=_phase_from_progress(i, gen_len),
-                rng=rng,
-                num_layers=self.num_layers,
-                num_heads=self.num_kv_heads,
-            )
-            tr = self.on_decode_step(step, attn, token_id=prompt_len + i)
-            traces.append(tr)
-        # Drain pipelined telemetry for final stats.
-        torch.cuda.synchronize(self.device)
-        tail = self.telemetry.poll()
-        if tail is not None:
-            self._last_header = tail
-        return traces
-
-
-def _reduce_mass(attn: torch.Tensor) -> torch.Tensor:
-    """Mean attention mass over layers/heads → length-t device vector."""
-    if attn.dim() == 1:
-        return attn.contiguous()
-    if attn.dim() == 2:
-        return attn.mean(dim=0).contiguous()
-    return attn.mean(dim=(0, 1)).contiguous()
+        if not self.traces:
+            return {}
+        hbm = [t.footprint[QuantTier.HBM_FP16.value] for t in self.traces]
+        return {
+            "steps": float(len(self.traces)),
+            "m_max": float(self.m_max),
+            "transitions": float(sum(t.phase_fired for t in self.traces)),
+            "peak_hbm_bytes": max(hbm),
+            "mean_hbm_bytes": float(np.mean(hbm)),
+            "promoted": float(sum(t.promoted for t in self.traces)),
+            "prefetch_hits": float(sum(t.prefetch_hits for t in self.traces)),
+            "stall_ms": float(sum(t.stall_ms for t in self.traces)),
+            "prefetch_bytes": float(sum(t.prefetch_bytes for t in self.traces)),
+            "pcie_bytes": float(sum(t.pcie_bytes for t in self.traces)),
+            "nvme_bytes": float(sum(t.nvme_bytes for t in self.traces)),
+        }

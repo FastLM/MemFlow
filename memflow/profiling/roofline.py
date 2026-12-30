@@ -52,3 +52,33 @@ def bandwidth_bound(
 ) -> bool:
     """Heuristic: ρ > threshold ⇒ KV-bandwidth dominated."""
     return gqa_traffic_ratio(seq_len, batch, **kwargs) > threshold
+
+
+@dataclass(frozen=True)
+class HardwareProfile:
+    """Vendor-spec peaks (dense bf16 tensor TFLOPS, not measured)."""
+
+    name: str
+    hbm_gb: float
+    hbm_tb_s: float
+    tflops: float
+    tdp_w: float
+
+
+HARDWARE = {
+    p.name: p
+    for p in (
+        HardwareProfile("A100", 80, 2.0, 312, 400),
+        HardwareProfile("H100", 80, 3.35, 989, 700),
+        HardwareProfile("B200", 180, 8.0, 2250, 1000),
+        HardwareProfile("RTX4090", 24, 1.008, 165, 450),
+    )
+}
+
+
+def detect_profile(device_name: str) -> HardwareProfile:
+    key = device_name.upper().replace(" ", "")
+    for name, prof in HARDWARE.items():
+        if name in key:
+            return prof
+    return HARDWARE["A100"]
