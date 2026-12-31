@@ -50,8 +50,13 @@ def official_scorer(code_dir: Path):
 def score(data_dir: Path, prediction_dir: Path, code_dir: Path,
           context_window: int, expected_per_task: int) -> dict:
     scorer, hashes = official_scorer(code_dir)
+    manifest = json.loads((prediction_dir / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest.get("context_window_tokens") != context_window
+            or not set(NON_CHINESE_TASKS).issubset(set(manifest.get("tasks", [])))):
+        raise ValueError("LongBench prediction manifest does not cover the requested evaluation")
     task_scores = {}
     task_counts = {}
+    source_hashes = {}
     for task in NON_CHINESE_TASKS:
         data = rows(data_dir / f"{task}.jsonl")
         predictions = rows(prediction_dir / f"{task}.jsonl")
@@ -75,13 +80,19 @@ def score(data_dir: Path, prediction_dir: Path, code_dir: Path,
             data[0].get("all_classes"),
         )
         task_counts[task] = required
+        source_hashes[task] = {
+            "data_sha256": hashlib.sha256((data_dir / f"{task}.jsonl").read_bytes()).hexdigest(),
+            "prediction_sha256": hashlib.sha256((prediction_dir / f"{task}.jsonl").read_bytes()).hexdigest(),
+        }
     return {
         "kind": "measured_longbench_accuracy",
         "context_window_tokens": context_window,
+        "model": manifest["model"],
         "examples_per_task": task_counts,
         "task_scores_percent": task_scores,
         "macro_average_percent": round(sum(task_scores.values()) / len(task_scores), 2),
         "official_metric_sha256": hashes,
+        "source_sha256": source_hashes,
     }
 
 

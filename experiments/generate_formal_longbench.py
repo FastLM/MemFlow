@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import torch
+import transformers
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
 from experiments.formal_audit import NON_CHINESE_TASKS
@@ -121,6 +122,9 @@ def main() -> None:
         "limit_per_task": args.limit,
         "device": args.device,
         "precision": "fp16" if args.device == "cuda" else "fp32",
+        "gpu_name": torch.cuda.get_device_name() if args.device == "cuda" else None,
+        "torch_version": torch.__version__,
+        "transformers_version": transformers.__version__,
     }
     manifest_path = args.out_dir / "manifest.json"
     if manifest_path.exists():
@@ -169,4 +173,13 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import ctypes
+    import sys
+
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+    try:
+        main()
+    finally:
+        if sys.platform == "win32":
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)

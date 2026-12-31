@@ -68,20 +68,30 @@ def main() -> None:
     parser.add_argument("--official-metric-dir", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    manifest_path = args.pred_root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if (manifest.get("benchmark") != "SCROLLS"
+            or manifest.get("context_window_tokens") != args.context_window
+            or not set(TASKS).issubset(set(manifest.get("tasks", [])))):
+        raise ValueError("SCROLLS prediction manifest does not match the requested evaluation")
     hashes = {
         name: hashlib.sha256((args.official_metric_dir / name).read_bytes()).hexdigest()
         for name in ("scrolls.py", "rouge.py")
     }
-    results = {
-        task: score_task(args.data_root / task / "validation.jsonl",
-                         args.pred_root / f"{task}.jsonl",
-                         args.context_window, args.expected_per_task)
-        for task in TASKS
-    }
+    results = {}
+    for task in TASKS:
+        data_path = args.data_root / task / "validation.jsonl"
+        pred_path = args.pred_root / f"{task}.jsonl"
+        result = score_task(data_path, pred_path,
+                            args.context_window, args.expected_per_task)
+        result["data_sha256"] = hashlib.sha256(data_path.read_bytes()).hexdigest()
+        result["prediction_sha256"] = hashlib.sha256(pred_path.read_bytes()).hexdigest()
+        results[task] = result
     report = {
         "kind": "measured_scrolls_accuracy",
         "split": "validation",
         "context_window_tokens": args.context_window,
+        "model": manifest["model"],
         "official_metric_sha256": hashes,
         "tasks": results,
     }
