@@ -18,3 +18,5 @@ The main model was SmolLM2-135M-Instruct. The cross-model task also used Qwen2.5
 - Main run: `experiments/smollm2_135m_4060_small/INDEX.md`
 - Cross-model task: `experiments/crossmodel_4060/task_17_cross_model/result.json`
 - Unrun settings and reasons: `limitations.txt`
+- Mechanism figures from the recorded SmolLM2 traces: `figures/real/`
+- The shared figure tree keeps this hardware under `results/figures/rtx4060/`.

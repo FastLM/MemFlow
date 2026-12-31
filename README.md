@@ -214,12 +214,12 @@ re-promoted. Override via `MemFlowConfig(...)`.
 pip install -e ".[figures,transformers]"
 
 # Synthetic workload (functional check only)
-python scripts/make_figures.py --out results/figures/synthetic
+python scripts/make_figures.py --out results/figures/mps/synthetic
 
 # Record attention from a real model, then replay it
 python scripts/record_traces.py --model Qwen/Qwen2.5-0.5B \
     --data data/*.jsonl --out results/traces
-python scripts/make_figures.py --traces results/traces --out results/figures/real
+python scripts/make_figures.py --traces results/traces --out results/figures/mps/real
 ```
 
 The script produces ten figures plus `summary.json`: attention bandwidth,
