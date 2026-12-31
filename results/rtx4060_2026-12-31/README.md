@@ -1,20 +1,20 @@
-# MemFlow 本机实验结果（RTX 4060，2026-12-31）
+# MemFlow results on an RTX 4060 laptop GPU (2026-12-31)
 
-## 完成情况
+## Completed experiments
 
-`experiments/smollm2_135m_4060_small/index.json` 中 24 项为 `done`。第 17 项需要第二个模型，结果在 `experiments/crossmodel_4060/task_17_cross_model/`，状态为 `done`。因此 25 项任务在 `small` 配置下均已完成。每项的 `result.json`、CSV、图和日志保留在对应目录。
+The main run completed 24 of the 25 tasks in the repository's `small` configuration. Task 17, which requires a second model, was completed in the separate `crossmodel_4060` run. Together, the two runs cover all 25 tasks. Each task directory contains its result, tables or figures where applicable, and its log.
 
-主模型：SmolLM2-135M-Instruct。跨模型任务额外使用 Qwen2.5-0.5B。数据：公开 LongBench。设备：NVIDIA GeForce RTX 4060 Laptop GPU，8 GB 显存。运行参数与软件版本见主运行的 `config.json` 和 `task_00_env_check/result.json`。
+The main model was SmolLM2-135M-Instruct. The cross-model task also used Qwen2.5-0.5B. The data came from the public LongBench dataset. The device was an NVIDIA GeForce RTX 4060 Laptop GPU with 8 GB of VRAM. See the main run's `config.json` and `task_00_env_check/result.json` for parameters and software versions.
 
-## 证据边界
+## Evidence and limits
 
-- `experiments/synthetic_4060/` 与 `figures/synthetic/` 是合成轨迹，用于功能检查，不代表真实数据准确率。
-- `energy.json` 使用脚本预设参数。实验目录中标记为 `modeled` 的数据是解析模型结果，不是 4060 实测。
-- 默认 CUDA 带宽扫描在 8 GB 显存上 OOM。`bw_sweep_cuda_bounded.json` 是缩小序列长度与 batch 后的 6 点实测。
-- `full` 规模未运行；task 24 的 `beam=4` 子项也未运行。详见 `无法运行的实验及原因.txt`。
+- `experiments/synthetic_4060/` and `figures/synthetic/` use synthetic traces for functional checks. They are not real-data accuracy results.
+- `energy.json` uses preset inputs. Results labeled `modeled` are analytical estimates, not measurements on the RTX 4060.
+- The default CUDA bandwidth sweep ran out of GPU memory. `bw_sweep_cuda_bounded.json` contains six measured points at shorter sequence lengths and smaller batches.
+- The `full` configuration and the `beam=4` subcase of task 24 were not run. See `limitations.txt`.
 
-## 核对入口
+## Review entry points
 
-- 主运行：`experiments/smollm2_135m_4060_small/INDEX.md`
-- 跨模型：`experiments/crossmodel_4060/task_17_cross_model/result.json`
-- 未运行范围与原因：`无法运行的实验及原因.txt`
+- Main run: `experiments/smollm2_135m_4060_small/INDEX.md`
+- Cross-model task: `experiments/crossmodel_4060/task_17_cross_model/result.json`
+- Unrun settings and reasons: `limitations.txt`

@@ -1,0 +1,12 @@
+MemFlow local experiment completion and limitations (2026-12-31)
+
+All 25 tasks were completed in the small configuration: 24 tasks in the smollm2_135m_4060_small run, and task 17 in the crossmodel_4060 run using SmolLM2-135M-Instruct and Qwen2.5-0.5B.
+Main run: experiments/smollm2_135m_4060_small
+Cross-model run: experiments/crossmodel_4060
+
+Settings that were not completed as originally configured:
+1. Default CUDA BW-Sweep: it ran out of memory on the 8 GB RTX 4060 Laptop GPU. A bounded run with seq_lens=[512,1024,2048] and batches=[1,2] completed six measured points in bw_sweep_cuda_bounded.json. These points are not directly comparable to the default large-scale sweep.
+2. Full configuration: not run. It uses longer contexts, larger batches, and 50 evaluation examples; completing the entire configuration on 8 GB of VRAM is not established. The 25-task small configuration was the scope of this run.
+3. Task 24 beam=4 subcase: the repository's task result lists this as not_run. It was not completed in this run.
+
+Synthetic traces under experiments/synthetic_4060 are functional checks, not real-data accuracy measurements. The standalone energy.json uses preset inputs. Tables labeled modeled are analytical estimates, not RTX 4060 measurements. Detailed task status, results, and logs are in the two run directories.
