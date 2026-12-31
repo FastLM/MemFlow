@@ -1,0 +1,55 @@
+{
+  "kind": "measured_scrolls_accuracy",
+  "split": "validation",
+  "context_window_tokens": 8192,
+  "selection_policy": "first_50_in_official_order",
+  "model": "Meta-Llama-3-8B-Instruct-Q4_K_M.gguf",
+  "model_sha256": "8ba9baf3a7345f705a11878397500fb25174034f0fd784e83aa4a96aaa47735f",
+  "backend": "llama.cpp server",
+  "precision": null,
+  "quantization": "Q4_K_M",
+  "gpu_name": null,
+  "max_new_tokens": 128,
+  "official_metric_sha256": {
+    "scrolls.py": "58c2f568b482cda5ac398977f6bf7cc4dcf148359c2fb6812e564827570a11a9",
+    "rouge.py": "ec17ebc1e4de1048f6c76acfbe3fe26c80ccd4d6d6212c067a1974792370278a"
+  },
+  "tasks": {
+    "gov_report": {
+      "examples": 50,
+      "scores_percent": {
+        "rouge1": 25.0188,
+        "rouge2": 10.5855,
+        "rougeL": 14.8851,
+        "rougeLsum": 23.7156,
+        "geometric_mean": 15.797
+      },
+      "data_sha256": "0b8af518c561d59b522021beae079c7d8e335cc120af23aec7cd5f55170c14fb",
+      "prediction_sha256": "687e3ce6ec9d20eb4cf0f05ae5683f7e6c37afcc20bbaf41ed44b54e3141e294"
+    },
+    "summ_screen_fd": {
+      "examples": 50,
+      "scores_percent": {
+        "rouge1": 26.6614,
+        "rouge2": 3.6036,
+        "rougeL": 14.4341,
+        "rougeLsum": 23.5496,
+        "geometric_mean": 11.1516
+      },
+      "data_sha256": "6d822ecccbdcbf0caedb01f2da5bb3dff03e00dda80259f503d11b37a1c03670",
+      "prediction_sha256": "081cf7990c78d1757a9109a6aedd21ac079d77cae2e6619776dbdec477f775b5"
+    },
+    "qmsum": {
+      "examples": 50,
+      "scores_percent": {
+        "rouge1": 25.9042,
+        "rouge2": 5.2499,
+        "rougeL": 15.2822,
+        "rougeLsum": 22.9317,
+        "geometric_mean": 12.7615
+      },
+      "data_sha256": "c03479d5738fd468d8a15d633b01f76d098e6982c2e21aad91cf0d29852b75d2",
+      "prediction_sha256": "03601e627cd0a6a0fae1e191c794f758d3799ab1dfb21c9d2788f31c60ae56f4"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "quantized_model_prediction_run",
+  "benchmark": "SCROLLS",
+  "split": "validation",
+  "model": "Meta-Llama-3-8B-Instruct-Q4_K_M.gguf",
+  "model_sha256": "8ba9baf3a7345f705a11878397500fb25174034f0fd784e83aa4a96aaa47735f",
+  "backend": "llama.cpp server",
+  "quantization": "Q4_K_M",
+  "context_window_tokens": 8192,
+  "max_new_tokens": 128,
+  "tasks": [
+    "gov_report",
+    "summ_screen_fd",
+    "qmsum"
+  ],
+  "limit_per_task": 50,
+  "server_context_tokens": null
+}

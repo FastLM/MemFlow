@@ -1,0 +1,17 @@
+Supplementary measured SCROLLS result; not the FP16 main-model result.
+
+Model: Meta-Llama-3-8B-Instruct, Q4_K_M GGUF.
+Backend: llama.cpp Vulkan server on an NVIDIA GeForce RTX 4060 Laptop GPU.
+Context: 8,192 tokens. Maximum generation: 128 tokens.
+Selection: the first 50 unique official validation examples for each of
+GovReport, SummScreenFD, and QMSum, for 150 real predictions in total.
+Metric: official SCROLLS ROUGE geometric mean, expressed as a percent.
+Scores: GovReport 15.7970%, SummScreenFD 11.1516%, QMSum 12.7615%.
+See score.json for component scores and source checksums.
+
+The public quantized model was run locally. The model file, full benchmark
+data, and runtime logs are not uploaded. The three English-only raw prediction
+files are included for inspection.
+
+This run does not establish FP16 LLaMA-3-8B, MemFlow integration, longer
+context, or other formal main-model measurements.
