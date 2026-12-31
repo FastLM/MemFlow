@@ -61,7 +61,10 @@ def main() -> None:
             ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
         ).strip(),
         "official_config_sha256": hashlib.sha256(config_path.read_bytes()).hexdigest(),
-        "tokenizer_path": str(tokenizer_path),
+        "tokenizer_path": str(args.tokenizer_path),
+        "tokenizer_config_sha256": hashlib.sha256(
+            (tokenizer_path / "tokenizer_config.json").read_bytes()
+        ).hexdigest(),
         "context_window_tokens": args.context_window,
         "num_samples_per_task": args.num_samples,
         "seed": args.seed,

@@ -1,0 +1,20 @@
+{
+  "kind": "partial_ruler_retrieval_accuracy",
+  "context_window_tokens": 32768,
+  "complete_retrieval_suite": false,
+  "evaluated_tasks": [
+    "niah_single_1"
+  ],
+  "official_metric_sha256": "14007f0463e65e58daf7a57a7b2c5b1f67649606d1834657f395cbe6e75acdf0",
+  "official_data_commit": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+  "model": "models/Qwen2.5-0.5B-ms",
+  "tasks": {
+    "niah_single_1": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "33068675ada649e5a62c3a781c31e9da4a0f16f2b93e6e3a2bf39d3f090d5649",
+      "prediction_sha256": "d007984591617f557f0283eb0434d215684add97a9fe72f3ee457bc862edde56"
+    }
+  },
+  "macro_average_percent": 100.0
+}

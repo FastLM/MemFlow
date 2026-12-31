@@ -31,6 +31,11 @@ synthetic, replayed, and modeled measurements must not be presented as these
 formal measurements. The prerequisite_audit.json file inventories the local
 LongBench data and memory lower bounds only.
 
+Supplementary measurement: qwen05b_ruler_32k_50/score.json reports one
+official RULER retrieval configuration (niah_single_1), 50 examples, with
+Qwen2.5-0.5B at 32K. It is not the requested complete RULER suite or
+LLaMA-3-8B result.
+
 To proceed, provide access to a GPU server with enough free VRAM for the
 specified model, context, and batch sizes; provide the exact long-context
 model or extension and its configuration; and allow enough runtime for the

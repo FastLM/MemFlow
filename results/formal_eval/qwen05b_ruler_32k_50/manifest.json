@@ -1,0 +1,31 @@
+{
+  "kind": "model_prediction_run",
+  "benchmark": "RULER retrieval",
+  "model": "models/Qwen2.5-0.5B-ms",
+  "architecture": "Qwen2ForCausalLM",
+  "context_window_tokens": 32768,
+  "max_new_tokens": 128,
+  "data_manifest": {
+    "kind": "official_ruler_generated_data",
+    "official_commit": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+    "official_config_sha256": "ebcdcca355f7bf132bd74d7fe53c10825841d90654581b8e2530d52ed06ba596",
+    "tokenizer_path": "models/Qwen2.5-0.5B-ms",
+    "context_window_tokens": 32768,
+    "num_samples_per_task": 50,
+    "seed": 42,
+    "model_template_type": "base",
+    "tasks": [
+      "niah_single_1"
+    ],
+    "tokenizer_config_sha256": "c91efca15ceff6e9ee9424db58a6f59cd41294e550a86cbd07e3c1fb500b34f9"
+  },
+  "tasks": [
+    "niah_single_1"
+  ],
+  "limit_per_task": 0,
+  "device": "cuda",
+  "precision": "fp16",
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch_version": "2.5.1+cu121",
+  "transformers_version": "4.50.3"
+}

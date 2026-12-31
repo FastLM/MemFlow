@@ -63,6 +63,8 @@ def main() -> None:
     parser.add_argument("--official-repo", type=Path, required=True)
     parser.add_argument("--context-window", type=int, required=True)
     parser.add_argument("--expected-per-task", type=int, default=0)
+    parser.add_argument("--tasks", nargs="+", choices=RETRIEVAL_TASKS,
+                        default=list(RETRIEVAL_TASKS))
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     data_manifest_path = args.data_root / "manifest.json"
@@ -73,19 +75,26 @@ def main() -> None:
             or pred_manifest.get("context_window_tokens") != args.context_window
             or pred_manifest.get("data_manifest") != data_manifest):
         raise ValueError("RULER data and prediction manifests do not match")
-    if not set(RETRIEVAL_TASKS).issubset(set(data_manifest.get("tasks", []))):
-        raise ValueError("RULER data manifest does not cover all retrieval tasks")
+    if (not set(args.tasks).issubset(set(data_manifest.get("tasks", [])))
+            or not set(args.tasks).issubset(set(pred_manifest.get("tasks", [])))):
+        raise ValueError("RULER manifests do not cover all requested tasks")
     metric_path = args.official_repo / "scripts/eval/synthetic/constants.py"
     metric_fn = official_metric(metric_path)
-    results = {
-        task: score_task(args.data_root / task / "validation.jsonl",
-                         args.pred_root / f"{task}.jsonl", metric_fn,
-                         args.context_window, args.expected_per_task)
-        for task in RETRIEVAL_TASKS
-    }
+    results = {}
+    for task in args.tasks:
+        data_path = args.data_root / task / "validation.jsonl"
+        pred_path = args.pred_root / f"{task}.jsonl"
+        result = score_task(data_path, pred_path, metric_fn,
+                            args.context_window, args.expected_per_task)
+        result["data_sha256"] = hashlib.sha256(data_path.read_bytes()).hexdigest()
+        result["prediction_sha256"] = hashlib.sha256(pred_path.read_bytes()).hexdigest()
+        results[task] = result
     report = {
-        "kind": "measured_ruler_retrieval_accuracy",
+        "kind": ("measured_ruler_retrieval_accuracy" if len(args.tasks) == len(RETRIEVAL_TASKS)
+                 else "partial_ruler_retrieval_accuracy"),
         "context_window_tokens": args.context_window,
+        "complete_retrieval_suite": len(args.tasks) == len(RETRIEVAL_TASKS),
+        "evaluated_tasks": args.tasks,
         "official_metric_sha256": hashlib.sha256(metric_path.read_bytes()).hexdigest(),
         "official_data_commit": data_manifest["official_commit"],
         "model": pred_manifest["model"],
