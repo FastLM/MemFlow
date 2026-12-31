@@ -35,6 +35,10 @@ Supplementary measurement: qwen05b_ruler_32k_50/score.json reports one
 official RULER retrieval configuration (niah_single_1), 50 examples, with
 Qwen2.5-0.5B at 32K. It is not the requested complete RULER suite or
 LLaMA-3-8B result.
+The qwen05b_longbench_8k_50/score.json report covers all 16 non-Chinese
+LongBench tasks at 8K with 50 examples per task and 128 maximum generated
+tokens, using Qwen2.5-0.5B. It is a supplementary small-model measurement,
+not the requested LLaMA-3-8B main-model result or a 32K/64K measurement.
 
 To proceed, provide access to a GPU server with enough free VRAM for the
 specified model, context, and batch sizes; provide the exact long-context
