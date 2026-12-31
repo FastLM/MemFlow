@@ -1,0 +1,4 @@
+19:59:25 INFO === [7] tier_residency (fig:tier-residency) ¡ª Tier residency over time [replay] ===
+19:59:26 INFO figure tier_residency.png
+19:59:26 INFO result: {"recorded": {"mean_tokens": [251.652344, 74.226562, 132.691406], "promoted": 81, "prefetch_hits": 0}, "synthetic": {"mean_tokens": [257.76, 65.583333, 124.67], "promoted": 99, "prefetch_hits": 0}}
+19:59:26 INFO === [7] done in 1.6s ===

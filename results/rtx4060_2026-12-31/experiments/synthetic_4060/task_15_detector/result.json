@@ -1,0 +1,41 @@
+{
+  "id": 15,
+  "name": "detector",
+  "ref": "tab:detector",
+  "evidence": "measured",
+  "started": "2026-12-30T19:59:41",
+  "status": "done",
+  "result": {
+    "n_reference_boundaries": 2,
+    "n_aepd_fires": 8,
+    "table": [
+      {
+        "component": "AEPD",
+        "mae": 3.0,
+        "overhead_ms": 0.005534
+      },
+      {
+        "component": "PPM I->II",
+        "mae": 39.5,
+        "precision": 0.081967,
+        "recall": 1.0,
+        "overhead_ms": 3.609506
+      },
+      {
+        "component": "PPM II->III",
+        "mae": null,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "component": "PCRP@8K",
+        "overhead_ms": 2.26389
+      },
+      {
+        "component": "total@8K",
+        "overhead_ms": 5.87893
+      }
+    ]
+  },
+  "seconds": 5.2
+}

@@ -1,0 +1,20 @@
+20:43:01 INFO === [9] phase_stats (tab:phase-g128) ¡ª Phase-boundary statistics at G=128 [measured] ===
+20:43:01 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:43:01 INFO === [9] blocked in 0.0s ===
+21:20:34 INFO === [9] phase_stats (tab:phase-g128) ¡ª Phase-boundary statistics at G=128 [measured] ===
+21:20:34 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:34 INFO === [9] blocked in 0.0s ===
+22:29:08 INFO === [9] phase_stats (tab:phase-g128) ¡ª Phase-boundary statistics at G=128 [measured] ===
+22:29:09 INFO table phase_stats.csv (10 rows)
+22:29:09 INFO   {"basis": "reference", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO result: {"rows": [{"basis": "reference", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}]}
+22:29:09 INFO === [9] done in 0.6s ===

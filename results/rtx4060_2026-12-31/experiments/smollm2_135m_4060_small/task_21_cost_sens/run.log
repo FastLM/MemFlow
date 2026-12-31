@@ -1,0 +1,14 @@
+20:47:08 INFO === [21] cost_sens (tab:cost-sens) ¡ª NVMe price sensitivity [modeled] ===
+20:47:08 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:08 INFO === [21] blocked in 0.0s ===
+21:24:58 INFO === [21] cost_sens (tab:cost-sens) ¡ª NVMe price sensitivity [modeled] ===
+21:24:58 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:24:58 INFO === [21] blocked in 0.0s ===
+22:35:43 INFO === [21] cost_sens (tab:cost-sens) ¡ª NVMe price sensitivity [modeled] ===
+22:36:08 INFO table cost_sens.csv (4 rows)
+22:36:08 INFO   {"usd_per_tb": 0.0, "memflow": 1.139248, "h2o": 0.953538}
+22:36:08 INFO   {"usd_per_tb": 0.08, "memflow": 1.869974, "h2o": 0.953538}
+22:36:08 INFO   {"usd_per_tb": 0.25, "memflow": 3.422768, "h2o": 0.953538}
+22:36:08 INFO   {"usd_per_tb": 0.5, "memflow": 5.706288, "h2o": 0.953538}
+22:36:08 INFO result: {"table": [{"usd_per_tb": 0.0, "memflow": 1.139248, "h2o": 0.953538}, {"usd_per_tb": 0.08, "memflow": 1.869974, "h2o": 0.953538}, {"usd_per_tb": 0.25, "memflow": 3.422768, "h2o": 0.953538}, {"usd_per_tb": 0.5, "memflow": 5.706288, "h2o": 0.953538}], "parity_usd_per_tb": null}
+22:36:08 INFO === [21] done in 24.4s ===

@@ -1,0 +1,334 @@
+{
+  "id": 14,
+  "name": "scaling",
+  "ref": "fig:throughput_scaling",
+  "evidence": "measured+modeled",
+  "started": "2026-12-30T22:31:47",
+  "status": "done",
+  "result": {
+    "measured": [
+      {
+        "S": 512,
+        "method": "full",
+        "resident_tokens": 512,
+        "peak_kv_mb": 11.79648,
+        "step_ms": 28.652875,
+        "decode_tok_s": 34.900512,
+        "e2e_tok_s": 34.575319
+      },
+      {
+        "S": 512,
+        "method": "h2o",
+        "resident_tokens": 153,
+        "peak_kv_mb": 3.538944,
+        "step_ms": 27.8436,
+        "decode_tok_s": 35.914896,
+        "e2e_tok_s": 35.570618
+      },
+      {
+        "S": 512,
+        "method": "snapkv",
+        "resident_tokens": 153,
+        "peak_kv_mb": 3.538944,
+        "step_ms": 28.71725,
+        "decode_tok_s": 34.822276,
+        "e2e_tok_s": 34.498532
+      },
+      {
+        "S": 512,
+        "method": "memflow",
+        "resident_tokens": 201,
+        "peak_kv_mb": 4.64256,
+        "step_ms": 31.851425,
+        "decode_tok_s": 31.39577,
+        "e2e_tok_s": 31.132363
+      },
+      {
+        "S": 1024,
+        "method": "full",
+        "resident_tokens": 1024,
+        "peak_kv_mb": 23.59296,
+        "step_ms": 28.27455,
+        "decode_tok_s": 35.367495,
+        "e2e_tok_s": 35.080705
+      },
+      {
+        "S": 1024,
+        "method": "h2o",
+        "resident_tokens": 307,
+        "peak_kv_mb": 7.077888,
+        "step_ms": 28.8422,
+        "decode_tok_s": 34.671419,
+        "e2e_tok_s": 34.395762
+      },
+      {
+        "S": 1024,
+        "method": "snapkv",
+        "resident_tokens": 307,
+        "peak_kv_mb": 7.077888,
+        "step_ms": 28.439275,
+        "decode_tok_s": 35.16264,
+        "e2e_tok_s": 34.87915
+      },
+      {
+        "S": 1024,
+        "method": "memflow",
+        "resident_tokens": 403,
+        "peak_kv_mb": 9.28512,
+        "step_ms": 28.24645,
+        "decode_tok_s": 35.402679,
+        "e2e_tok_s": 35.11532
+      },
+      {
+        "S": 2048,
+        "method": "full",
+        "resident_tokens": 2048,
+        "peak_kv_mb": 47.18592,
+        "step_ms": 28.044875,
+        "decode_tok_s": 35.657139,
+        "e2e_tok_s": 35.114357
+      },
+      {
+        "S": 2048,
+        "method": "h2o",
+        "resident_tokens": 614,
+        "peak_kv_mb": 14.155776,
+        "step_ms": 27.970825,
+        "decode_tok_s": 35.751538,
+        "e2e_tok_s": 35.2059
+      },
+      {
+        "S": 2048,
+        "method": "snapkv",
+        "resident_tokens": 614,
+        "peak_kv_mb": 14.155776,
+        "step_ms": 27.939575,
+        "decode_tok_s": 35.791525,
+        "e2e_tok_s": 35.244676
+      },
+      {
+        "S": 2048,
+        "method": "memflow",
+        "resident_tokens": 806,
+        "peak_kv_mb": 18.57024,
+        "step_ms": 28.298425,
+        "decode_tok_s": 35.337656,
+        "e2e_tok_s": 34.804484
+      },
+      {
+        "S": 4096,
+        "method": "full",
+        "resident_tokens": 4096,
+        "peak_kv_mb": 94.37184,
+        "step_ms": 28.1896,
+        "decode_tok_s": 35.474076,
+        "e2e_tok_s": 34.300165
+      },
+      {
+        "S": 4096,
+        "method": "h2o",
+        "resident_tokens": 1228,
+        "peak_kv_mb": 28.311552,
+        "step_ms": 38.422775,
+        "decode_tok_s": 26.026231,
+        "e2e_tok_s": 25.388731
+      },
+      {
+        "S": 4096,
+        "method": "snapkv",
+        "resident_tokens": 1228,
+        "peak_kv_mb": 28.311552,
+        "step_ms": 28.121825,
+        "decode_tok_s": 35.55957,
+        "e2e_tok_s": 34.380088
+      },
+      {
+        "S": 4096,
+        "method": "memflow",
+        "resident_tokens": 1612,
+        "peak_kv_mb": 37.14048,
+        "step_ms": 32.57575,
+        "decode_tok_s": 30.697682,
+        "e2e_tok_s": 29.814676
+      }
+    ],
+    "footprint_slope": {
+      "full": 1.0,
+      "h2o": 1.0,
+      "snapkv": 1.0,
+      "memflow": 1.0
+    },
+    "modeled_2xA100": [
+      {
+        "S": 4096,
+        "method": "full",
+        "peak_kv_gb_per_gpu": 2.147484,
+        "tok_s": 1576.745581,
+        "step_ms": 5.073742
+      },
+      {
+        "S": 4096,
+        "method": "h2o",
+        "peak_kv_gb_per_gpu": 0.644245,
+        "tok_s": 1850.942428,
+        "step_ms": 4.322123
+      },
+      {
+        "S": 4096,
+        "method": "snapkv",
+        "peak_kv_gb_per_gpu": 0.644245,
+        "tok_s": 1850.942428,
+        "step_ms": 4.322123
+      },
+      {
+        "S": 4096,
+        "method": "memflow",
+        "peak_kv_gb_per_gpu": 0.845152,
+        "tok_s": 1675.850906,
+        "step_ms": 4.773694
+      },
+      {
+        "S": 8192,
+        "method": "full",
+        "peak_kv_gb_per_gpu": 4.294967,
+        "tok_s": 1301.34547,
+        "step_ms": 6.147484
+      },
+      {
+        "S": 8192,
+        "method": "h2o",
+        "peak_kv_gb_per_gpu": 1.28849,
+        "tok_s": 1722.561975,
+        "step_ms": 4.644245
+      },
+      {
+        "S": 8192,
+        "method": "snapkv",
+        "peak_kv_gb_per_gpu": 1.28849,
+        "tok_s": 1722.561975,
+        "step_ms": 4.644245
+      },
+      {
+        "S": 8192,
+        "method": "memflow",
+        "peak_kv_gb_per_gpu": 1.690305,
+        "tok_s": 1539.565739,
+        "step_ms": 5.19627
+      },
+      {
+        "S": 16384,
+        "method": "full",
+        "peak_kv_gb_per_gpu": 8.589935,
+        "tok_s": 964.44021,
+        "step_ms": 8.294967
+      },
+      {
+        "S": 16384,
+        "method": "h2o",
+        "peak_kv_gb_per_gpu": 2.57698,
+        "tok_s": 1512.719078,
+        "step_ms": 5.28849
+      },
+      {
+        "S": 16384,
+        "method": "snapkv",
+        "peak_kv_gb_per_gpu": 2.57698,
+        "tok_s": 1512.719078,
+        "step_ms": 5.28849
+      },
+      {
+        "S": 16384,
+        "method": "memflow",
+        "peak_kv_gb_per_gpu": 3.380609,
+        "tok_s": 1324.191395,
+        "step_ms": 6.041423
+      },
+      {
+        "S": 32768,
+        "method": "full",
+        "peak_kv_gb_per_gpu": 17.179869,
+        "tok_s": 635.428242,
+        "step_ms": 12.589935
+      },
+      {
+        "S": 32768,
+        "method": "h2o",
+        "peak_kv_gb_per_gpu": 5.153961,
+        "tok_s": 1216.363672,
+        "step_ms": 6.57698
+      },
+      {
+        "S": 32768,
+        "method": "snapkv",
+        "peak_kv_gb_per_gpu": 5.153961,
+        "tok_s": 1216.363672,
+        "step_ms": 6.57698
+      },
+      {
+        "S": 32768,
+        "method": "memflow",
+        "peak_kv_gb_per_gpu": 6.761218,
+        "tok_s": 1034.697648,
+        "step_ms": 7.731727
+      },
+      {
+        "S": 65536,
+        "method": "full",
+        "peak_kv_gb_per_gpu": 34.359738,
+        "tok_s": 377.717158,
+        "step_ms": 21.179869
+      },
+      {
+        "S": 65536,
+        "method": "h2o",
+        "peak_kv_gb_per_gpu": 10.307922,
+        "tok_s": 873.938639,
+        "step_ms": 9.153961
+      },
+      {
+        "S": 65536,
+        "method": "snapkv",
+        "peak_kv_gb_per_gpu": 10.307922,
+        "tok_s": 873.938639,
+        "step_ms": 9.153961
+      },
+      {
+        "S": 65536,
+        "method": "memflow",
+        "peak_kv_gb_per_gpu": 13.522436,
+        "tok_s": 719.920618,
+        "step_ms": 11.112336
+      },
+      {
+        "S": 131072,
+        "method": "full",
+        "peak_kv_gb_per_gpu": 68.719477,
+        "tok_s": 205.490886,
+        "step_ms": 34.064771
+      },
+      {
+        "S": 131072,
+        "method": "h2o",
+        "peak_kv_gb_per_gpu": 20.615843,
+        "tok_s": 559.130828,
+        "step_ms": 14.307922
+      },
+      {
+        "S": 131072,
+        "method": "snapkv",
+        "peak_kv_gb_per_gpu": 20.615843,
+        "tok_s": 559.130828,
+        "step_ms": 14.307922
+      },
+      {
+        "S": 131072,
+        "method": "memflow",
+        "peak_kv_gb_per_gpu": 27.044872,
+        "tok_s": 447.588647,
+        "step_ms": 17.873554
+      }
+    ],
+    "note": "residency fractions are held fixed across S, so slopes are ~1 by construction"
+  },
+  "seconds": 53.5
+}

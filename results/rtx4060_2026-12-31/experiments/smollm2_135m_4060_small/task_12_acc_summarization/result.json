@@ -1,0 +1,72 @@
+{
+  "id": 12,
+  "name": "acc_summarization",
+  "ref": "tab:scrolls",
+  "evidence": "measured",
+  "started": "2026-12-30T22:30:12",
+  "status": "done",
+  "result": {
+    "n": 9,
+    "table": [
+      {
+        "method": "full",
+        "gov_report": 4.166667,
+        "multi_news": 0.0,
+        "qmsum": 5.376344,
+        "avg": 3.181004,
+        "peak_frac": 1.0
+      },
+      {
+        "method": "streaming",
+        "gov_report": 4.590164,
+        "multi_news": 0.0,
+        "qmsum": 5.96206,
+        "avg": 3.517408,
+        "peak_frac": 0.299724
+      },
+      {
+        "method": "h2o",
+        "gov_report": 5.664488,
+        "multi_news": 0.0,
+        "qmsum": 3.921569,
+        "avg": 3.195352,
+        "peak_frac": 0.299724
+      },
+      {
+        "method": "snapkv",
+        "gov_report": 5.010893,
+        "multi_news": 0.0,
+        "qmsum": 3.921569,
+        "avg": 2.977487,
+        "peak_frac": 0.299724
+      },
+      {
+        "method": "quest",
+        "gov_report": 5.411255,
+        "multi_news": 0.0,
+        "qmsum": 4.336043,
+        "avg": 3.2491,
+        "peak_frac": 0.294208
+      },
+      {
+        "method": "kivi",
+        "gov_report": 1.444043,
+        "multi_news": 0.0,
+        "qmsum": 4.093567,
+        "avg": 1.84587,
+        "peak_frac": 1.0
+      },
+      {
+        "method": "memflow",
+        "gov_report": 4.840484,
+        "multi_news": 0.0,
+        "qmsum": 3.921569,
+        "avg": 2.920684,
+        "peak_frac": 0.450199
+      }
+    ],
+    "memflow_transitions": 0,
+    "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"
+  },
+  "seconds": 51.9
+}

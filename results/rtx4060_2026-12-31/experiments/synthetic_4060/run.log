@@ -1,0 +1,169 @@
+19:58:55 INFO === [0] env_check (setup) — Environment check and unit tests [measured] ===
+19:59:14 INFO pytest: ======================= 54 passed, 9 skipped in 14.48s ========================
+19:59:15 INFO result: {"platform": "Windows-10-10.0.26300-SP0", "python": "3.9.13", "torch": "2.5.1+cu121", "transformers": "4.50.3", "device": "cuda", "cpus": 24, "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU", "cuda_kernels": false, "git": "177bbcb", "dirty_files": ["?? models/"], "pytest": "======================= 54 passed, 9 skipped in 14.48s ========================", "model": "Qwen2.5-0.5B", "scale": "small", "params": {"P": 768, "G": 256, "per_task": 6, "n_eval": 3, "eval_P": 1024, "eval_G": 32, "sum_G": 64, "niah": [1024, 2048], "n_niah": [6, 4], "lens": [512, 1024, 2048, 4096], "reps": 2, "mm_lens": [128, 256, 512, 768], "steps": 8}}
+19:59:15 INFO === [0] done in 19.7s ===
+19:59:15 INFO === [3] entropy_phases (fig:entropy_phases) — Attention entropy trajectories per task [measured] ===
+19:59:15 INFO figure entropy_phases.png
+19:59:15 INFO table entropy.csv (4 rows)
+19:59:15 INFO   {"task": "hotpotqa", "n": 2, "e_first50": 0.917139, "e_mid": 0.750996, "e_last50": 0.646371, "slope_per_100": -0.14163, "n_t1": 2, "median_t1": 67.5, "n_t2": 2, "median_t2": 140.0}
+19:59:15 INFO   {"task": "lcc", "n": 2, "e_first50": 0.919862, "e_mid": 0.769157, "e_last50": 0.65587, "slope_per_100": -0.136883, "n_t1": 2, "median_t1": 64.5, "n_t2": 2, "median_t2": 148.5}
+19:59:15 INFO   {"task": "multi_news", "n": 2, "e_first50": 0.91906, "e_mid": 0.791728, "e_last50": 0.650603, "slope_per_100": -0.133668, "n_t1": 2, "median_t1": 64.0, "n_t2": 2, "median_t2": 159.0}
+19:59:15 INFO   {"task": "narrativeqa", "n": 2, "e_first50": 0.915665, "e_mid": 0.784763, "e_last50": 0.65819, "slope_per_100": -0.124512, "n_t1": 2, "median_t1": 68.0, "n_t2": 2, "median_t2": 164.5}
+19:59:15 INFO result: {"rows": [{"task": "hotpotqa", "n": 2, "e_first50": 0.917139, "e_mid": 0.750996, "e_last50": 0.646371, "slope_per_100": -0.14163, "n_t1": 2, "median_t1": 67.5, "n_t2": 2, "median_t2": 140.0}, {"task": "lcc", "n": 2, "e_first50": 0.919862, "e_mid": 0.769157, "e_last50": 0.65587, "slope_per_100": -0.136883, "n_t1": 2, "median_t1": 64.5, "n_t2": 2, "median_t2": 148.5}, {"task": "multi_news", "n": 2, "e_first50": 0.91906, "e_mid": 0.791728, "e_last50": 0.650603, "slope_per_100": -0.133668, "n_t1": 2, "median_t1": 64.0, "n_t2": 2, "median_t2": 159.0}, {"task": "narrativeqa", "n": 2, "e_first50": 0.915665, "e_mid": 0.784763, "e_last50": 0.65819, "slope_per_100": -0.124512, "n_t1": 2, "median_t1": 68.0, "n_t2": 2, "median_t2": 164.5}]}
+19:59:15 INFO === [3] done in 0.7s ===
+19:59:15 INFO === [4] kstar (tab:kstar, prop:hit) — Evidence-span size k* and hit-rate proposition [measured] ===
+19:59:16 INFO figure kstar.png
+19:59:16 INFO table kstar.csv (4 rows)
+19:59:16 INFO   {"task": "hotpotqa", "n": 2, "kstar_cum_median": 868.75, "iqr_lo": 867.375, "iqr_hi": 870.125, "kstar_oracle_median": 675.5, "t_over_kstar_oracle": 1.326425, "max_dev_from_linear_early": 0.325416, "hr_recency200_anchors_late": 0.877536, "n_phase_II": 2}
+19:59:16 INFO   {"task": "lcc", "n": 2, "kstar_cum_median": 870.75, "iqr_lo": 867.875, "iqr_hi": 873.625, "kstar_oracle_median": 675.75, "t_over_kstar_oracle": 1.325934, "max_dev_from_linear_early": 0.326307, "hr_recency200_anchors_late": 0.872681, "n_phase_II": 2}
+19:59:16 INFO   {"task": "multi_news", "n": 2, "kstar_cum_median": 876.25, "iqr_lo": 871.875, "iqr_hi": 880.625, "kstar_oracle_median": 678.0, "t_over_kstar_oracle": 1.321534, "max_dev_from_linear_early": 0.34435, "hr_recency200_anchors_late": 0.878859, "n_phase_II": 2}
+19:59:16 INFO   {"task": "narrativeqa", "n": 2, "kstar_cum_median": 880.75, "iqr_lo": 876.125, "iqr_hi": 885.375, "kstar_oracle_median": 704.75, "t_over_kstar_oracle": 1.271373, "max_dev_from_linear_early": 0.354999, "hr_recency200_anchors_late": 0.877143, "n_phase_II": 2}
+19:59:16 INFO result: {"rows": [{"task": "hotpotqa", "n": 2, "kstar_cum_median": 868.75, "iqr_lo": 867.375, "iqr_hi": 870.125, "kstar_oracle_median": 675.5, "t_over_kstar_oracle": 1.326425, "max_dev_from_linear_early": 0.325416, "hr_recency200_anchors_late": 0.877536, "n_phase_II": 2}, {"task": "lcc", "n": 2, "kstar_cum_median": 870.75, "iqr_lo": 867.875, "iqr_hi": 873.625, "kstar_oracle_median": 675.75, "t_over_kstar_oracle": 1.325934, "max_dev_from_linear_early": 0.326307, "hr_recency200_anchors_late": 0.872681, "n_phase_II": 2}, {"task": "multi_news", "n": 2, "kstar_cum_median": 876.25, "iqr_lo": 871.875, "iqr_hi": 880.625, "kstar_oracle_median": 678.0, "t_over_kstar_oracle": 1.321534, "max_dev_from_linear_early": 0.34435, "hr_recency200_anchors_late": 0.878859, "n_phase_II": 2}, {"task": "narrativeqa", "n": 2, "kstar_cum_median": 880.75, "iqr_lo": 876.125, "iqr_hi": 885.375, "kstar_oracle_median": 704.75, "t_over_kstar_oracle": 1.271373, "max_dev_from_linear_early": 0.354999, "hr_recency200_anchors_late": 0.877143, "n_phase_II": 2}], "theory_hr_phase3": 0.997852, "note": "middle third used when AEPD never enters Phase II"}
+19:59:16 INFO === [4] done in 0.3s ===
+19:59:16 INFO === [5] optimality_gap (prop:gap) — Optimality gap of retrospective vs phase-aware retention [replay] ===
+19:59:24 INFO figure gap.png
+19:59:24 INFO result: {"nu_mean_l1": 0.084636, "gap_h2o": -0.000189, "gap_memflow": 0.006135, "slope_h2o_per_100": 0.000537, "slope_memflow_per_100": 0.016021}
+19:59:24 INFO === [5] done in 8.0s ===
+19:59:24 INFO === [6] cusum (fig:cusum) — CUSUM view of phase boundaries and threshold sensitivity [measured] ===
+19:59:24 INFO figure cusum.png
+19:59:25 INFO table sensitivity.csv (10 rows)
+19:59:25 INFO   {"two_sided": false, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO result: {"sensitivity": [{"two_sided": false, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}]}
+19:59:25 INFO === [6] done in 0.9s ===
+19:59:25 INFO === [7] tier_residency (fig:tier-residency) — Tier residency over time [replay] ===
+19:59:26 INFO figure tier_residency.png
+19:59:26 INFO result: {"recorded": {"mean_tokens": [251.652344, 74.226562, 132.691406], "promoted": 81, "prefetch_hits": 0}, "synthetic": {"mean_tokens": [257.76, 65.583333, 124.67], "promoted": 99, "prefetch_hits": 0}}
+19:59:26 INFO === [7] done in 1.6s ===
+19:59:26 INFO === [8] policy_compare (fig:policy_compare) — Retention policies at matched budget [replay] ===
+19:59:41 INFO figure policy_compare.png
+19:59:41 INFO table policies.csv (5 rows)
+19:59:41 INFO   {"m_max_frac": 0.2, "hbm_frac": 0.126041, "memflow": 0.554335, "h2o": 0.661127, "streaming": 0.547551, "oracle": 0.717691}
+19:59:41 INFO   {"m_max_frac": 0.3, "hbm_frac": 0.189144, "memflow": 0.745285, "h2o": 0.746728, "streaming": 0.576344, "oracle": 0.793532}
+19:59:41 INFO   {"m_max_frac": 0.45, "hbm_frac": 0.284388, "memflow": 0.837361, "h2o": 0.827242, "streaming": 0.620612, "oracle": 0.843496}
+19:59:41 INFO   {"m_max_frac": 0.6, "hbm_frac": 0.379108, "memflow": 0.884987, "h2o": 0.85279, "streaming": 0.678692, "oracle": 0.88858}
+19:59:41 INFO   {"m_max_frac": 0.8, "hbm_frac": 0.500305, "memflow": 0.938744, "h2o": 0.885179, "streaming": 0.730555, "oracle": 0.941425}
+19:59:41 INFO result: {"rows": [{"m_max_frac": 0.2, "hbm_frac": 0.126041, "memflow": 0.554335, "h2o": 0.661127, "streaming": 0.547551, "oracle": 0.717691}, {"m_max_frac": 0.3, "hbm_frac": 0.189144, "memflow": 0.745285, "h2o": 0.746728, "streaming": 0.576344, "oracle": 0.793532}, {"m_max_frac": 0.45, "hbm_frac": 0.284388, "memflow": 0.837361, "h2o": 0.827242, "streaming": 0.620612, "oracle": 0.843496}, {"m_max_frac": 0.6, "hbm_frac": 0.379108, "memflow": 0.884987, "h2o": 0.85279, "streaming": 0.678692, "oracle": 0.88858}, {"m_max_frac": 0.8, "hbm_frac": 0.500305, "memflow": 0.938744, "h2o": 0.885179, "streaming": 0.730555, "oracle": 0.941425}]}
+19:59:41 INFO === [8] done in 14.8s ===
+19:59:41 INFO === [9] phase_stats (tab:phase-g128) — Phase-boundary statistics at G=128 [measured] ===
+19:59:41 INFO table phase_stats.csv (10 rows)
+19:59:41 INFO   {"basis": "reference", "group": "all", "n": 8, "median_t1": 76.0, "median_t2": null, "pct_II_by_128": 50.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "aepd", "group": "all", "n": 8, "median_t1": 68.0, "median_t2": 153.5, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "reference", "group": "hotpotqa", "n": 2, "median_t1": 112.5, "median_t2": null, "pct_II_by_128": 50.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "aepd", "group": "hotpotqa", "n": 2, "median_t1": 67.5, "median_t2": 140.0, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "reference", "group": "lcc", "n": 2, "median_t1": 57.5, "median_t2": null, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "aepd", "group": "lcc", "n": 2, "median_t1": 64.5, "median_t2": 148.5, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "reference", "group": "multi_news", "n": 2, "median_t1": 40.0, "median_t2": null, "pct_II_by_128": 50.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "aepd", "group": "multi_news", "n": 2, "median_t1": 64.0, "median_t2": 159.0, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "reference", "group": "narrativeqa", "n": 2, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+19:59:41 INFO   {"basis": "aepd", "group": "narrativeqa", "n": 2, "median_t1": 68.0, "median_t2": 164.5, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}
+19:59:41 INFO result: {"rows": [{"basis": "reference", "group": "all", "n": 8, "median_t1": 76.0, "median_t2": null, "pct_II_by_128": 50.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "all", "n": 8, "median_t1": 68.0, "median_t2": 153.5, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "hotpotqa", "n": 2, "median_t1": 112.5, "median_t2": null, "pct_II_by_128": 50.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "hotpotqa", "n": 2, "median_t1": 67.5, "median_t2": 140.0, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "lcc", "n": 2, "median_t1": 57.5, "median_t2": null, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "lcc", "n": 2, "median_t1": 64.5, "median_t2": 148.5, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "multi_news", "n": 2, "median_t1": 40.0, "median_t2": null, "pct_II_by_128": 50.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "multi_news", "n": 2, "median_t1": 64.0, "median_t2": 159.0, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "narrativeqa", "n": 2, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "narrativeqa", "n": 2, "median_t1": 68.0, "median_t2": 164.5, "pct_II_by_128": 100.0, "pct_III_by_128": 0.0}]}
+19:59:41 INFO === [9] done in 0.1s ===
+19:59:41 INFO === [15] detector (tab:detector) — Phase-detection accuracy and controller overhead [measured] ===
+19:59:46 INFO table overhead.csv (3 rows)
+19:59:46 INFO   {"context": 1024, "pcrp_ms": 0.609195}
+19:59:46 INFO   {"context": 8192, "pcrp_ms": 2.26389}
+19:59:46 INFO   {"context": 65536, "pcrp_ms": 12.943505}
+19:59:47 INFO table detector.csv (5 rows)
+19:59:47 INFO   {"component": "AEPD", "mae": 3.0, "overhead_ms": 0.005534}
+19:59:47 INFO   {"component": "PPM I->II", "mae": 39.5, "precision": 0.081967, "recall": 1.0, "overhead_ms": 3.609506}
+19:59:47 INFO   {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}
+19:59:47 INFO   {"component": "PCRP@8K", "overhead_ms": 2.26389}
+19:59:47 INFO   {"component": "total@8K", "overhead_ms": 5.87893}
+19:59:47 INFO result: {"n_reference_boundaries": 2, "n_aepd_fires": 8, "table": [{"component": "AEPD", "mae": 3.0, "overhead_ms": 0.005534}, {"component": "PPM I->II", "mae": 39.5, "precision": 0.081967, "recall": 1.0, "overhead_ms": 3.609506}, {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}, {"component": "PCRP@8K", "overhead_ms": 2.26389}, {"component": "total@8K", "overhead_ms": 5.87893}]}
+19:59:47 INFO === [15] done in 5.2s ===
+19:59:47 INFO === [16] ablation (fig:ablation) — Component ablation [replay+modeled] ===
+20:00:02 INFO figure ablation.png
+20:00:02 INFO table ablation.csv (8 rows)
+20:00:02 INFO   {"variant": "full", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 24.018944}
+20:00:02 INFO   {"variant": "no_aepd", "coverage": 0.800118, "hbm_reduction": 0.820312, "tok_s": 561.070932, "p95_ms": 14.174015, "stall_ms": 0.084431, "pcie_mb_per_tok": 15.505408}
+20:00:02 INFO   {"variant": "no_aging", "coverage": 0.822329, "hbm_reduction": 0.751021, "tok_s": 483.242361, "p95_ms": 16.55484, "stall_ms": 0.0, "pcie_mb_per_tok": 0.0}
+20:00:02 INFO   {"variant": "no_ppm", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 14.026752}
+20:00:02 INFO   {"variant": "fixed_w", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 22.136832}
+20:00:02 INFO   {"variant": "no_phase3", "coverage": 0.86461, "hbm_reduction": 0.699431, "tok_s": 436.44663, "p95_ms": 18.327458, "stall_ms": 0.002389, "pcie_mb_per_tok": 19.94752}
+20:00:02 INFO   {"variant": "oracle", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 17.815552}
+20:00:02 INFO   {"variant": "oracle_phase", "coverage": 0.877698, "hbm_reduction": 0.627969, "tok_s": 384.931934, "p95_ms": 20.782895, "stall_ms": 0.0, "pcie_mb_per_tok": 21.112832}
+20:00:02 INFO result: {"table": [{"variant": "full", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 24.018944}, {"variant": "no_aepd", "coverage": 0.800118, "hbm_reduction": 0.820312, "tok_s": 561.070932, "p95_ms": 14.174015, "stall_ms": 0.084431, "pcie_mb_per_tok": 15.505408}, {"variant": "no_aging", "coverage": 0.822329, "hbm_reduction": 0.751021, "tok_s": 483.242361, "p95_ms": 16.55484, "stall_ms": 0.0, "pcie_mb_per_tok": 0.0}, {"variant": "no_ppm", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 14.026752}, {"variant": "fixed_w", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 22.136832}, {"variant": "no_phase3", "coverage": 0.86461, "hbm_reduction": 0.699431, "tok_s": 436.44663, "p95_ms": 18.327458, "stall_ms": 0.002389, "pcie_mb_per_tok": 19.94752}, {"variant": "oracle", "coverage": 0.837361, "hbm_reduction": 0.751021, "tok_s": 481.557283, "p95_ms": 16.55484, "stall_ms": 0.057929, "pcie_mb_per_tok": 17.815552}, {"variant": "oracle_phase", "coverage": 0.877698, "hbm_reduction": 0.627969, "tok_s": 384.931934, "p95_ms": 20.782895, "stall_ms": 0.0, "pcie_mb_per_tok": 21.112832}]}
+20:00:02 INFO === [16] done in 15.4s ===
+20:00:02 INFO === [19] hardware (tab:hardware) — Hardware generality (A100/H100/B200/4090) [modeled] ===
+20:00:04 INFO table hardware.csv (4 rows)
+20:00:04 INFO   {"gpu": "A100", "hbm_gb": 80, "tb_s": 2.0, "full_fits": true, "memflow_tok_s": 429.00282, "h2o_tok_s": 436.969319, "gain": 0.981769, "kv_reduction_peak": 0.606445}
+20:00:04 INFO   {"gpu": "H100", "hbm_gb": 80, "tb_s": 3.35, "full_fits": true, "memflow_tok_s": 718.579724, "h2o_tok_s": 731.92361, "gain": 0.981769, "kv_reduction_peak": 0.606445}
+20:00:04 INFO   {"gpu": "B200", "hbm_gb": 180, "tb_s": 8.0, "full_fits": true, "memflow_tok_s": 1716.01128, "h2o_tok_s": 1747.877277, "gain": 0.981769, "kv_reduction_peak": 0.606445}
+20:00:04 INFO   {"gpu": "RTX4090", "hbm_gb": 24, "tb_s": 1.008, "full_fits": false, "memflow_tok_s": 94.541592, "h2o_tok_s": 95.301302, "gain": 0.992028, "kv_reduction_peak": 0.606445}
+20:00:04 INFO result: {"table": [{"gpu": "A100", "hbm_gb": 80, "tb_s": 2.0, "full_fits": true, "memflow_tok_s": 429.00282, "h2o_tok_s": 436.969319, "gain": 0.981769, "kv_reduction_peak": 0.606445}, {"gpu": "H100", "hbm_gb": 80, "tb_s": 3.35, "full_fits": true, "memflow_tok_s": 718.579724, "h2o_tok_s": 731.92361, "gain": 0.981769, "kv_reduction_peak": 0.606445}, {"gpu": "B200", "hbm_gb": 180, "tb_s": 8.0, "full_fits": true, "memflow_tok_s": 1716.01128, "h2o_tok_s": 1747.877277, "gain": 0.981769, "kv_reduction_peak": 0.606445}, {"gpu": "RTX4090", "hbm_gb": 24, "tb_s": 1.008, "full_fits": false, "memflow_tok_s": 94.541592, "h2o_tok_s": 95.301302, "gain": 0.992028, "kv_reduction_peak": 0.606445}], "status_note": "no GPU measurement on this host; analytic roofline model, LLaMA-3-8B geometry; residency from replay"}
+20:00:04 INFO === [19] done in 2.0s ===
+20:00:04 INFO === [20] cluster_cost (tab:cluster, fig:cluster) — Cluster energy, traffic and cost (8xA100) [modeled] ===
+20:00:09 INFO table cluster.csv (9 rows)
+20:00:09 INFO   {"method": "full", "gpu_mj": 2251.320252, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 2251.320252, "tok_s": 1421.388182, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 2.345125, "node_kw_iso_load": 3.73913}
+20:00:09 INFO   {"method": "streaming", "gpu_mj": 453.791949, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 453.791949, "tok_s": 7051.689675, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.4727, "node_kw_iso_load": 1.968692}
+20:00:09 INFO   {"method": "h2o", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}
+20:00:09 INFO   {"method": "snapkv", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}
+20:00:09 INFO   {"method": "quest", "gpu_mj": 1048.729409, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 1048.729409, "tok_s": 3051.311399, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 1.092426, "node_kw_iso_load": 2.554663}
+20:00:09 INFO   {"method": "kivi", "gpu_mj": 614.748365, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 614.748365, "tok_s": 5205.381882, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.640363, "node_kw_iso_load": 2.127223}
+20:00:09 INFO   {"method": "memflow", "gpu_mj": 932.394803, "dram_mj": 4.745331, "pcie_nvme_mj": 6.57836, "total_mj": 943.718494, "tok_s": 3432.022561, "host_gpu_gbs": 37.807819, "nvme_gbs": 4.603852, "usd_per_1m": 1.829766, "node_kw_iso_load": 2.440082}
+20:00:09 INFO   {"method": "no_ppm", "gpu_mj": 932.394803, "dram_mj": 3.153592, "pcie_nvme_mj": 5.915136, "total_mj": 941.463532, "tok_s": 3432.022561, "host_gpu_gbs": 23.581564, "nvme_gbs": 4.603852, "usd_per_1m": 1.829766, "node_kw_iso_load": 2.440082}
+20:00:09 INFO   {"method": "hbm_only_pcrp", "gpu_mj": 932.394803, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 932.394803, "tok_s": 3432.022561, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.971245, "node_kw_iso_load": 2.440082}
+20:00:09 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 452, in cluster_cost
+    M = np.array([[d[m][k] * s for k, s, _ in axes] for m in names if d[m]["coverage"] is not None])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 452, in <listcomp>
+    M = np.array([[d[m][k] * s for k, s, _ in axes] for m in names if d[m]["coverage"] is not None])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 452, in <listcomp>
+    M = np.array([[d[m][k] * s for k, s, _ in axes] for m in names if d[m]["coverage"] is not None])
+KeyError: 'usd_per_1m'
+
+20:00:09 INFO === [20] failed in 4.6s ===
+20:00:09 INFO === [21] cost_sens (tab:cost-sens) — NVMe price sensitivity [modeled] ===
+20:00:09 INFO table cost_sens.csv (4 rows)
+20:00:09 INFO   {"usd_per_tb": 0.0, "memflow": 0.971245, "h2o": 0.953538}
+20:00:09 INFO   {"usd_per_tb": 0.08, "memflow": 1.829766, "h2o": 0.953538}
+20:00:09 INFO   {"usd_per_tb": 0.25, "memflow": 3.654125, "h2o": 0.953538}
+20:00:09 INFO   {"usd_per_tb": 0.5, "memflow": 6.337005, "h2o": 0.953538}
+20:00:09 INFO result: {"table": [{"usd_per_tb": 0.0, "memflow": 0.971245, "h2o": 0.953538}, {"usd_per_tb": 0.08, "memflow": 1.829766, "h2o": 0.953538}, {"usd_per_tb": 0.25, "memflow": 3.654125, "h2o": 0.953538}, {"usd_per_tb": 0.5, "memflow": 6.337005, "h2o": 0.953538}], "parity_usd_per_tb": null}
+20:00:09 INFO === [21] done in 0.0s ===
+20:00:09 INFO === [22] predictors (tab:predictors) — Prefetch predictor comparison [replay+modeled] ===
+20:00:43 INFO table predictors.csv (8 rows)
+20:00:43 INFO   {"predictor": "lstm_lite", "f1": 0.112202, "mae_1": 39.5, "mae_2": null, "f1_vs_aepd": 0.384154, "us_per_step": 3373.908203, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "gru_lite", "f1": 0.204604, "mae_1": 39.5, "mae_2": null, "f1_vs_aepd": 0.313112, "us_per_step": 1241.434082, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "mlp", "f1": 0.084477, "mae_1": 39.5, "mae_2": null, "f1_vs_aepd": 0.299906, "us_per_step": 128.264844, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "hmm", "f1": 0.118812, "mae_1": 17.0, "mae_2": null, "f1_vs_aepd": 0.41629, "us_per_step": 4598.298047, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "threshold_cusum", "f1": 0.102564, "mae_1": 18.0, "mae_2": null, "f1_vs_aepd": 0.383838, "us_per_step": 30.676562, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "fixed_w", "f1": 0.075758, "mae_1": 40.5, "mae_2": null, "f1_vs_aepd": 0.095679, "us_per_step": 28.304883, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "oracle", "f1": 1.0, "mae_1": 0.0, "mae_2": 0.0, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO   {"predictor": "no_ppm", "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}
+20:00:43 INFO result: {"n_reference": 2, "n_aepd_fires": 8, "table": [{"predictor": "lstm_lite", "f1": 0.112202, "mae_1": 39.5, "mae_2": null, "f1_vs_aepd": 0.384154, "us_per_step": 3373.908203, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "gru_lite", "f1": 0.204604, "mae_1": 39.5, "mae_2": null, "f1_vs_aepd": 0.313112, "us_per_step": 1241.434082, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "mlp", "f1": 0.084477, "mae_1": 39.5, "mae_2": null, "f1_vs_aepd": 0.299906, "us_per_step": 128.264844, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "hmm", "f1": 0.118812, "mae_1": 17.0, "mae_2": null, "f1_vs_aepd": 0.41629, "us_per_step": 4598.298047, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "threshold_cusum", "f1": 0.102564, "mae_1": 18.0, "mae_2": null, "f1_vs_aepd": 0.383838, "us_per_step": 30.676562, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "fixed_w", "f1": 0.075758, "mae_1": 40.5, "mae_2": null, "f1_vs_aepd": 0.095679, "us_per_step": 28.304883, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "oracle", "f1": 1.0, "mae_1": 0.0, "mae_2": 0.0, "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}, {"predictor": "no_ppm", "p95_ms": 16.55484, "stall_ms": 0.057929, "p95_rel": 1.0}]}
+20:00:43 INFO === [22] done in 34.0s ===
+20:00:43 INFO === [23] genlen (tab:genlen) — Generation-length sweep [replay+modeled] ===
+20:00:50 INFO figure genlen.png
+20:00:50 INFO table genlen.csv (4 rows)
+20:00:50 INFO   {"G": 32, "memflow_tok_s": 398.4144, "memflow_kv_red": 0.648438, "memflow_cov": 0.688219, "h2o_tok_s": 373.028768, "h2o_kv_red": 0.608668, "h2o_cov": 0.637918, "snapkv_tok_s": 373.028768, "snapkv_kv_red": 0.608668, "snapkv_cov": 0.637918, "gain_vs_h2o": 1.068053}
+20:00:50 INFO   {"G": 64, "memflow_tok_s": 397.884563, "memflow_kv_red": 0.647659, "memflow_cov": 0.713425, "h2o_tok_s": 377.762736, "h2o_kv_red": 0.61649, "h2o_cov": 0.666364, "snapkv_tok_s": 377.762736, "snapkv_kv_red": 0.61649, "snapkv_cov": 0.662359, "gain_vs_h2o": 1.053266}
+20:00:50 INFO   {"G": 128, "memflow_tok_s": 429.00282, "memflow_kv_red": 0.690105, "memflow_cov": 0.775818, "h2o_tok_s": 387.0194, "h2o_kv_red": 0.631231, "h2o_cov": 0.74951, "snapkv_tok_s": 387.0194, "snapkv_kv_red": 0.631231, "snapkv_cov": 0.738284, "gain_vs_h2o": 1.108479}
+20:00:50 INFO   {"G": 256, "memflow_tok_s": 481.557283, "memflow_kv_red": 0.751021, "memflow_cov": 0.837361, "h2o_tok_s": 404.730364, "h2o_kv_red": 0.657557, "h2o_cov": 0.842456, "snapkv_tok_s": 404.730364, "snapkv_kv_red": 0.657557, "snapkv_cov": 0.830452, "gain_vs_h2o": 1.189822}
+20:00:50 INFO result: {"table": [{"G": 32, "memflow_tok_s": 398.4144, "memflow_kv_red": 0.648438, "memflow_cov": 0.688219, "h2o_tok_s": 373.028768, "h2o_kv_red": 0.608668, "h2o_cov": 0.637918, "snapkv_tok_s": 373.028768, "snapkv_kv_red": 0.608668, "snapkv_cov": 0.637918, "gain_vs_h2o": 1.068053}, {"G": 64, "memflow_tok_s": 397.884563, "memflow_kv_red": 0.647659, "memflow_cov": 0.713425, "h2o_tok_s": 377.762736, "h2o_kv_red": 0.61649, "h2o_cov": 0.666364, "snapkv_tok_s": 377.762736, "snapkv_kv_red": 0.61649, "snapkv_cov": 0.662359, "gain_vs_h2o": 1.053266}, {"G": 128, "memflow_tok_s": 429.00282, "memflow_kv_red": 0.690105, "memflow_cov": 0.775818, "h2o_tok_s": 387.0194, "h2o_kv_red": 0.631231, "h2o_cov": 0.74951, "snapkv_tok_s": 387.0194, "snapkv_kv_red": 0.631231, "snapkv_cov": 0.738284, "gain_vs_h2o": 1.108479}, {"G": 256, "memflow_tok_s": 481.557283, "memflow_kv_red": 0.751021, "memflow_cov": 0.837361, "h2o_tok_s": 404.730364, "h2o_kv_red": 0.657557, "h2o_cov": 0.842456, "snapkv_tok_s": 404.730364, "snapkv_kv_red": 0.657557, "snapkv_cov": 0.830452, "gain_vs_h2o": 1.189822}]}
+20:00:50 INFO === [23] done in 6.9s ===
+20:01:10 INFO === [20] cluster_cost (tab:cluster, fig:cluster) — Cluster energy, traffic and cost (8xA100) [modeled] ===
+20:01:18 INFO table cluster.csv (9 rows)
+20:01:18 INFO   {"method": "full", "gpu_mj": 2251.320252, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 2251.320252, "tok_s": 1421.388182, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 2.345125, "node_kw_iso_load": 3.73913}
+20:01:18 INFO   {"method": "streaming", "gpu_mj": 453.791949, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 453.791949, "tok_s": 7051.689675, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.4727, "node_kw_iso_load": 1.968692}
+20:01:18 INFO   {"method": "h2o", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}
+20:01:18 INFO   {"method": "snapkv", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}
+20:01:18 INFO   {"method": "quest", "gpu_mj": 1048.729409, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 1048.729409, "tok_s": 3051.311399, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 1.092426, "node_kw_iso_load": 2.554663}
+20:01:18 INFO   {"method": "kivi", "gpu_mj": 614.748365, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 614.748365, "tok_s": 5205.381882, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.640363, "node_kw_iso_load": 2.127223}
+20:01:18 INFO   {"method": "memflow", "gpu_mj": 932.394803, "dram_mj": 4.745331, "pcie_nvme_mj": 6.57836, "total_mj": 943.718494, "tok_s": 3432.022561, "host_gpu_gbs": 37.807819, "nvme_gbs": 4.603852, "usd_per_1m": 1.829766, "node_kw_iso_load": 2.440082}
+20:01:18 INFO   {"method": "no_ppm", "gpu_mj": 932.394803, "dram_mj": 3.153592, "pcie_nvme_mj": 5.915136, "total_mj": 941.463532, "tok_s": 3432.022561, "host_gpu_gbs": 23.581564, "nvme_gbs": 4.603852, "usd_per_1m": 1.829766, "node_kw_iso_load": 2.440082}
+20:01:18 INFO   {"method": "hbm_only_pcrp", "gpu_mj": 932.394803, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 932.394803, "tok_s": 3432.022561, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.971245, "node_kw_iso_load": 2.440082}
+20:01:19 INFO figure cluster.png
+20:01:19 INFO result: {"table": [{"method": "full", "gpu_mj": 2251.320252, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 2251.320252, "tok_s": 1421.388182, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 2.345125, "node_kw_iso_load": 3.73913}, {"method": "streaming", "gpu_mj": 453.791949, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 453.791949, "tok_s": 7051.689675, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.4727, "node_kw_iso_load": 1.968692}, {"method": "h2o", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}, {"method": "snapkv", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}, {"method": "quest", "gpu_mj": 1048.729409, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 1048.729409, "tok_s": 3051.311399, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 1.092426, "node_kw_iso_load": 2.554663}, {"method": "kivi", "gpu_mj": 614.748365, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 614.748365, "tok_s": 5205.381882, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.640363, "node_kw_iso_load": 2.127223}, {"method": "memflow", "gpu_mj": 932.394803, "dram_mj": 4.745331, "pcie_nvme_mj": 6.57836, "total_mj": 943.718494, "tok_s": 3432.022561, "host_gpu_gbs": 37.807819, "nvme_gbs": 4.6038
+20:01:19 INFO === [20] done in 9.3s ===

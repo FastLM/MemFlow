@@ -1,0 +1,64 @@
+20:44:20 INFO === [12] acc_summarization (tab:scrolls) — Summarization ROUGE-L (LongBench splits) [measured] ===
+20:44:20 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:44:47 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 174, in acc_summarization
+    return _acc(c, summ(c), "summarization", "Summarization ROUGE-L")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 143, in summ
+    return _cached_eval(c, "summ", lb_items(c, SUMM, c.s["n_eval"], c.s["eval_P"], "sum"), METHODS, c.s["sum_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:44:47 INFO === [12] failed in 27.5s ===
+21:22:00 INFO === [12] acc_summarization (tab:scrolls) — Summarization ROUGE-L (LongBench splits) [measured] ===
+21:22:00 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:22:30 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 174, in acc_summarization
+    return _acc(c, summ(c), "summarization", "Summarization ROUGE-L")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 143, in summ
+    return _cached_eval(c, "summ", lb_items(c, SUMM, c.s["n_eval"], c.s["eval_P"], "sum"), METHODS, c.s["sum_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 82, in _cached_eval
+    for key, group, make in items:
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 103, in lb_items
+    for i, rec in enumerate(c.records(t, n, skip=100)):  # disjoint from traces
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x94 in position 1804: illegal multibyte sequence
+
+21:22:30 INFO === [12] failed in 30.4s ===
+22:30:12 INFO === [12] acc_summarization (tab:scrolls) — Summarization ROUGE-L (LongBench splits) [measured] ===
+22:30:12 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:30:43 INFO summ gov_report-0 (2.9s) full=13 streaming=14 h2o=17 snapkv=15 quest=16 kivi=4 memflow=15 memflow_iso=16
+22:30:46 INFO summ gov_report-1 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:49 INFO summ gov_report-2 (2.7s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:51 INFO summ qmsum-0 (2.5s) full=16 streaming=18 h2o=12 snapkv=12 quest=13 kivi=12 memflow=12 memflow_iso=13
+22:30:54 INFO summ qmsum-1 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:56 INFO summ qmsum-2 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:59 INFO summ multi_news-0 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:31:01 INFO summ multi_news-1 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:31:04 INFO summ multi_news-2 (2.8s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:31:04 INFO table summarization.csv (7 rows)
+22:31:04 INFO   {"method": "full", "gov_report": 4.166667, "multi_news": 0.0, "qmsum": 5.376344, "avg": 3.181004, "peak_frac": 1.0}
+22:31:04 INFO   {"method": "streaming", "gov_report": 4.590164, "multi_news": 0.0, "qmsum": 5.96206, "avg": 3.517408, "peak_frac": 0.299724}
+22:31:04 INFO   {"method": "h2o", "gov_report": 5.664488, "multi_news": 0.0, "qmsum": 3.921569, "avg": 3.195352, "peak_frac": 0.299724}
+22:31:04 INFO   {"method": "snapkv", "gov_report": 5.010893, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.977487, "peak_frac": 0.299724}
+22:31:04 INFO   {"method": "quest", "gov_report": 5.411255, "multi_news": 0.0, "qmsum": 4.336043, "avg": 3.2491, "peak_frac": 0.294208}
+22:31:04 INFO   {"method": "kivi", "gov_report": 1.444043, "multi_news": 0.0, "qmsum": 4.093567, "avg": 1.84587, "peak_frac": 1.0}
+22:31:04 INFO   {"method": "memflow", "gov_report": 4.840484, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.920684, "peak_frac": 0.450199}
+22:31:04 INFO figure summarization.png
+22:31:04 INFO result: {"n": 9, "table": [{"method": "full", "gov_report": 4.166667, "multi_news": 0.0, "qmsum": 5.376344, "avg": 3.181004, "peak_frac": 1.0}, {"method": "streaming", "gov_report": 4.590164, "multi_news": 0.0, "qmsum": 5.96206, "avg": 3.517408, "peak_frac": 0.299724}, {"method": "h2o", "gov_report": 5.664488, "multi_news": 0.0, "qmsum": 3.921569, "avg": 3.195352, "peak_frac": 0.299724}, {"method": "snapkv", "gov_report": 5.010893, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.977487, "peak_frac": 0.299724}, {"method": "quest", "gov_report": 5.411255, "multi_news": 0.0, "qmsum": 4.336043, "avg": 3.2491, "peak_frac": 0.294208}, {"method": "kivi", "gov_report": 1.444043, "multi_news": 0.0, "qmsum": 4.093567, "avg": 1.84587, "peak_frac": 1.0}, {"method": "memflow", "gov_report": 4.840484, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.920684, "peak_frac": 0.450199}], "memflow_transitions": 0, "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"}
+22:31:04 INFO === [12] done in 51.9s ===

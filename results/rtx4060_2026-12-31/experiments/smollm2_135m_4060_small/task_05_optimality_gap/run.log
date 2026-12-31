@@ -1,0 +1,10 @@
+20:42:36 INFO === [5] optimality_gap (prop:gap) ¡ª Optimality gap of retrospective vs phase-aware retention [replay] ===
+20:42:36 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:36 INFO === [5] blocked in 0.0s ===
+21:20:10 INFO === [5] optimality_gap (prop:gap) ¡ª Optimality gap of retrospective vs phase-aware retention [replay] ===
+21:20:10 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:10 INFO === [5] blocked in 0.0s ===
+22:26:47 INFO === [5] optimality_gap (prop:gap) ¡ª Optimality gap of retrospective vs phase-aware retention [replay] ===
+22:27:11 INFO figure gap.png
+22:27:11 INFO result: {"nu_mean_l1": 0.353483, "gap_h2o": 0.012191, "gap_memflow": 0.012491, "slope_h2o_per_100": -0.001859, "slope_memflow_per_100": 0.001183}
+22:27:11 INFO === [5] done in 24.6s ===

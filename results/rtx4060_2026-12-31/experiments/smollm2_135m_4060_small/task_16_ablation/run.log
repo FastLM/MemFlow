@@ -1,0 +1,19 @@
+20:46:10 INFO === [16] ablation (fig:ablation) ¡ª Component ablation [replay+modeled] ===
+20:46:10 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:46:10 INFO === [16] blocked in 0.0s ===
+21:23:54 INFO === [16] ablation (fig:ablation) ¡ª Component ablation [replay+modeled] ===
+21:23:54 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:23:54 INFO === [16] blocked in 0.0s ===
+22:33:17 INFO === [16] ablation (fig:ablation) ¡ª Component ablation [replay+modeled] ===
+22:34:32 INFO figure ablation.png
+22:34:32 INFO table ablation.csv (8 rows)
+22:34:32 INFO   {"variant": "full", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "no_aepd", "coverage": 0.879819, "hbm_reduction": 0.820312, "tok_s": 494.289389, "p95_ms": 21.289353, "stall_ms": 2.010835, "pcie_mb_per_tok": 56.914603}
+22:34:32 INFO   {"variant": "no_aging", "coverage": 0.955572, "hbm_reduction": 0.550781, "tok_s": 341.369182, "p95_ms": 23.435039, "stall_ms": 0.0, "pcie_mb_per_tok": 0.0}
+22:34:32 INFO   {"variant": "no_ppm", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "fixed_w", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 339.624425, "p95_ms": 24.134089, "stall_ms": 0.120393, "pcie_mb_per_tok": 20.761941}
+22:34:32 INFO   {"variant": "no_phase3", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "oracle", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "oracle_phase", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO result: {"table": [{"variant": "full", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "no_aepd", "coverage": 0.879819, "hbm_reduction": 0.820312, "tok_s": 494.289389, "p95_ms": 21.289353, "stall_ms": 2.010835, "pcie_mb_per_tok": 56.914603}, {"variant": "no_aging", "coverage": 0.955572, "hbm_reduction": 0.550781, "tok_s": 341.369182, "p95_ms": 23.435039, "stall_ms": 0.0, "pcie_mb_per_tok": 0.0}, {"variant": "no_ppm", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "fixed_w", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 339.624425, "p95_ms": 24.134089, "stall_ms": 0.120393, "pcie_mb_per_tok": 20.761941}, {"variant": "no_phase3", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "oracle", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "oracle_phase", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}]}
+22:34:32 INFO === [16] done in 75.0s ===

@@ -1,0 +1,31 @@
+{
+  "id": 17,
+  "name": "cross_model",
+  "ref": "tab:crossmodel",
+  "evidence": "measured+modeled",
+  "started": "2026-12-31T01:06:49",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "lb_delta": 8.333333,
+        "niah_delta": -100.0,
+        "mean_fires": 0.0,
+        "coverage": 0.950736,
+        "kv_reduction_peak": 0.550223,
+        "modeled_gain_vs_h2o": 0.780581
+      },
+      {
+        "model": "Qwen2.5-0.5B-ms",
+        "lb_delta": 0.0,
+        "niah_delta": -25.0,
+        "mean_fires": 0.0,
+        "coverage": 0.935753,
+        "kv_reduction_peak": 0.55,
+        "modeled_gain_vs_h2o": 0.780326
+      }
+    ]
+  },
+  "seconds": 52.9
+}

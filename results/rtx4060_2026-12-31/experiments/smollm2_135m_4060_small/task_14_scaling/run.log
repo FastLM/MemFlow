@@ -1,0 +1,71 @@
+20:45:29 INFO === [14] scaling (fig:throughput_scaling) — Footprint, throughput and scaling vs context [measured+modeled] ===
+20:45:29 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+20:45:57 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 189, in scaling
+    _, model = c.model(attn="sdpa")
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:45:57 INFO === [14] failed in 27.6s ===
+21:23:12 INFO === [14] scaling (fig:throughput_scaling) — Footprint, throughput and scaling vs context [measured+modeled] ===
+21:23:12 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+21:23:40 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:23:40 INFO === [14] blocked in 28.5s ===
+22:31:47 INFO === [14] scaling (fig:throughput_scaling) — Footprint, throughput and scaling vs context [measured+modeled] ===
+22:31:47 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+22:32:39 INFO table measured.csv (16 rows)
+22:32:39 INFO   {"S": 512, "method": "full", "resident_tokens": 512, "peak_kv_mb": 11.79648, "step_ms": 28.652875, "decode_tok_s": 34.900512, "e2e_tok_s": 34.575319}
+22:32:39 INFO   {"S": 512, "method": "h2o", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 27.8436, "decode_tok_s": 35.914896, "e2e_tok_s": 35.570618}
+22:32:39 INFO   {"S": 512, "method": "snapkv", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 28.71725, "decode_tok_s": 34.822276, "e2e_tok_s": 34.498532}
+22:32:39 INFO   {"S": 512, "method": "memflow", "resident_tokens": 201, "peak_kv_mb": 4.64256, "step_ms": 31.851425, "decode_tok_s": 31.39577, "e2e_tok_s": 31.132363}
+22:32:39 INFO   {"S": 1024, "method": "full", "resident_tokens": 1024, "peak_kv_mb": 23.59296, "step_ms": 28.27455, "decode_tok_s": 35.367495, "e2e_tok_s": 35.080705}
+22:32:39 INFO   {"S": 1024, "method": "h2o", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.8422, "decode_tok_s": 34.671419, "e2e_tok_s": 34.395762}
+22:32:39 INFO   {"S": 1024, "method": "snapkv", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.439275, "decode_tok_s": 35.16264, "e2e_tok_s": 34.87915}
+22:32:39 INFO   {"S": 1024, "method": "memflow", "resident_tokens": 403, "peak_kv_mb": 9.28512, "step_ms": 28.24645, "decode_tok_s": 35.402679, "e2e_tok_s": 35.11532}
+22:32:39 INFO   {"S": 2048, "method": "full", "resident_tokens": 2048, "peak_kv_mb": 47.18592, "step_ms": 28.044875, "decode_tok_s": 35.657139, "e2e_tok_s": 35.114357}
+22:32:39 INFO   {"S": 2048, "method": "h2o", "resident_tokens": 614, "peak_kv_mb": 14.155776, "step_ms": 27.970825, "decode_tok_s": 35.751538, "e2e_tok_s": 35.2059}
+22:32:39 INFO   {"S": 2048, "method": "snapkv", "resident_tokens": 614, "peak_kv_mb": 14.155776, "step_ms": 27.939575, "decode_tok_s": 35.791525, "e2e_tok_s": 35.244676}
+22:32:39 INFO   {"S": 2048, "method": "memflow", "resident_tokens": 806, "peak_kv_mb": 18.57024, "step_ms": 28.298425, "decode_tok_s": 35.337656, "e2e_tok_s": 34.804484}
+22:32:39 INFO   {"S": 4096, "method": "full", "resident_tokens": 4096, "peak_kv_mb": 94.37184, "step_ms": 28.1896, "decode_tok_s": 35.474076, "e2e_tok_s": 34.300165}
+22:32:39 INFO   {"S": 4096, "method": "h2o", "resident_tokens": 1228, "peak_kv_mb": 28.311552, "step_ms": 38.422775, "decode_tok_s": 26.026231, "e2e_tok_s": 25.388731}
+22:32:39 INFO   {"S": 4096, "method": "snapkv", "resident_tokens": 1228, "peak_kv_mb": 28.311552, "step_ms": 28.121825, "decode_tok_s": 35.55957, "e2e_tok_s": 34.380088}
+22:32:39 INFO   {"S": 4096, "method": "memflow", "resident_tokens": 1612, "peak_kv_mb": 37.14048, "step_ms": 32.57575, "decode_tok_s": 30.697682, "e2e_tok_s": 29.814676}
+22:32:41 INFO figure scaling.png
+22:32:41 INFO table modeled_2xA100.csv (24 rows)
+22:32:41 INFO   {"S": 4096, "method": "full", "peak_kv_gb_per_gpu": 2.147484, "tok_s": 1576.745581, "step_ms": 5.073742}
+22:32:41 INFO   {"S": 4096, "method": "h2o", "peak_kv_gb_per_gpu": 0.644245, "tok_s": 1850.942428, "step_ms": 4.322123}
+22:32:41 INFO   {"S": 4096, "method": "snapkv", "peak_kv_gb_per_gpu": 0.644245, "tok_s": 1850.942428, "step_ms": 4.322123}
+22:32:41 INFO   {"S": 4096, "method": "memflow", "peak_kv_gb_per_gpu": 0.845152, "tok_s": 1675.850906, "step_ms": 4.773694}
+22:32:41 INFO   {"S": 8192, "method": "full", "peak_kv_gb_per_gpu": 4.294967, "tok_s": 1301.34547, "step_ms": 6.147484}
+22:32:41 INFO   {"S": 8192, "method": "h2o", "peak_kv_gb_per_gpu": 1.28849, "tok_s": 1722.561975, "step_ms": 4.644245}
+22:32:41 INFO   {"S": 8192, "method": "snapkv", "peak_kv_gb_per_gpu": 1.28849, "tok_s": 1722.561975, "step_ms": 4.644245}
+22:32:41 INFO   {"S": 8192, "method": "memflow", "peak_kv_gb_per_gpu": 1.690305, "tok_s": 1539.565739, "step_ms": 5.19627}
+22:32:41 INFO   {"S": 16384, "method": "full", "peak_kv_gb_per_gpu": 8.589935, "tok_s": 964.44021, "step_ms": 8.294967}
+22:32:41 INFO   {"S": 16384, "method": "h2o", "peak_kv_gb_per_gpu": 2.57698, "tok_s": 1512.719078, "step_ms": 5.28849}
+22:32:41 INFO   {"S": 16384, "method": "snapkv", "peak_kv_gb_per_gpu": 2.57698, "tok_s": 1512.719078, "step_ms": 5.28849}
+22:32:41 INFO   {"S": 16384, "method": "memflow", "peak_kv_gb_per_gpu": 3.380609, "tok_s": 1324.191395, "step_ms": 6.041423}
+22:32:41 INFO   {"S": 32768, "method": "full", "peak_kv_gb_per_gpu": 17.179869, "tok_s": 635.428242, "step_ms": 12.589935}
+22:32:41 INFO   {"S": 32768, "method": "h2o", "peak_kv_gb_per_gpu": 5.153961, "tok_s": 1216.363672, "step_ms": 6.57698}
+22:32:41 INFO   {"S": 32768, "method": "snapkv", "peak_kv_gb_per_gpu": 5.153961, "tok_s": 1216.363672, "step_ms": 6.57698}
+22:32:41 INFO   {"S": 32768, "method": "memflow", "peak_kv_gb_per_gpu": 6.761218, "tok_s": 1034.697648, "step_ms": 7.731727}
+22:32:41 INFO   {"S": 65536, "method": "full", "peak_kv_gb_per_gpu": 34.359738, "tok_s": 377.717158, "step_ms": 21.179869}
+22:32:41 INFO   {"S": 65536, "method": "h2o", "peak_kv_gb_per_gpu": 10.307922, "tok_s": 873.938639, "step_ms": 9.153961}
+22:32:41 INFO   {"S": 65536, "method": "snapkv", "peak_kv_gb_per_gpu": 10.307922, "tok_s": 873.938639, "step_ms": 9.153961}
+22:32:41 INFO   {"S": 65536, "method": "memflow", "peak_kv_gb_per_gpu": 13.522436, "tok_s": 719.920618, "step_ms": 11.112336}
+22:32:41 INFO   {"S": 131072, "method": "full", "peak_kv_gb_per_gpu": 68.719477, "tok_s": 205.490886, "step_ms": 34.064771}
+22:32:41 INFO   {"S": 131072, "method": "h2o", "peak_kv_gb_per_gpu": 20.615843, "tok_s": 559.130828, "step_ms": 14.307922}
+22:32:41 INFO   {"S": 131072, "method": "snapkv", "peak_kv_gb_per_gpu": 20.615843, "tok_s": 559.130828, "step_ms": 14.307922}
+22:32:41 INFO   {"S": 131072, "method": "memflow", "peak_kv_gb_per_gpu": 27.044872, "tok_s": 447.588647, "step_ms": 17.873554}
+22:32:41 INFO result: {"measured": [{"S": 512, "method": "full", "resident_tokens": 512, "peak_kv_mb": 11.79648, "step_ms": 28.652875, "decode_tok_s": 34.900512, "e2e_tok_s": 34.575319}, {"S": 512, "method": "h2o", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 27.8436, "decode_tok_s": 35.914896, "e2e_tok_s": 35.570618}, {"S": 512, "method": "snapkv", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 28.71725, "decode_tok_s": 34.822276, "e2e_tok_s": 34.498532}, {"S": 512, "method": "memflow", "resident_tokens": 201, "peak_kv_mb": 4.64256, "step_ms": 31.851425, "decode_tok_s": 31.39577, "e2e_tok_s": 31.132363}, {"S": 1024, "method": "full", "resident_tokens": 1024, "peak_kv_mb": 23.59296, "step_ms": 28.27455, "decode_tok_s": 35.367495, "e2e_tok_s": 35.080705}, {"S": 1024, "method": "h2o", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.8422, "decode_tok_s": 34.671419, "e2e_tok_s": 34.395762}, {"S": 1024, "method": "snapkv", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.439275, "decode_tok_s": 35.16264, "e2e_tok_s": 34.87915}, {"S": 1024, "method": "memflow", "resident_tokens": 403, "peak_kv_mb": 9.28512, "step_ms": 28.24645, "decode_tok_s": 35.402679, "e2e_tok_s": 35.11532}, {"S": 2048, "method": "full", "resident_tokens": 2048, "peak_kv_mb": 47.18592, "step_ms": 28.044875, "decode_tok_s": 35.657139, "e2e_tok_s": 35.114357}, {"S": 2048, "method": "h2o", "resident_tokens": 614, "peak_kv_mb": 14.155776, "step_ms": 27.970825, "decode_tok_s": 35.751538
+22:32:41 INFO === [14] done in 53.5s ===

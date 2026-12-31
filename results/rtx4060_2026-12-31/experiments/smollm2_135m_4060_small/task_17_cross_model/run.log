@@ -1,0 +1,9 @@
+20:46:16 INFO === [17] cross_model (tab:crossmodel) ¡ª Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+20:46:16 WARNING blocked: pass --extra-models
+20:46:16 INFO === [17] blocked in 0.0s ===
+21:24:00 INFO === [17] cross_model (tab:crossmodel) ¡ª Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+21:24:00 WARNING blocked: pass --extra-models
+21:24:00 INFO === [17] blocked in 0.0s ===
+22:34:38 INFO === [17] cross_model (tab:crossmodel) ¡ª Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+22:34:38 WARNING blocked: pass --extra-models
+22:34:38 INFO === [17] blocked in 0.0s ===

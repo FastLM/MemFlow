@@ -1,0 +1,19 @@
+20:46:04 INFO === [15] detector (tab:detector) ¡ª Phase-detection accuracy and controller overhead [measured] ===
+20:46:04 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:46:04 INFO === [15] blocked in 0.0s ===
+21:23:47 INFO === [15] detector (tab:detector) ¡ª Phase-detection accuracy and controller overhead [measured] ===
+21:23:47 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:23:47 INFO === [15] blocked in 0.0s ===
+22:32:48 INFO === [15] detector (tab:detector) ¡ª Phase-detection accuracy and controller overhead [measured] ===
+22:33:11 INFO table overhead.csv (3 rows)
+22:33:11 INFO   {"context": 1024, "pcrp_ms": 0.620305}
+22:33:11 INFO   {"context": 8192, "pcrp_ms": 3.07675}
+22:33:11 INFO   {"context": 65536, "pcrp_ms": 15.171835}
+22:33:11 INFO table detector.csv (5 rows)
+22:33:11 INFO   {"component": "AEPD", "mae": null, "overhead_ms": 0.008902}
+22:33:11 INFO   {"component": "PPM I->II", "mae": null, "precision": 0.0, "recall": 0.0, "overhead_ms": 3.989145}
+22:33:11 INFO   {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}
+22:33:11 INFO   {"component": "PCRP@8K", "overhead_ms": 3.07675}
+22:33:11 INFO   {"component": "total@8K", "overhead_ms": 7.074797}
+22:33:11 INFO result: {"n_reference_boundaries": 0, "n_aepd_fires": 0, "table": [{"component": "AEPD", "mae": null, "overhead_ms": 0.008902}, {"component": "PPM I->II", "mae": null, "precision": 0.0, "recall": 0.0, "overhead_ms": 3.989145}, {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}, {"component": "PCRP@8K", "overhead_ms": 3.07675}, {"component": "total@8K", "overhead_ms": 7.074797}]}
+22:33:11 INFO === [15] done in 22.8s ===

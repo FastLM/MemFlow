@@ -1,0 +1,9 @@
+19:59:15 INFO === [3] entropy_phases (fig:entropy_phases) ¡ª Attention entropy trajectories per task [measured] ===
+19:59:15 INFO figure entropy_phases.png
+19:59:15 INFO table entropy.csv (4 rows)
+19:59:15 INFO   {"task": "hotpotqa", "n": 2, "e_first50": 0.917139, "e_mid": 0.750996, "e_last50": 0.646371, "slope_per_100": -0.14163, "n_t1": 2, "median_t1": 67.5, "n_t2": 2, "median_t2": 140.0}
+19:59:15 INFO   {"task": "lcc", "n": 2, "e_first50": 0.919862, "e_mid": 0.769157, "e_last50": 0.65587, "slope_per_100": -0.136883, "n_t1": 2, "median_t1": 64.5, "n_t2": 2, "median_t2": 148.5}
+19:59:15 INFO   {"task": "multi_news", "n": 2, "e_first50": 0.91906, "e_mid": 0.791728, "e_last50": 0.650603, "slope_per_100": -0.133668, "n_t1": 2, "median_t1": 64.0, "n_t2": 2, "median_t2": 159.0}
+19:59:15 INFO   {"task": "narrativeqa", "n": 2, "e_first50": 0.915665, "e_mid": 0.784763, "e_last50": 0.65819, "slope_per_100": -0.124512, "n_t1": 2, "median_t1": 68.0, "n_t2": 2, "median_t2": 164.5}
+19:59:15 INFO result: {"rows": [{"task": "hotpotqa", "n": 2, "e_first50": 0.917139, "e_mid": 0.750996, "e_last50": 0.646371, "slope_per_100": -0.14163, "n_t1": 2, "median_t1": 67.5, "n_t2": 2, "median_t2": 140.0}, {"task": "lcc", "n": 2, "e_first50": 0.919862, "e_mid": 0.769157, "e_last50": 0.65587, "slope_per_100": -0.136883, "n_t1": 2, "median_t1": 64.5, "n_t2": 2, "median_t2": 148.5}, {"task": "multi_news", "n": 2, "e_first50": 0.91906, "e_mid": 0.791728, "e_last50": 0.650603, "slope_per_100": -0.133668, "n_t1": 2, "median_t1": 64.0, "n_t2": 2, "median_t2": 159.0}, {"task": "narrativeqa", "n": 2, "e_first50": 0.915665, "e_mid": 0.784763, "e_last50": 0.65819, "slope_per_100": -0.124512, "n_t1": 2, "median_t1": 68.0, "n_t2": 2, "median_t2": 164.5}]}
+19:59:15 INFO === [3] done in 0.7s ===

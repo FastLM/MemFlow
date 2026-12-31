@@ -1,0 +1,25 @@
+20:47:27 INFO === [24] decode_sens (tab:decode-sens) ¡ª Decoding-setting sensitivity (temperature, batch) [measured+modeled] ===
+20:47:27 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:27 INFO === [24] blocked in 0.0s ===
+21:25:19 INFO === [24] decode_sens (tab:decode-sens) ¡ª Decoding-setting sensitivity (temperature, batch) [measured+modeled] ===
+21:25:19 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:25:19 INFO === [24] blocked in 0.0s ===
+22:39:13 INFO === [24] decode_sens (tab:decode-sens) ¡ª Decoding-setting sensitivity (temperature, batch) [measured+modeled] ===
+22:39:13 INFO loading D:\×ÊÁÏ\ÐËÈ¤\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:39:46 INFO recorded lcc_000.npz E=0.417 (5.5s)
+22:39:51 INFO recorded lcc_001.npz E=0.377 (4.7s)
+22:39:57 INFO recorded hotpotqa_000.npz E=0.438 (5.3s)
+22:40:02 INFO recorded hotpotqa_001.npz E=0.421 (5.1s)
+22:40:07 INFO recorded lcc_000.npz E=0.410 (5.1s)
+22:40:13 INFO recorded lcc_001.npz E=0.368 (5.7s)
+22:40:18 INFO recorded hotpotqa_000.npz E=0.426 (5.9s)
+22:40:24 INFO recorded hotpotqa_001.npz E=0.419 (5.3s)
+22:40:37 INFO table decode_sens.csv (6 rows)
+22:40:37 INFO   {"setting": "greedy", "B": 8, "mae": null, "coverage": 0.953939, "memflow_tok_s": 366.443168, "h2o_tok_s": 436.969319, "gain": 0.838602}
+22:40:37 INFO   {"setting": "greedy", "B": 1, "mae": null, "coverage": 0.953939, "memflow_tok_s": 100.006426, "h2o_tok_s": 107.660123, "gain": 0.928909}
+22:40:37 INFO   {"setting": "greedy", "B": 4, "mae": null, "coverage": 0.953939, "memflow_tok_s": 265.42323, "h2o_tok_s": 304.090918, "gain": 0.872842}
+22:40:37 INFO   {"setting": "greedy", "B": 16, "mae": null, "coverage": 0.953939, "memflow_tok_s": 452.566439, "h2o_tok_s": 559.130828, "gain": 0.809411}
+22:40:37 INFO   {"setting": "T=0.7,p=0.9", "B": 8, "mae": null, "coverage": 0.946027, "memflow_tok_s": 335.173001, "h2o_tok_s": 436.969319, "gain": 0.76704}
+22:40:37 INFO   {"setting": "T=1.0,p=0.9", "B": 8, "mae": null, "coverage": 0.948587, "memflow_tok_s": 335.560035, "h2o_tok_s": 436.969319, "gain": 0.767926}
+22:40:37 INFO result: {"table": [{"setting": "greedy", "B": 8, "mae": null, "coverage": 0.953939, "memflow_tok_s": 366.443168, "h2o_tok_s": 436.969319, "gain": 0.838602}, {"setting": "greedy", "B": 1, "mae": null, "coverage": 0.953939, "memflow_tok_s": 100.006426, "h2o_tok_s": 107.660123, "gain": 0.928909}, {"setting": "greedy", "B": 4, "mae": null, "coverage": 0.953939, "memflow_tok_s": 265.42323, "h2o_tok_s": 304.090918, "gain": 0.872842}, {"setting": "greedy", "B": 16, "mae": null, "coverage": 0.953939, "memflow_tok_s": 452.566439, "h2o_tok_s": 559.130828, "gain": 0.809411}, {"setting": "T=0.7,p=0.9", "B": 8, "mae": null, "coverage": 0.946027, "memflow_tok_s": 335.173001, "h2o_tok_s": 436.969319, "gain": 0.76704}, {"setting": "T=1.0,p=0.9", "B": 8, "mae": null, "coverage": 0.948587, "memflow_tok_s": 335.560035, "h2o_tok_s": 436.969319, "gain": 0.767926}], "not_run": ["beam=4"]}
+22:40:37 INFO === [24] done in 84.1s ===

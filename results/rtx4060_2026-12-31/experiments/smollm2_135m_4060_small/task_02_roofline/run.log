@@ -1,0 +1,25 @@
+20:38:00 INFO === [2] roofline (fig:roofline, tab:bwsweep) ¡ª Decode attention bandwidth vs compute utilization [measured] ===
+20:42:17 INFO table bw_sweep.csv (20 rows)
+20:42:17 INFO   {"seq_len": 4096, "batch": 1, "rho": 0.25, "bytes_per_step": 16777216.0, "ms_per_step": 0.102037, "gbps": 164.423267, "hbm_util_pct": 8.221163, "arith_util_pct": 0.210799}
+20:42:17 INFO   {"seq_len": 4096, "batch": 4, "rho": 1.0, "bytes_per_step": 67108864.0, "ms_per_step": 0.527294, "gbps": 127.270237, "hbm_util_pct": 6.363512, "arith_util_pct": 0.163167}
+20:42:17 INFO   {"seq_len": 4096, "batch": 8, "rho": 2.0, "bytes_per_step": 134217728.0, "ms_per_step": 1.012794, "gbps": 132.522214, "hbm_util_pct": 6.626111, "arith_util_pct": 0.1699}
+20:42:17 INFO   {"seq_len": 4096, "batch": 16, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 1.845303, "gbps": 145.469583, "hbm_util_pct": 7.273479, "arith_util_pct": 0.186499}
+20:42:17 INFO   {"seq_len": 8192, "batch": 1, "rho": 0.5, "bytes_per_step": 33554432.0, "ms_per_step": 0.213881, "gbps": 156.883461, "hbm_util_pct": 7.844173, "arith_util_pct": 0.201133}
+20:42:17 INFO   {"seq_len": 8192, "batch": 4, "rho": 2.0, "bytes_per_step": 134217728.0, "ms_per_step": 0.985693, "gbps": 136.165892, "hbm_util_pct": 6.808295, "arith_util_pct": 0.174572}
+20:42:17 INFO   {"seq_len": 8192, "batch": 8, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 2.120301, "gbps": 126.602534, "hbm_util_pct": 6.330127, "arith_util_pct": 0.162311}
+20:42:17 INFO   {"seq_len": 8192, "batch": 16, "rho": 8.0, "bytes_per_step": 536870912.0, "ms_per_step": 4.032015, "gbps": 133.152011, "hbm_util_pct": 6.657601, "arith_util_pct": 0.170708}
+20:42:17 INFO   {"seq_len": 16384, "batch": 1, "rho": 1.0, "bytes_per_step": 67108864.0, "ms_per_step": 0.59926, "gbps": 111.986248, "hbm_util_pct": 5.599312, "arith_util_pct": 0.143572}
+20:42:17 INFO   {"seq_len": 16384, "batch": 4, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 2.121115, "gbps": 126.553956, "hbm_util_pct": 6.327698, "arith_util_pct": 0.162249}
+20:42:17 INFO   {"seq_len": 16384, "batch": 8, "rho": 8.0, "bytes_per_step": 536870912.0, "ms_per_step": 4.029258, "gbps": 133.243127, "hbm_util_pct": 6.662156, "arith_util_pct": 0.170825}
+20:42:17 INFO   {"seq_len": 16384, "batch": 16, "rho": 16.0, "bytes_per_step": 1073741824.0, "ms_per_step": 8.119542, "gbps": 132.241681, "hbm_util_pct": 6.612084, "arith_util_pct": 0.169541}
+20:42:17 INFO   {"seq_len": 32768, "batch": 1, "rho": 2.0, "bytes_per_step": 134217728.0, "ms_per_step": 0.975225, "gbps": 137.627412, "hbm_util_pct": 6.881371, "arith_util_pct": 0.176445}
+20:42:17 INFO   {"seq_len": 32768, "batch": 4, "rho": 8.0, "bytes_per_step": 536870912.0, "ms_per_step": 4.067621, "gbps": 131.986454, "hbm_util_pct": 6.599323, "arith_util_pct": 0.169213}
+20:42:17 INFO   {"seq_len": 32768, "batch": 8, "rho": 16.0, "bytes_per_step": 1073741824.0, "ms_per_step": 8.105151, "gbps": 132.47648, "hbm_util_pct": 6.623824, "arith_util_pct": 0.169842}
+20:42:17 INFO   {"seq_len": 32768, "batch": 16, "rho": 32.0, "bytes_per_step": 2147483648.0, "ms_per_step": 16.303475, "gbps": 131.719386, "hbm_util_pct": 6.585969, "arith_util_pct": 0.168871}
+20:42:17 INFO   {"seq_len": 65536, "batch": 1, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 2.182956, "gbps": 122.968809, "hbm_util_pct": 6.14844, "arith_util_pct": 0.157652}
+20:42:17 INFO   {"seq_len": 65536, "batch": 4, "rho": 16.0, "bytes_per_step": 1073741824.0, "ms_per_step": 8.087461, "gbps": 132.766237, "hbm_util_pct": 6.638312, "arith_util_pct": 0.170213}
+20:42:17 INFO   {"seq_len": 65536, "batch": 8, "rho": 32.0, "bytes_per_step": 2147483648.0, "ms_per_step": 16.581364, "gbps": 129.511881, "hbm_util_pct": 6.475594, "arith_util_pct": 0.166041}
+20:42:17 INFO   {"seq_len": 65536, "batch": 16, "rho": 64.0, "bytes_per_step": 4294967296.0, "ms_per_step": 183.61722, "gbps": 23.390874, "hbm_util_pct": 1.169544, "arith_util_pct": 0.029988}
+20:42:17 INFO figure roofline.png
+20:42:17 INFO result: {"device": "cuda", "peak_tb_s": 2.0, "peak_tflops": 312, "rho_32k_b8_g4": 16.0, "rho_32k_b8_g1": 64.0, "max_bw_util_pct": 8.221163, "max_arith_util_pct": 0.210799, "ridge_flop_per_byte": {"A100": 156.0, "H100": 295.223881, "B200": 281.25, "RTX4090": 163.690476}}
+20:42:17 INFO === [2] done in 256.9s ===

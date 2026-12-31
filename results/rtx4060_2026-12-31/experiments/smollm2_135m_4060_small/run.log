@@ -1,0 +1,731 @@
+20:36:30 INFO === [0] env_check (setup) — Environment check and unit tests [measured] ===
+20:36:50 INFO pytest: ======================= 54 passed, 9 skipped in 15.16s ========================
+20:36:51 INFO result: {"platform": "Windows-10-10.0.26300-SP0", "python": "3.9.13", "torch": "2.5.1+cu121", "transformers": "4.50.3", "device": "cuda", "cpus": 24, "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU", "cuda_kernels": false, "git": "464241d", "dirty_files": [], "pytest": "======================= 54 passed, 9 skipped in 15.16s ========================", "model": "SmolLM2-135M-Instruct", "scale": "small", "params": {"P": 768, "G": 256, "per_task": 6, "n_eval": 3, "eval_P": 1024, "eval_G": 32, "sum_G": 64, "niah": [1024, 2048], "n_niah": [6, 4], "lens": [512, 1024, 2048, 4096], "reps": 2, "mm_lens": [128, 256, 512, 768], "steps": 8}}
+20:36:51 INFO === [0] done in 20.7s ===
+20:36:57 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+20:36:57 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:37:53 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 79, in record_traces
+    rows = record_set(c, c.trace_dir, c.a.model, TASK_FAMILIES, c.s["per_task"], c.s["P"], c.s["G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 53, in record_set
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:37:53 INFO === [1] failed in 56.7s ===
+20:38:00 INFO === [2] roofline (fig:roofline, tab:bwsweep) — Decode attention bandwidth vs compute utilization [measured] ===
+20:42:17 INFO table bw_sweep.csv (20 rows)
+20:42:17 INFO   {"seq_len": 4096, "batch": 1, "rho": 0.25, "bytes_per_step": 16777216.0, "ms_per_step": 0.102037, "gbps": 164.423267, "hbm_util_pct": 8.221163, "arith_util_pct": 0.210799}
+20:42:17 INFO   {"seq_len": 4096, "batch": 4, "rho": 1.0, "bytes_per_step": 67108864.0, "ms_per_step": 0.527294, "gbps": 127.270237, "hbm_util_pct": 6.363512, "arith_util_pct": 0.163167}
+20:42:17 INFO   {"seq_len": 4096, "batch": 8, "rho": 2.0, "bytes_per_step": 134217728.0, "ms_per_step": 1.012794, "gbps": 132.522214, "hbm_util_pct": 6.626111, "arith_util_pct": 0.1699}
+20:42:17 INFO   {"seq_len": 4096, "batch": 16, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 1.845303, "gbps": 145.469583, "hbm_util_pct": 7.273479, "arith_util_pct": 0.186499}
+20:42:17 INFO   {"seq_len": 8192, "batch": 1, "rho": 0.5, "bytes_per_step": 33554432.0, "ms_per_step": 0.213881, "gbps": 156.883461, "hbm_util_pct": 7.844173, "arith_util_pct": 0.201133}
+20:42:17 INFO   {"seq_len": 8192, "batch": 4, "rho": 2.0, "bytes_per_step": 134217728.0, "ms_per_step": 0.985693, "gbps": 136.165892, "hbm_util_pct": 6.808295, "arith_util_pct": 0.174572}
+20:42:17 INFO   {"seq_len": 8192, "batch": 8, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 2.120301, "gbps": 126.602534, "hbm_util_pct": 6.330127, "arith_util_pct": 0.162311}
+20:42:17 INFO   {"seq_len": 8192, "batch": 16, "rho": 8.0, "bytes_per_step": 536870912.0, "ms_per_step": 4.032015, "gbps": 133.152011, "hbm_util_pct": 6.657601, "arith_util_pct": 0.170708}
+20:42:17 INFO   {"seq_len": 16384, "batch": 1, "rho": 1.0, "bytes_per_step": 67108864.0, "ms_per_step": 0.59926, "gbps": 111.986248, "hbm_util_pct": 5.599312, "arith_util_pct": 0.143572}
+20:42:17 INFO   {"seq_len": 16384, "batch": 4, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 2.121115, "gbps": 126.553956, "hbm_util_pct": 6.327698, "arith_util_pct": 0.162249}
+20:42:17 INFO   {"seq_len": 16384, "batch": 8, "rho": 8.0, "bytes_per_step": 536870912.0, "ms_per_step": 4.029258, "gbps": 133.243127, "hbm_util_pct": 6.662156, "arith_util_pct": 0.170825}
+20:42:17 INFO   {"seq_len": 16384, "batch": 16, "rho": 16.0, "bytes_per_step": 1073741824.0, "ms_per_step": 8.119542, "gbps": 132.241681, "hbm_util_pct": 6.612084, "arith_util_pct": 0.169541}
+20:42:17 INFO   {"seq_len": 32768, "batch": 1, "rho": 2.0, "bytes_per_step": 134217728.0, "ms_per_step": 0.975225, "gbps": 137.627412, "hbm_util_pct": 6.881371, "arith_util_pct": 0.176445}
+20:42:17 INFO   {"seq_len": 32768, "batch": 4, "rho": 8.0, "bytes_per_step": 536870912.0, "ms_per_step": 4.067621, "gbps": 131.986454, "hbm_util_pct": 6.599323, "arith_util_pct": 0.169213}
+20:42:17 INFO   {"seq_len": 32768, "batch": 8, "rho": 16.0, "bytes_per_step": 1073741824.0, "ms_per_step": 8.105151, "gbps": 132.47648, "hbm_util_pct": 6.623824, "arith_util_pct": 0.169842}
+20:42:17 INFO   {"seq_len": 32768, "batch": 16, "rho": 32.0, "bytes_per_step": 2147483648.0, "ms_per_step": 16.303475, "gbps": 131.719386, "hbm_util_pct": 6.585969, "arith_util_pct": 0.168871}
+20:42:17 INFO   {"seq_len": 65536, "batch": 1, "rho": 4.0, "bytes_per_step": 268435456.0, "ms_per_step": 2.182956, "gbps": 122.968809, "hbm_util_pct": 6.14844, "arith_util_pct": 0.157652}
+20:42:17 INFO   {"seq_len": 65536, "batch": 4, "rho": 16.0, "bytes_per_step": 1073741824.0, "ms_per_step": 8.087461, "gbps": 132.766237, "hbm_util_pct": 6.638312, "arith_util_pct": 0.170213}
+20:42:17 INFO   {"seq_len": 65536, "batch": 8, "rho": 32.0, "bytes_per_step": 2147483648.0, "ms_per_step": 16.581364, "gbps": 129.511881, "hbm_util_pct": 6.475594, "arith_util_pct": 0.166041}
+20:42:17 INFO   {"seq_len": 65536, "batch": 16, "rho": 64.0, "bytes_per_step": 4294967296.0, "ms_per_step": 183.61722, "gbps": 23.390874, "hbm_util_pct": 1.169544, "arith_util_pct": 0.029988}
+20:42:17 INFO figure roofline.png
+20:42:17 INFO result: {"device": "cuda", "peak_tb_s": 2.0, "peak_tflops": 312, "rho_32k_b8_g4": 16.0, "rho_32k_b8_g1": 64.0, "max_bw_util_pct": 8.221163, "max_arith_util_pct": 0.210799, "ridge_flop_per_byte": {"A100": 156.0, "H100": 295.223881, "B200": 281.25, "RTX4090": 163.690476}}
+20:42:17 INFO === [2] done in 256.9s ===
+20:42:24 INFO === [3] entropy_phases (fig:entropy_phases) — Attention entropy trajectories per task [measured] ===
+20:42:24 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:24 INFO === [3] blocked in 0.0s ===
+20:42:30 INFO === [4] kstar (tab:kstar, prop:hit) — Evidence-span size k* and hit-rate proposition [measured] ===
+20:42:30 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:30 INFO === [4] blocked in 0.0s ===
+20:42:36 INFO === [5] optimality_gap (prop:gap) — Optimality gap of retrospective vs phase-aware retention [replay] ===
+20:42:36 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:36 INFO === [5] blocked in 0.0s ===
+20:42:42 INFO === [6] cusum (fig:cusum) — CUSUM view of phase boundaries and threshold sensitivity [measured] ===
+20:42:43 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:43 INFO === [6] blocked in 0.1s ===
+20:42:49 INFO === [7] tier_residency (fig:tier-residency) — Tier residency over time [replay] ===
+20:42:49 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:49 INFO === [7] blocked in 0.0s ===
+20:42:55 INFO === [8] policy_compare (fig:policy_compare) — Retention policies at matched budget [replay] ===
+20:42:55 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:55 INFO === [8] blocked in 0.0s ===
+20:43:01 INFO === [9] phase_stats (tab:phase-g128) — Phase-boundary statistics at G=128 [measured] ===
+20:43:01 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:43:01 INFO === [9] blocked in 0.0s ===
+20:43:07 INFO === [10] acc_longbench (tab:accuracy) — LongBench QA accuracy (closed loop) [measured] ===
+20:43:07 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:43:35 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 164, in acc_longbench
+    return _acc(c, lb(c), "longbench", f"LongBench F1, S={c.s['eval_P']}")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:43:35 INFO === [10] failed in 27.9s ===
+20:43:43 INFO === [11] acc_retrieval (tab:accuracy) — RULER-style multi-key retrieval accuracy [measured] ===
+20:43:43 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:44:13 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 169, in acc_retrieval
+    return _acc(c, niah(c), "retrieval", "Multi-key needle retrieval")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 139, in niah
+    return _cached_eval(c, "niah", niah_items(c, c.s["niah"], c.s["n_niah"]), METHODS, 12)
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:44:13 INFO === [11] failed in 30.1s ===
+20:44:20 INFO === [12] acc_summarization (tab:scrolls) — Summarization ROUGE-L (LongBench splits) [measured] ===
+20:44:20 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:44:47 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 174, in acc_summarization
+    return _acc(c, summ(c), "summarization", "Summarization ROUGE-L")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 143, in summ
+    return _cached_eval(c, "summ", lb_items(c, SUMM, c.s["n_eval"], c.s["eval_P"], "sum"), METHODS, c.s["sum_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:44:47 INFO === [12] failed in 27.5s ===
+20:44:54 INFO === [13] iso_peak (tab:iso-peak) — Iso-peak-HBM accuracy [measured] ===
+20:44:54 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:45:22 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 180, in iso_peak
+    a, b = agg(lb(c), ms), agg(niah(c), ms)
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:45:22 INFO === [13] failed in 27.9s ===
+20:45:29 INFO === [14] scaling (fig:throughput_scaling) — Footprint, throughput and scaling vs context [measured+modeled] ===
+20:45:29 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+20:45:57 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 189, in scaling
+    _, model = c.model(attn="sdpa")
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:45:57 INFO === [14] failed in 27.6s ===
+20:46:04 INFO === [15] detector (tab:detector) — Phase-detection accuracy and controller overhead [measured] ===
+20:46:04 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:46:04 INFO === [15] blocked in 0.0s ===
+20:46:10 INFO === [16] ablation (fig:ablation) — Component ablation [replay+modeled] ===
+20:46:10 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:46:10 INFO === [16] blocked in 0.0s ===
+20:46:16 INFO === [17] cross_model (tab:crossmodel) — Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+20:46:16 WARNING blocked: pass --extra-models
+20:46:16 INFO === [17] blocked in 0.0s ===
+20:46:22 INFO === [18] multimodel (fig:throughput_multimodel) — Decode throughput vs length across model families [measured] ===
+20:46:22 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+20:46:50 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 371, in multimodel
+    _, model = c.model(mp, "sdpa")
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:46:50 INFO === [18] failed in 27.3s ===
+20:46:56 INFO === [19] hardware (tab:hardware) — Hardware generality (A100/H100/B200/4090) [modeled] ===
+20:46:56 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:46:56 INFO === [19] blocked in 0.0s ===
+20:47:02 INFO === [20] cluster_cost (tab:cluster, fig:cluster) — Cluster energy, traffic and cost (8xA100) [modeled] ===
+20:47:02 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:02 INFO === [20] blocked in 0.0s ===
+20:47:08 INFO === [21] cost_sens (tab:cost-sens) — NVMe price sensitivity [modeled] ===
+20:47:08 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:08 INFO === [21] blocked in 0.0s ===
+20:47:15 INFO === [22] predictors (tab:predictors) — Prefetch predictor comparison [replay+modeled] ===
+20:47:15 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:15 INFO === [22] blocked in 0.0s ===
+20:47:21 INFO === [23] genlen (tab:genlen) — Generation-length sweep [replay+modeled] ===
+20:47:21 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:21 INFO === [23] blocked in 0.0s ===
+20:47:27 INFO === [24] decode_sens (tab:decode-sens) — Decoding-setting sensitivity (temperature, batch) [measured+modeled] ===
+20:47:27 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:47:27 INFO === [24] blocked in 0.0s ===
+21:18:34 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+21:18:34 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:19:08 INFO [0] env_check already done, skipping
+21:19:15 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+21:19:15 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:19:44 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 79, in record_traces
+    rows = record_set(c, c.trace_dir, c.a.model, TASK_FAMILIES, c.s["per_task"], c.s["P"], c.s["G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 57, in record_set
+    for j, rec in enumerate(c.records(fam, per * 4, skip)):
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x9d in position 847: illegal multibyte sequence
+
+21:19:44 INFO === [1] failed in 28.6s ===
+21:19:51 INFO [2] roofline already done, skipping
+21:19:57 INFO === [3] entropy_phases (fig:entropy_phases) — Attention entropy trajectories per task [measured] ===
+21:19:57 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:19:57 INFO === [3] blocked in 0.0s ===
+21:20:04 INFO === [4] kstar (tab:kstar, prop:hit) — Evidence-span size k* and hit-rate proposition [measured] ===
+21:20:04 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:04 INFO === [4] blocked in 0.0s ===
+21:20:10 INFO === [5] optimality_gap (prop:gap) — Optimality gap of retrospective vs phase-aware retention [replay] ===
+21:20:10 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:10 INFO === [5] blocked in 0.0s ===
+21:20:16 INFO === [6] cusum (fig:cusum) — CUSUM view of phase boundaries and threshold sensitivity [measured] ===
+21:20:16 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:16 INFO === [6] blocked in 0.1s ===
+21:20:22 INFO === [7] tier_residency (fig:tier-residency) — Tier residency over time [replay] ===
+21:20:22 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:22 INFO === [7] blocked in 0.0s ===
+21:20:28 INFO === [8] policy_compare (fig:policy_compare) — Retention policies at matched budget [replay] ===
+21:20:28 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:28 INFO === [8] blocked in 0.0s ===
+21:20:34 INFO === [9] phase_stats (tab:phase-g128) — Phase-boundary statistics at G=128 [measured] ===
+21:20:34 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:34 INFO === [9] blocked in 0.0s ===
+21:20:41 INFO === [10] acc_longbench (tab:accuracy) — LongBench QA accuracy (closed loop) [measured] ===
+21:20:41 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:21:11 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 164, in acc_longbench
+    return _acc(c, lb(c), "longbench", f"LongBench F1, S={c.s['eval_P']}")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 82, in _cached_eval
+    for key, group, make in items:
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 103, in lb_items
+    for i, rec in enumerate(c.records(t, n, skip=100)):  # disjoint from traces
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x9d in position 2590: illegal multibyte sequence
+
+21:21:11 INFO === [10] failed in 29.8s ===
+21:21:17 INFO === [11] acc_retrieval (tab:accuracy) — RULER-style multi-key retrieval accuracy [measured] ===
+21:21:17 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:21:47 INFO niah niah1024-0 (1.5s) full=100 streaming=0 h2o=0 snapkv=100 quest=100 kivi=0 memflow=0 memflow_iso=0
+21:21:47 INFO niah niah1024-1 (0.6s) full=100 streaming=100 h2o=0 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=100
+21:21:48 INFO niah niah1024-2 (0.5s) full=100 streaming=100 h2o=100 snapkv=100 quest=100 kivi=100 memflow=100 memflow_iso=100
+21:21:48 INFO niah niah1024-3 (0.5s) full=100 streaming=0 h2o=0 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=0
+21:21:49 INFO niah niah1024-4 (0.7s) full=100 streaming=0 h2o=0 snapkv=0 quest=100 kivi=0 memflow=0 memflow_iso=0
+21:21:50 INFO niah niah1024-5 (0.6s) full=100 streaming=0 h2o=0 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=0
+21:21:50 INFO niah niah2048-0 (0.8s) full=100 streaming=0 h2o=100 snapkv=100 quest=100 kivi=100 memflow=100 memflow_iso=100
+21:21:51 INFO niah niah2048-1 (0.7s) full=100 streaming=0 h2o=100 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=100
+21:21:52 INFO niah niah2048-2 (0.7s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+21:21:53 INFO niah niah2048-3 (0.8s) full=100 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=100 memflow_iso=0
+21:21:53 INFO table retrieval.csv (7 rows)
+21:21:53 INFO   {"method": "full", "niah-1024": 100.0, "niah-2048": 75.0, "avg": 87.5, "peak_frac": 1.0}
+21:21:53 INFO   {"method": "streaming", "niah-1024": 33.333333, "niah-2048": 0.0, "avg": 16.666667, "peak_frac": 0.299946}
+21:21:53 INFO   {"method": "h2o", "niah-1024": 16.666667, "niah-2048": 50.0, "avg": 33.333333, "peak_frac": 0.299946}
+21:21:53 INFO   {"method": "snapkv", "niah-1024": 83.333333, "niah-2048": 50.0, "avg": 66.666667, "peak_frac": 0.299946}
+21:21:53 INFO   {"method": "quest", "niah-1024": 100.0, "niah-2048": 50.0, "avg": 75.0, "peak_frac": 0.297704}
+21:21:53 INFO   {"method": "kivi", "niah-1024": 16.666667, "niah-2048": 25.0, "avg": 20.833333, "peak_frac": 1.0}
+21:21:53 INFO   {"method": "memflow", "niah-1024": 66.666667, "niah-2048": 75.0, "avg": 70.833333, "peak_frac": 0.450018}
+21:21:53 INFO figure retrieval.png
+21:21:53 INFO result: {"n": 10, "table": [{"method": "full", "niah-1024": 100.0, "niah-2048": 75.0, "avg": 87.5, "peak_frac": 1.0}, {"method": "streaming", "niah-1024": 33.333333, "niah-2048": 0.0, "avg": 16.666667, "peak_frac": 0.299946}, {"method": "h2o", "niah-1024": 16.666667, "niah-2048": 50.0, "avg": 33.333333, "peak_frac": 0.299946}, {"method": "snapkv", "niah-1024": 83.333333, "niah-2048": 50.0, "avg": 66.666667, "peak_frac": 0.299946}, {"method": "quest", "niah-1024": 100.0, "niah-2048": 50.0, "avg": 75.0, "peak_frac": 0.297704}, {"method": "kivi", "niah-1024": 16.666667, "niah-2048": 25.0, "avg": 20.833333, "peak_frac": 1.0}, {"method": "memflow", "niah-1024": 66.666667, "niah-2048": 75.0, "avg": 70.833333, "peak_frac": 0.450018}], "memflow_transitions": 0, "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"}
+21:21:53 INFO === [11] done in 35.4s ===
+21:22:00 INFO === [12] acc_summarization (tab:scrolls) — Summarization ROUGE-L (LongBench splits) [measured] ===
+21:22:00 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:22:30 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 174, in acc_summarization
+    return _acc(c, summ(c), "summarization", "Summarization ROUGE-L")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 143, in summ
+    return _cached_eval(c, "summ", lb_items(c, SUMM, c.s["n_eval"], c.s["eval_P"], "sum"), METHODS, c.s["sum_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 82, in _cached_eval
+    for key, group, make in items:
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 103, in lb_items
+    for i, rec in enumerate(c.records(t, n, skip=100)):  # disjoint from traces
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x94 in position 1804: illegal multibyte sequence
+
+21:22:30 INFO === [12] failed in 30.4s ===
+21:22:37 INFO === [13] iso_peak (tab:iso-peak) — Iso-peak-HBM accuracy [measured] ===
+21:22:37 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:23:05 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 180, in iso_peak
+    a, b = agg(lb(c), ms), agg(niah(c), ms)
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 82, in _cached_eval
+    for key, group, make in items:
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 103, in lb_items
+    for i, rec in enumerate(c.records(t, n, skip=100)):  # disjoint from traces
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x9d in position 2590: illegal multibyte sequence
+
+21:23:05 INFO === [13] failed in 27.9s ===
+21:23:12 INFO === [14] scaling (fig:throughput_scaling) — Footprint, throughput and scaling vs context [measured+modeled] ===
+21:23:12 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+21:23:40 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:23:40 INFO === [14] blocked in 28.5s ===
+21:23:47 INFO === [15] detector (tab:detector) — Phase-detection accuracy and controller overhead [measured] ===
+21:23:47 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:23:47 INFO === [15] blocked in 0.0s ===
+21:23:54 INFO === [16] ablation (fig:ablation) — Component ablation [replay+modeled] ===
+21:23:54 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:23:54 INFO === [16] blocked in 0.0s ===
+21:24:00 INFO === [17] cross_model (tab:crossmodel) — Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+21:24:00 WARNING blocked: pass --extra-models
+21:24:00 INFO === [17] blocked in 0.0s ===
+21:24:06 INFO === [18] multimodel (fig:throughput_multimodel) — Decode throughput vs length across model families [measured] ===
+21:24:06 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+21:24:35 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 128, 'tok_s': 30.243597052460117}
+21:24:35 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 256, 'tok_s': 35.609682272609106}
+21:24:36 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 512, 'tok_s': 33.67116737937213}
+21:24:36 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 768, 'tok_s': 35.562446767463065}
+21:24:36 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 128, 'tok_s': 281.1659247986399}
+21:24:37 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 256, 'tok_s': 274.42747567884356}
+21:24:37 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 512, 'tok_s': 273.5580498730387}
+21:24:38 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 768, 'tok_s': 266.5746983957402}
+21:24:38 INFO figure multimodel.png
+21:24:38 INFO table multimodel.csv (8 rows)
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 128, "tok_s": 30.243597}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 256, "tok_s": 35.609682}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 512, "tok_s": 33.671167}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 768, "tok_s": 35.562447}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 128, "tok_s": 281.165925}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 256, "tok_s": 274.427476}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 512, "tok_s": 273.55805}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 768, "tok_s": 266.574698}
+21:24:38 INFO result: {"table": [{"model": "SmolLM2-135M-Instruct", "B": 1, "S": 128, "tok_s": 30.243597}, {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 256, "tok_s": 35.609682}, {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 512, "tok_s": 33.671167}, {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 768, "tok_s": 35.562447}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 128, "tok_s": 281.165925}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 256, "tok_s": 274.427476}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 512, "tok_s": 273.55805}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 768, "tok_s": 266.574698}]}
+21:24:38 INFO === [18] done in 32.1s ===
+21:24:45 INFO === [19] hardware (tab:hardware) — Hardware generality (A100/H100/B200/4090) [modeled] ===
+21:24:45 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:24:45 INFO === [19] blocked in 0.0s ===
+21:24:52 INFO === [20] cluster_cost (tab:cluster, fig:cluster) — Cluster energy, traffic and cost (8xA100) [modeled] ===
+21:24:52 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:24:52 INFO === [20] blocked in 0.0s ===
+21:24:58 INFO === [21] cost_sens (tab:cost-sens) — NVMe price sensitivity [modeled] ===
+21:24:58 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:24:58 INFO === [21] blocked in 0.0s ===
+21:25:05 INFO === [22] predictors (tab:predictors) — Prefetch predictor comparison [replay+modeled] ===
+21:25:05 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:25:05 INFO === [22] blocked in 0.0s ===
+21:25:12 INFO === [23] genlen (tab:genlen) — Generation-length sweep [replay+modeled] ===
+21:25:12 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:25:12 INFO === [23] blocked in 0.0s ===
+21:25:19 INFO === [24] decode_sens (tab:decode-sens) — Decoding-setting sensitivity (temperature, batch) [measured+modeled] ===
+21:25:19 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:25:19 INFO === [24] blocked in 0.0s ===
+22:20:47 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+22:20:47 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:21:20 INFO [0] env_check already done, skipping
+22:21:27 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+22:21:27 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:22:42 INFO recorded narrativeqa_000.npz E=0.469 (9.8s)
+22:22:52 INFO recorded narrativeqa_001.npz E=0.431 (10.1s)
+22:23:01 INFO recorded narrativeqa_002.npz E=0.443 (8.9s)
+22:23:10 INFO recorded narrativeqa_003.npz E=0.471 (9.2s)
+22:23:19 INFO recorded narrativeqa_004.npz E=0.450 (9.2s)
+22:23:29 INFO recorded narrativeqa_005.npz E=0.429 (9.6s)
+22:23:38 INFO recorded lcc_000.npz E=0.413 (9.4s)
+22:23:48 INFO recorded lcc_001.npz E=0.377 (9.6s)
+22:23:58 INFO recorded lcc_002.npz E=0.377 (9.5s)
+22:24:07 INFO recorded lcc_003.npz E=0.373 (9.2s)
+22:24:16 INFO recorded lcc_004.npz E=0.367 (9.7s)
+22:24:26 INFO recorded lcc_005.npz E=0.382 (9.5s)
+22:24:36 INFO recorded multi_news_000.npz E=0.429 (9.8s)
+22:24:45 INFO recorded multi_news_001.npz E=0.450 (9.5s)
+22:24:54 INFO recorded multi_news_002.npz E=0.411 (9.0s)
+22:25:03 INFO recorded multi_news_003.npz E=0.376 (9.0s)
+22:25:12 INFO recorded multi_news_004.npz E=0.407 (8.8s)
+22:25:21 INFO recorded multi_news_005.npz E=0.399 (8.9s)
+22:25:30 INFO recorded hotpotqa_000.npz E=0.437 (8.8s)
+22:25:39 INFO recorded hotpotqa_001.npz E=0.435 (9.3s)
+22:25:49 INFO recorded hotpotqa_002.npz E=0.427 (9.9s)
+22:25:59 INFO recorded hotpotqa_003.npz E=0.418 (9.6s)
+22:26:09 INFO recorded hotpotqa_004.npz E=0.380 (10.0s)
+22:26:18 INFO recorded hotpotqa_005.npz E=0.402 (9.0s)
+22:26:18 INFO table traces.csv (24 rows)
+22:26:18 INFO   {"trace": "narrativeqa_000.npz", "task": "narrativeqa", "mean_entropy": 0.468514}
+22:26:18 INFO   {"trace": "narrativeqa_001.npz", "task": "narrativeqa", "mean_entropy": 0.431257}
+22:26:18 INFO   {"trace": "narrativeqa_002.npz", "task": "narrativeqa", "mean_entropy": 0.442654}
+22:26:18 INFO   {"trace": "narrativeqa_003.npz", "task": "narrativeqa", "mean_entropy": 0.470679}
+22:26:18 INFO   {"trace": "narrativeqa_004.npz", "task": "narrativeqa", "mean_entropy": 0.450464}
+22:26:18 INFO   {"trace": "narrativeqa_005.npz", "task": "narrativeqa", "mean_entropy": 0.428965}
+22:26:18 INFO   {"trace": "lcc_000.npz", "task": "lcc", "mean_entropy": 0.413493}
+22:26:18 INFO   {"trace": "lcc_001.npz", "task": "lcc", "mean_entropy": 0.376737}
+22:26:18 INFO   {"trace": "lcc_002.npz", "task": "lcc", "mean_entropy": 0.376541}
+22:26:18 INFO   {"trace": "lcc_003.npz", "task": "lcc", "mean_entropy": 0.373442}
+22:26:18 INFO   {"trace": "lcc_004.npz", "task": "lcc", "mean_entropy": 0.367169}
+22:26:18 INFO   {"trace": "lcc_005.npz", "task": "lcc", "mean_entropy": 0.382393}
+22:26:18 INFO   {"trace": "multi_news_000.npz", "task": "multi_news", "mean_entropy": 0.429344}
+22:26:18 INFO   {"trace": "multi_news_001.npz", "task": "multi_news", "mean_entropy": 0.450255}
+22:26:18 INFO   {"trace": "multi_news_002.npz", "task": "multi_news", "mean_entropy": 0.411419}
+22:26:18 INFO   {"trace": "multi_news_003.npz", "task": "multi_news", "mean_entropy": 0.376313}
+22:26:18 INFO   {"trace": "multi_news_004.npz", "task": "multi_news", "mean_entropy": 0.407134}
+22:26:18 INFO   {"trace": "multi_news_005.npz", "task": "multi_news", "mean_entropy": 0.398745}
+22:26:18 INFO   {"trace": "hotpotqa_000.npz", "task": "hotpotqa", "mean_entropy": 0.43737}
+22:26:18 INFO   {"trace": "hotpotqa_001.npz", "task": "hotpotqa", "mean_entropy": 0.434797}
+22:26:18 INFO   {"trace": "hotpotqa_002.npz", "task": "hotpotqa", "mean_entropy": 0.427263}
+22:26:18 INFO   {"trace": "hotpotqa_003.npz", "task": "hotpotqa", "mean_entropy": 0.418331}
+22:26:18 INFO   {"trace": "hotpotqa_004.npz", "task": "hotpotqa", "mean_entropy": 0.380286}
+22:26:18 INFO   {"trace": "hotpotqa_005.npz", "task": "hotpotqa", "mean_entropy": 0.401843}
+22:26:18 INFO result: {"n_traces": 24, "prompt_len": 768, "gen_len": 256, "dir": "results\\experiments\\smollm2_135m_4060_small\\traces"}
+22:26:18 INFO === [1] done in 291.0s ===
+22:26:25 INFO [2] roofline already done, skipping
+22:26:31 INFO === [3] entropy_phases (fig:entropy_phases) — Attention entropy trajectories per task [measured] ===
+22:26:31 INFO figure entropy_phases.png
+22:26:31 INFO table entropy.csv (4 rows)
+22:26:31 INFO   {"task": "hotpotqa", "n": 6, "e_first50": 0.413789, "e_mid": 0.417581, "e_last50": 0.418962, "slope_per_100": 0.003794, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}
+22:26:31 INFO   {"task": "lcc", "n": 6, "e_first50": 0.370292, "e_mid": 0.384232, "e_last50": 0.387253, "slope_per_100": 0.007207, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}
+22:26:31 INFO   {"task": "multi_news", "n": 6, "e_first50": 0.406943, "e_mid": 0.414469, "e_last50": 0.416587, "slope_per_100": 0.004598, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}
+22:26:31 INFO   {"task": "narrativeqa", "n": 6, "e_first50": 0.430737, "e_mid": 0.453193, "e_last50": 0.459703, "slope_per_100": 0.014719, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}
+22:26:31 INFO result: {"rows": [{"task": "hotpotqa", "n": 6, "e_first50": 0.413789, "e_mid": 0.417581, "e_last50": 0.418962, "slope_per_100": 0.003794, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}, {"task": "lcc", "n": 6, "e_first50": 0.370292, "e_mid": 0.384232, "e_last50": 0.387253, "slope_per_100": 0.007207, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}, {"task": "multi_news", "n": 6, "e_first50": 0.406943, "e_mid": 0.414469, "e_last50": 0.416587, "slope_per_100": 0.004598, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}, {"task": "narrativeqa", "n": 6, "e_first50": 0.430737, "e_mid": 0.453193, "e_last50": 0.459703, "slope_per_100": 0.014719, "n_t1": 0, "median_t1": null, "n_t2": 0, "median_t2": null}]}
+22:26:31 INFO === [3] done in 0.8s ===
+22:26:39 INFO === [4] kstar (tab:kstar, prop:hit) — Evidence-span size k* and hit-rate proposition [measured] ===
+22:26:40 INFO figure kstar.png
+22:26:40 INFO table kstar.csv (4 rows)
+22:26:40 INFO   {"task": "hotpotqa", "n": 6, "kstar_cum_median": 803.0, "iqr_lo": 751.75, "iqr_hi": 818.25, "kstar_oracle_median": 319.0, "t_over_kstar_oracle": 2.808777, "max_dev_from_linear_early": 0.6177, "hr_recency200_anchors_late": 0.874147, "n_phase_II": 0}
+22:26:40 INFO   {"task": "lcc", "n": 6, "kstar_cum_median": 775.5, "iqr_lo": 712.0, "iqr_hi": 799.25, "kstar_oracle_median": 322.5, "t_over_kstar_oracle": 2.778295, "max_dev_from_linear_early": 0.64246, "hr_recency200_anchors_late": 0.874902, "n_phase_II": 0}
+22:26:40 INFO   {"task": "multi_news", "n": 6, "kstar_cum_median": 831.5, "iqr_lo": 772.25, "iqr_hi": 843.5, "kstar_oracle_median": 328.5, "t_over_kstar_oracle": 2.727549, "max_dev_from_linear_early": 0.595581, "hr_recency200_anchors_late": 0.878615, "n_phase_II": 0}
+22:26:40 INFO   {"task": "narrativeqa", "n": 6, "kstar_cum_median": 779.0, "iqr_lo": 762.75, "iqr_hi": 811.0, "kstar_oracle_median": 356.0, "t_over_kstar_oracle": 2.516854, "max_dev_from_linear_early": 0.616799, "hr_recency200_anchors_late": 0.866659, "n_phase_II": 0}
+22:26:40 INFO result: {"rows": [{"task": "hotpotqa", "n": 6, "kstar_cum_median": 803.0, "iqr_lo": 751.75, "iqr_hi": 818.25, "kstar_oracle_median": 319.0, "t_over_kstar_oracle": 2.808777, "max_dev_from_linear_early": 0.6177, "hr_recency200_anchors_late": 0.874147, "n_phase_II": 0}, {"task": "lcc", "n": 6, "kstar_cum_median": 775.5, "iqr_lo": 712.0, "iqr_hi": 799.25, "kstar_oracle_median": 322.5, "t_over_kstar_oracle": 2.778295, "max_dev_from_linear_early": 0.64246, "hr_recency200_anchors_late": 0.874902, "n_phase_II": 0}, {"task": "multi_news", "n": 6, "kstar_cum_median": 831.5, "iqr_lo": 772.25, "iqr_hi": 843.5, "kstar_oracle_median": 328.5, "t_over_kstar_oracle": 2.727549, "max_dev_from_linear_early": 0.595581, "hr_recency200_anchors_late": 0.878615, "n_phase_II": 0}, {"task": "narrativeqa", "n": 6, "kstar_cum_median": 779.0, "iqr_lo": 762.75, "iqr_hi": 811.0, "kstar_oracle_median": 356.0, "t_over_kstar_oracle": 2.516854, "max_dev_from_linear_early": 0.616799, "hr_recency200_anchors_late": 0.866659, "n_phase_II": 0}], "theory_hr_phase3": 0.997852, "note": "middle third used when AEPD never enters Phase II"}
+22:26:40 INFO === [4] done in 1.5s ===
+22:26:47 INFO === [5] optimality_gap (prop:gap) — Optimality gap of retrospective vs phase-aware retention [replay] ===
+22:27:11 INFO figure gap.png
+22:27:11 INFO result: {"nu_mean_l1": 0.353483, "gap_h2o": 0.012191, "gap_memflow": 0.012491, "slope_h2o_per_100": -0.001859, "slope_memflow_per_100": 0.001183}
+22:27:11 INFO === [5] done in 24.6s ===
+22:27:18 INFO === [6] cusum (fig:cusum) — CUSUM view of phase boundaries and threshold sensitivity [measured] ===
+22:27:19 INFO figure cusum.png
+22:27:20 INFO table sensitivity.csv (10 rows)
+22:27:20 INFO   {"two_sided": false, "kappa": 0.15, "delta0": 0.02, "mean_fires": 0.0, "pct_any": 0.0}
+22:27:20 INFO   {"two_sided": false, "kappa": 0.08, "delta0": 0.01, "mean_fires": 0.208333, "pct_any": 16.666667}
+22:27:20 INFO   {"two_sided": false, "kappa": 0.05, "delta0": 0.01, "mean_fires": 0.333333, "pct_any": 25.0}
+22:27:20 INFO   {"two_sided": false, "kappa": 0.03, "delta0": 0.005, "mean_fires": 0.958333, "pct_any": 62.5}
+22:27:20 INFO   {"two_sided": false, "kappa": 0.02, "delta0": 0.002, "mean_fires": 1.625, "pct_any": 87.5}
+22:27:20 INFO   {"two_sided": true, "kappa": 0.15, "delta0": 0.02, "mean_fires": 0.041667, "pct_any": 4.166667}
+22:27:20 INFO   {"two_sided": true, "kappa": 0.08, "delta0": 0.01, "mean_fires": 0.75, "pct_any": 66.666667}
+22:27:20 INFO   {"two_sided": true, "kappa": 0.05, "delta0": 0.01, "mean_fires": 1.125, "pct_any": 75.0}
+22:27:20 INFO   {"two_sided": true, "kappa": 0.03, "delta0": 0.005, "mean_fires": 1.875, "pct_any": 100.0}
+22:27:20 INFO   {"two_sided": true, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}
+22:27:20 INFO result: {"sensitivity": [{"two_sided": false, "kappa": 0.15, "delta0": 0.02, "mean_fires": 0.0, "pct_any": 0.0}, {"two_sided": false, "kappa": 0.08, "delta0": 0.01, "mean_fires": 0.208333, "pct_any": 16.666667}, {"two_sided": false, "kappa": 0.05, "delta0": 0.01, "mean_fires": 0.333333, "pct_any": 25.0}, {"two_sided": false, "kappa": 0.03, "delta0": 0.005, "mean_fires": 0.958333, "pct_any": 62.5}, {"two_sided": false, "kappa": 0.02, "delta0": 0.002, "mean_fires": 1.625, "pct_any": 87.5}, {"two_sided": true, "kappa": 0.15, "delta0": 0.02, "mean_fires": 0.041667, "pct_any": 4.166667}, {"two_sided": true, "kappa": 0.08, "delta0": 0.01, "mean_fires": 0.75, "pct_any": 66.666667}, {"two_sided": true, "kappa": 0.05, "delta0": 0.01, "mean_fires": 1.125, "pct_any": 75.0}, {"two_sided": true, "kappa": 0.03, "delta0": 0.005, "mean_fires": 1.875, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}]}
+22:27:20 INFO === [6] done in 2.3s ===
+22:27:26 INFO === [7] tier_residency (fig:tier-residency) — Tier residency over time [replay] ===
+22:27:38 INFO figure tier_residency.png
+22:27:38 INFO result: {"recorded": {"mean_tokens": [460.0, 50.058594, 128.234375], "promoted": 143, "prefetch_hits": 0}, "synthetic": {"mean_tokens": [257.76, 65.583333, 124.67], "promoted": 99, "prefetch_hits": 0}}
+22:27:38 INFO === [7] done in 11.2s ===
+22:27:44 INFO === [8] policy_compare (fig:policy_compare) — Retention policies at matched budget [replay] ===
+22:29:02 INFO figure policy_compare.png
+22:29:02 INFO table policies.csv (5 rows)
+22:29:02 INFO   {"m_max_frac": 0.2, "hbm_frac": 0.227552, "memflow": 0.888046, "h2o": 0.887585, "streaming": 0.770006, "oracle": 0.912832}
+22:29:02 INFO   {"m_max_frac": 0.3, "hbm_frac": 0.342443, "memflow": 0.922996, "h2o": 0.923773, "streaming": 0.805859, "oracle": 0.942332}
+22:29:02 INFO   {"m_max_frac": 0.45, "hbm_frac": 0.513107, "memflow": 0.956244, "h2o": 0.956544, "streaming": 0.853024, "oracle": 0.968735}
+22:29:02 INFO   {"m_max_frac": 0.6, "hbm_frac": 0.684886, "memflow": 0.978427, "h2o": 0.978468, "streaming": 0.889059, "oracle": 0.985105}
+22:29:02 INFO   {"m_max_frac": 0.8, "hbm_frac": 0.907997, "memflow": 0.995946, "h2o": 0.995757, "streaming": 0.950961, "oracle": 0.997263}
+22:29:02 INFO result: {"rows": [{"m_max_frac": 0.2, "hbm_frac": 0.227552, "memflow": 0.888046, "h2o": 0.887585, "streaming": 0.770006, "oracle": 0.912832}, {"m_max_frac": 0.3, "hbm_frac": 0.342443, "memflow": 0.922996, "h2o": 0.923773, "streaming": 0.805859, "oracle": 0.942332}, {"m_max_frac": 0.45, "hbm_frac": 0.513107, "memflow": 0.956244, "h2o": 0.956544, "streaming": 0.853024, "oracle": 0.968735}, {"m_max_frac": 0.6, "hbm_frac": 0.684886, "memflow": 0.978427, "h2o": 0.978468, "streaming": 0.889059, "oracle": 0.985105}, {"m_max_frac": 0.8, "hbm_frac": 0.907997, "memflow": 0.995946, "h2o": 0.995757, "streaming": 0.950961, "oracle": 0.997263}]}
+22:29:02 INFO === [8] done in 78.4s ===
+22:29:08 INFO === [9] phase_stats (tab:phase-g128) — Phase-boundary statistics at G=128 [measured] ===
+22:29:09 INFO table phase_stats.csv (10 rows)
+22:29:09 INFO   {"basis": "reference", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "reference", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO   {"basis": "aepd", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}
+22:29:09 INFO result: {"rows": [{"basis": "reference", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "all", "n": 24, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "hotpotqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "lcc", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "multi_news", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "reference", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}, {"basis": "aepd", "group": "narrativeqa", "n": 6, "median_t1": null, "median_t2": null, "pct_II_by_128": 0.0, "pct_III_by_128": 0.0}]}
+22:29:09 INFO === [9] done in 0.6s ===
+22:29:15 INFO === [10] acc_longbench (tab:accuracy) — LongBench QA accuracy (closed loop) [measured] ===
+22:29:15 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:29:45 INFO longbench qasper-0 (1.7s) full=20 streaming=22 h2o=16 snapkv=16 quest=16 kivi=15 memflow=15 memflow_iso=15
+22:29:46 INFO longbench qasper-1 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:47 INFO longbench qasper-2 (1.3s) full=10 streaming=10 h2o=10 snapkv=10 quest=10 kivi=10 memflow=10 memflow_iso=10
+22:29:49 INFO longbench hotpotqa-0 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:50 INFO longbench hotpotqa-1 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:51 INFO longbench hotpotqa-2 (1.4s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:53 INFO longbench multifieldqa_en-0 (1.4s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:54 INFO longbench multifieldqa_en-1 (1.3s) full=10 streaming=10 h2o=10 snapkv=10 quest=10 kivi=0 memflow=10 memflow_iso=10
+22:29:55 INFO longbench multifieldqa_en-2 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:57 INFO longbench triviaqa-0 (1.3s) full=29 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:58 INFO longbench triviaqa-1 (1.4s) full=0 streaming=0 h2o=24 snapkv=12 quest=0 kivi=0 memflow=40 memflow_iso=40
+22:30:00 INFO longbench triviaqa-2 (1.4s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:00 INFO table longbench.csv (7 rows)
+22:30:00 INFO   {"method": "full", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.123457, "triviaqa": 9.52381, "avg": 5.705467, "peak_frac": 1.0}
+22:30:00 INFO   {"method": "streaming", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.672783, "triviaqa": 0.0, "avg": 3.461847, "peak_frac": 0.299856}
+22:30:00 INFO   {"method": "h2o", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 7.843137, "avg": 4.962339, "peak_frac": 0.299856}
+22:30:00 INFO   {"method": "snapkv", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 4.166667, "avg": 4.043221, "peak_frac": 0.299856}
+22:30:00 INFO   {"method": "quest", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 0.0, "avg": 3.001555, "peak_frac": 0.288815}
+22:30:00 INFO   {"method": "kivi", "hotpotqa": 0.0, "multifieldqa_en": 0.0, "qasper": 8.297872, "triviaqa": 0.0, "avg": 2.074468, "peak_frac": 1.0}
+22:30:00 INFO   {"method": "memflow", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.351254, "triviaqa": 13.333333, "avg": 6.214798, "peak_frac": 0.450244}
+22:30:00 INFO figure longbench.png
+22:30:00 INFO result: {"n": 12, "table": [{"method": "full", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.123457, "triviaqa": 9.52381, "avg": 5.705467, "peak_frac": 1.0}, {"method": "streaming", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.672783, "triviaqa": 0.0, "avg": 3.461847, "peak_frac": 0.299856}, {"method": "h2o", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 7.843137, "avg": 4.962339, "peak_frac": 0.299856}, {"method": "snapkv", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 4.166667, "avg": 4.043221, "peak_frac": 0.299856}, {"method": "quest", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 0.0, "avg": 3.001555, "peak_frac": 0.288815}, {"method": "kivi", "hotpotqa": 0.0, "multifieldqa_en": 0.0, "qasper": 8.297872, "triviaqa": 0.0, "avg": 2.074468, "peak_frac": 1.0}, {"method": "memflow", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.351254, "triviaqa": 13.333333, "avg": 6.214798, "peak_frac": 0.450244}], "memflow_transitions": 0, "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"}
+22:30:00 INFO === [10] done in 44.2s ===
+22:30:06 INFO [11] acc_retrieval already done, skipping
+22:30:12 INFO === [12] acc_summarization (tab:scrolls) — Summarization ROUGE-L (LongBench splits) [measured] ===
+22:30:12 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:30:43 INFO summ gov_report-0 (2.9s) full=13 streaming=14 h2o=17 snapkv=15 quest=16 kivi=4 memflow=15 memflow_iso=16
+22:30:46 INFO summ gov_report-1 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:49 INFO summ gov_report-2 (2.7s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:51 INFO summ qmsum-0 (2.5s) full=16 streaming=18 h2o=12 snapkv=12 quest=13 kivi=12 memflow=12 memflow_iso=13
+22:30:54 INFO summ qmsum-1 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:56 INFO summ qmsum-2 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:59 INFO summ multi_news-0 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:31:01 INFO summ multi_news-1 (2.5s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:31:04 INFO summ multi_news-2 (2.8s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:31:04 INFO table summarization.csv (7 rows)
+22:31:04 INFO   {"method": "full", "gov_report": 4.166667, "multi_news": 0.0, "qmsum": 5.376344, "avg": 3.181004, "peak_frac": 1.0}
+22:31:04 INFO   {"method": "streaming", "gov_report": 4.590164, "multi_news": 0.0, "qmsum": 5.96206, "avg": 3.517408, "peak_frac": 0.299724}
+22:31:04 INFO   {"method": "h2o", "gov_report": 5.664488, "multi_news": 0.0, "qmsum": 3.921569, "avg": 3.195352, "peak_frac": 0.299724}
+22:31:04 INFO   {"method": "snapkv", "gov_report": 5.010893, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.977487, "peak_frac": 0.299724}
+22:31:04 INFO   {"method": "quest", "gov_report": 5.411255, "multi_news": 0.0, "qmsum": 4.336043, "avg": 3.2491, "peak_frac": 0.294208}
+22:31:04 INFO   {"method": "kivi", "gov_report": 1.444043, "multi_news": 0.0, "qmsum": 4.093567, "avg": 1.84587, "peak_frac": 1.0}
+22:31:04 INFO   {"method": "memflow", "gov_report": 4.840484, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.920684, "peak_frac": 0.450199}
+22:31:04 INFO figure summarization.png
+22:31:04 INFO result: {"n": 9, "table": [{"method": "full", "gov_report": 4.166667, "multi_news": 0.0, "qmsum": 5.376344, "avg": 3.181004, "peak_frac": 1.0}, {"method": "streaming", "gov_report": 4.590164, "multi_news": 0.0, "qmsum": 5.96206, "avg": 3.517408, "peak_frac": 0.299724}, {"method": "h2o", "gov_report": 5.664488, "multi_news": 0.0, "qmsum": 3.921569, "avg": 3.195352, "peak_frac": 0.299724}, {"method": "snapkv", "gov_report": 5.010893, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.977487, "peak_frac": 0.299724}, {"method": "quest", "gov_report": 5.411255, "multi_news": 0.0, "qmsum": 4.336043, "avg": 3.2491, "peak_frac": 0.294208}, {"method": "kivi", "gov_report": 1.444043, "multi_news": 0.0, "qmsum": 4.093567, "avg": 1.84587, "peak_frac": 1.0}, {"method": "memflow", "gov_report": 4.840484, "multi_news": 0.0, "qmsum": 3.921569, "avg": 2.920684, "peak_frac": 0.450199}], "memflow_transitions": 0, "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"}
+22:31:04 INFO === [12] done in 51.9s ===
+22:31:11 INFO === [13] iso_peak (tab:iso-peak) — Iso-peak-HBM accuracy [measured] ===
+22:31:11 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:31:40 INFO table iso_peak.csv (5 rows)
+22:31:40 INFO   {"method": "full", "peak_frac": 1.0, "longbench": 5.705467, "niah-1024": 100.0, "niah-2048": 75.0}
+22:31:40 INFO   {"method": "h2o", "peak_frac": 0.299856, "longbench": 4.962339, "niah-1024": 16.666667, "niah-2048": 50.0}
+22:31:40 INFO   {"method": "snapkv", "peak_frac": 0.299856, "longbench": 4.043221, "niah-1024": 83.333333, "niah-2048": 50.0}
+22:31:40 INFO   {"method": "memflow", "peak_frac": 0.450244, "longbench": 6.214798, "niah-1024": 66.666667, "niah-2048": 75.0}
+22:31:40 INFO   {"method": "memflow_iso", "peak_frac": 0.299856, "longbench": 6.201452, "niah-1024": 33.333333, "niah-2048": 50.0}
+22:31:40 INFO result: {"table": [{"method": "full", "peak_frac": 1.0, "longbench": 5.705467, "niah-1024": 100.0, "niah-2048": 75.0}, {"method": "h2o", "peak_frac": 0.299856, "longbench": 4.962339, "niah-1024": 16.666667, "niah-2048": 50.0}, {"method": "snapkv", "peak_frac": 0.299856, "longbench": 4.043221, "niah-1024": 83.333333, "niah-2048": 50.0}, {"method": "memflow", "peak_frac": 0.450244, "longbench": 6.214798, "niah-1024": 66.666667, "niah-2048": 75.0}, {"method": "memflow_iso", "peak_frac": 0.299856, "longbench": 6.201452, "niah-1024": 33.333333, "niah-2048": 50.0}]}
+22:31:40 INFO === [13] done in 28.9s ===
+22:31:47 INFO === [14] scaling (fig:throughput_scaling) — Footprint, throughput and scaling vs context [measured+modeled] ===
+22:31:47 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+22:32:39 INFO table measured.csv (16 rows)
+22:32:39 INFO   {"S": 512, "method": "full", "resident_tokens": 512, "peak_kv_mb": 11.79648, "step_ms": 28.652875, "decode_tok_s": 34.900512, "e2e_tok_s": 34.575319}
+22:32:39 INFO   {"S": 512, "method": "h2o", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 27.8436, "decode_tok_s": 35.914896, "e2e_tok_s": 35.570618}
+22:32:39 INFO   {"S": 512, "method": "snapkv", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 28.71725, "decode_tok_s": 34.822276, "e2e_tok_s": 34.498532}
+22:32:39 INFO   {"S": 512, "method": "memflow", "resident_tokens": 201, "peak_kv_mb": 4.64256, "step_ms": 31.851425, "decode_tok_s": 31.39577, "e2e_tok_s": 31.132363}
+22:32:39 INFO   {"S": 1024, "method": "full", "resident_tokens": 1024, "peak_kv_mb": 23.59296, "step_ms": 28.27455, "decode_tok_s": 35.367495, "e2e_tok_s": 35.080705}
+22:32:39 INFO   {"S": 1024, "method": "h2o", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.8422, "decode_tok_s": 34.671419, "e2e_tok_s": 34.395762}
+22:32:39 INFO   {"S": 1024, "method": "snapkv", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.439275, "decode_tok_s": 35.16264, "e2e_tok_s": 34.87915}
+22:32:39 INFO   {"S": 1024, "method": "memflow", "resident_tokens": 403, "peak_kv_mb": 9.28512, "step_ms": 28.24645, "decode_tok_s": 35.402679, "e2e_tok_s": 35.11532}
+22:32:39 INFO   {"S": 2048, "method": "full", "resident_tokens": 2048, "peak_kv_mb": 47.18592, "step_ms": 28.044875, "decode_tok_s": 35.657139, "e2e_tok_s": 35.114357}
+22:32:39 INFO   {"S": 2048, "method": "h2o", "resident_tokens": 614, "peak_kv_mb": 14.155776, "step_ms": 27.970825, "decode_tok_s": 35.751538, "e2e_tok_s": 35.2059}
+22:32:39 INFO   {"S": 2048, "method": "snapkv", "resident_tokens": 614, "peak_kv_mb": 14.155776, "step_ms": 27.939575, "decode_tok_s": 35.791525, "e2e_tok_s": 35.244676}
+22:32:39 INFO   {"S": 2048, "method": "memflow", "resident_tokens": 806, "peak_kv_mb": 18.57024, "step_ms": 28.298425, "decode_tok_s": 35.337656, "e2e_tok_s": 34.804484}
+22:32:39 INFO   {"S": 4096, "method": "full", "resident_tokens": 4096, "peak_kv_mb": 94.37184, "step_ms": 28.1896, "decode_tok_s": 35.474076, "e2e_tok_s": 34.300165}
+22:32:39 INFO   {"S": 4096, "method": "h2o", "resident_tokens": 1228, "peak_kv_mb": 28.311552, "step_ms": 38.422775, "decode_tok_s": 26.026231, "e2e_tok_s": 25.388731}
+22:32:39 INFO   {"S": 4096, "method": "snapkv", "resident_tokens": 1228, "peak_kv_mb": 28.311552, "step_ms": 28.121825, "decode_tok_s": 35.55957, "e2e_tok_s": 34.380088}
+22:32:39 INFO   {"S": 4096, "method": "memflow", "resident_tokens": 1612, "peak_kv_mb": 37.14048, "step_ms": 32.57575, "decode_tok_s": 30.697682, "e2e_tok_s": 29.814676}
+22:32:41 INFO figure scaling.png
+22:32:41 INFO table modeled_2xA100.csv (24 rows)
+22:32:41 INFO   {"S": 4096, "method": "full", "peak_kv_gb_per_gpu": 2.147484, "tok_s": 1576.745581, "step_ms": 5.073742}
+22:32:41 INFO   {"S": 4096, "method": "h2o", "peak_kv_gb_per_gpu": 0.644245, "tok_s": 1850.942428, "step_ms": 4.322123}
+22:32:41 INFO   {"S": 4096, "method": "snapkv", "peak_kv_gb_per_gpu": 0.644245, "tok_s": 1850.942428, "step_ms": 4.322123}
+22:32:41 INFO   {"S": 4096, "method": "memflow", "peak_kv_gb_per_gpu": 0.845152, "tok_s": 1675.850906, "step_ms": 4.773694}
+22:32:41 INFO   {"S": 8192, "method": "full", "peak_kv_gb_per_gpu": 4.294967, "tok_s": 1301.34547, "step_ms": 6.147484}
+22:32:41 INFO   {"S": 8192, "method": "h2o", "peak_kv_gb_per_gpu": 1.28849, "tok_s": 1722.561975, "step_ms": 4.644245}
+22:32:41 INFO   {"S": 8192, "method": "snapkv", "peak_kv_gb_per_gpu": 1.28849, "tok_s": 1722.561975, "step_ms": 4.644245}
+22:32:41 INFO   {"S": 8192, "method": "memflow", "peak_kv_gb_per_gpu": 1.690305, "tok_s": 1539.565739, "step_ms": 5.19627}
+22:32:41 INFO   {"S": 16384, "method": "full", "peak_kv_gb_per_gpu": 8.589935, "tok_s": 964.44021, "step_ms": 8.294967}
+22:32:41 INFO   {"S": 16384, "method": "h2o", "peak_kv_gb_per_gpu": 2.57698, "tok_s": 1512.719078, "step_ms": 5.28849}
+22:32:41 INFO   {"S": 16384, "method": "snapkv", "peak_kv_gb_per_gpu": 2.57698, "tok_s": 1512.719078, "step_ms": 5.28849}
+22:32:41 INFO   {"S": 16384, "method": "memflow", "peak_kv_gb_per_gpu": 3.380609, "tok_s": 1324.191395, "step_ms": 6.041423}
+22:32:41 INFO   {"S": 32768, "method": "full", "peak_kv_gb_per_gpu": 17.179869, "tok_s": 635.428242, "step_ms": 12.589935}
+22:32:41 INFO   {"S": 32768, "method": "h2o", "peak_kv_gb_per_gpu": 5.153961, "tok_s": 1216.363672, "step_ms": 6.57698}
+22:32:41 INFO   {"S": 32768, "method": "snapkv", "peak_kv_gb_per_gpu": 5.153961, "tok_s": 1216.363672, "step_ms": 6.57698}
+22:32:41 INFO   {"S": 32768, "method": "memflow", "peak_kv_gb_per_gpu": 6.761218, "tok_s": 1034.697648, "step_ms": 7.731727}
+22:32:41 INFO   {"S": 65536, "method": "full", "peak_kv_gb_per_gpu": 34.359738, "tok_s": 377.717158, "step_ms": 21.179869}
+22:32:41 INFO   {"S": 65536, "method": "h2o", "peak_kv_gb_per_gpu": 10.307922, "tok_s": 873.938639, "step_ms": 9.153961}
+22:32:41 INFO   {"S": 65536, "method": "snapkv", "peak_kv_gb_per_gpu": 10.307922, "tok_s": 873.938639, "step_ms": 9.153961}
+22:32:41 INFO   {"S": 65536, "method": "memflow", "peak_kv_gb_per_gpu": 13.522436, "tok_s": 719.920618, "step_ms": 11.112336}
+22:32:41 INFO   {"S": 131072, "method": "full", "peak_kv_gb_per_gpu": 68.719477, "tok_s": 205.490886, "step_ms": 34.064771}
+22:32:41 INFO   {"S": 131072, "method": "h2o", "peak_kv_gb_per_gpu": 20.615843, "tok_s": 559.130828, "step_ms": 14.307922}
+22:32:41 INFO   {"S": 131072, "method": "snapkv", "peak_kv_gb_per_gpu": 20.615843, "tok_s": 559.130828, "step_ms": 14.307922}
+22:32:41 INFO   {"S": 131072, "method": "memflow", "peak_kv_gb_per_gpu": 27.044872, "tok_s": 447.588647, "step_ms": 17.873554}
+22:32:41 INFO result: {"measured": [{"S": 512, "method": "full", "resident_tokens": 512, "peak_kv_mb": 11.79648, "step_ms": 28.652875, "decode_tok_s": 34.900512, "e2e_tok_s": 34.575319}, {"S": 512, "method": "h2o", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 27.8436, "decode_tok_s": 35.914896, "e2e_tok_s": 35.570618}, {"S": 512, "method": "snapkv", "resident_tokens": 153, "peak_kv_mb": 3.538944, "step_ms": 28.71725, "decode_tok_s": 34.822276, "e2e_tok_s": 34.498532}, {"S": 512, "method": "memflow", "resident_tokens": 201, "peak_kv_mb": 4.64256, "step_ms": 31.851425, "decode_tok_s": 31.39577, "e2e_tok_s": 31.132363}, {"S": 1024, "method": "full", "resident_tokens": 1024, "peak_kv_mb": 23.59296, "step_ms": 28.27455, "decode_tok_s": 35.367495, "e2e_tok_s": 35.080705}, {"S": 1024, "method": "h2o", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.8422, "decode_tok_s": 34.671419, "e2e_tok_s": 34.395762}, {"S": 1024, "method": "snapkv", "resident_tokens": 307, "peak_kv_mb": 7.077888, "step_ms": 28.439275, "decode_tok_s": 35.16264, "e2e_tok_s": 34.87915}, {"S": 1024, "method": "memflow", "resident_tokens": 403, "peak_kv_mb": 9.28512, "step_ms": 28.24645, "decode_tok_s": 35.402679, "e2e_tok_s": 35.11532}, {"S": 2048, "method": "full", "resident_tokens": 2048, "peak_kv_mb": 47.18592, "step_ms": 28.044875, "decode_tok_s": 35.657139, "e2e_tok_s": 35.114357}, {"S": 2048, "method": "h2o", "resident_tokens": 614, "peak_kv_mb": 14.155776, "step_ms": 27.970825, "decode_tok_s": 35.751538
+22:32:41 INFO === [14] done in 53.5s ===
+22:32:48 INFO === [15] detector (tab:detector) — Phase-detection accuracy and controller overhead [measured] ===
+22:33:11 INFO table overhead.csv (3 rows)
+22:33:11 INFO   {"context": 1024, "pcrp_ms": 0.620305}
+22:33:11 INFO   {"context": 8192, "pcrp_ms": 3.07675}
+22:33:11 INFO   {"context": 65536, "pcrp_ms": 15.171835}
+22:33:11 INFO table detector.csv (5 rows)
+22:33:11 INFO   {"component": "AEPD", "mae": null, "overhead_ms": 0.008902}
+22:33:11 INFO   {"component": "PPM I->II", "mae": null, "precision": 0.0, "recall": 0.0, "overhead_ms": 3.989145}
+22:33:11 INFO   {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}
+22:33:11 INFO   {"component": "PCRP@8K", "overhead_ms": 3.07675}
+22:33:11 INFO   {"component": "total@8K", "overhead_ms": 7.074797}
+22:33:11 INFO result: {"n_reference_boundaries": 0, "n_aepd_fires": 0, "table": [{"component": "AEPD", "mae": null, "overhead_ms": 0.008902}, {"component": "PPM I->II", "mae": null, "precision": 0.0, "recall": 0.0, "overhead_ms": 3.989145}, {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}, {"component": "PCRP@8K", "overhead_ms": 3.07675}, {"component": "total@8K", "overhead_ms": 7.074797}]}
+22:33:11 INFO === [15] done in 22.8s ===
+22:33:17 INFO === [16] ablation (fig:ablation) — Component ablation [replay+modeled] ===
+22:34:32 INFO figure ablation.png
+22:34:32 INFO table ablation.csv (8 rows)
+22:34:32 INFO   {"variant": "full", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "no_aepd", "coverage": 0.879819, "hbm_reduction": 0.820312, "tok_s": 494.289389, "p95_ms": 21.289353, "stall_ms": 2.010835, "pcie_mb_per_tok": 56.914603}
+22:34:32 INFO   {"variant": "no_aging", "coverage": 0.955572, "hbm_reduction": 0.550781, "tok_s": 341.369182, "p95_ms": 23.435039, "stall_ms": 0.0, "pcie_mb_per_tok": 0.0}
+22:34:32 INFO   {"variant": "no_ppm", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "fixed_w", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 339.624425, "p95_ms": 24.134089, "stall_ms": 0.120393, "pcie_mb_per_tok": 20.761941}
+22:34:32 INFO   {"variant": "no_phase3", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "oracle", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO   {"variant": "oracle_phase", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}
+22:34:32 INFO result: {"table": [{"variant": "full", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "no_aepd", "coverage": 0.879819, "hbm_reduction": 0.820312, "tok_s": 494.289389, "p95_ms": 21.289353, "stall_ms": 2.010835, "pcie_mb_per_tok": 56.914603}, {"variant": "no_aging", "coverage": 0.955572, "hbm_reduction": 0.550781, "tok_s": 341.369182, "p95_ms": 23.435039, "stall_ms": 0.0, "pcie_mb_per_tok": 0.0}, {"variant": "no_ppm", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "fixed_w", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 339.624425, "p95_ms": 24.134089, "stall_ms": 0.120393, "pcie_mb_per_tok": 20.761941}, {"variant": "no_phase3", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "oracle", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}, {"variant": "oracle_phase", "coverage": 0.956244, "hbm_reduction": 0.550781, "tok_s": 338.468568, "p95_ms": 24.483615, "stall_ms": 0.200834, "pcie_mb_per_tok": 13.215061}]}
+22:34:32 INFO === [16] done in 75.0s ===
+22:34:38 INFO === [17] cross_model (tab:crossmodel) — Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+22:34:38 WARNING blocked: pass --extra-models
+22:34:38 INFO === [17] blocked in 0.0s ===
+22:34:44 INFO [18] multimodel already done, skipping
+22:34:50 INFO === [19] hardware (tab:hardware) — Hardware generality (A100/H100/B200/4090) [modeled] ===
+22:35:06 INFO table hardware.csv (4 rows)
+22:35:06 INFO   {"gpu": "A100", "hbm_gb": 80, "tb_s": 2.0, "full_fits": true, "memflow_tok_s": 365.738457, "h2o_tok_s": 436.969319, "gain": 0.836989, "kv_reduction_peak": 0.606445}
+22:35:06 INFO   {"gpu": "H100", "hbm_gb": 80, "tb_s": 3.35, "full_fits": true, "memflow_tok_s": 606.04528, "h2o_tok_s": 731.92361, "gain": 0.828017, "kv_reduction_peak": 0.606445}
+22:35:06 INFO   {"gpu": "B200", "hbm_gb": 180, "tb_s": 8.0, "full_fits": true, "memflow_tok_s": 1395.739828, "h2o_tok_s": 1747.877277, "gain": 0.798534, "kv_reduction_peak": 0.606445}
+22:35:06 INFO   {"gpu": "RTX4090", "hbm_gb": 24, "tb_s": 1.008, "full_fits": false, "memflow_tok_s": 51.077968, "h2o_tok_s": 95.301302, "gain": 0.535963, "kv_reduction_peak": 0.606445}
+22:35:06 INFO result: {"table": [{"gpu": "A100", "hbm_gb": 80, "tb_s": 2.0, "full_fits": true, "memflow_tok_s": 365.738457, "h2o_tok_s": 436.969319, "gain": 0.836989, "kv_reduction_peak": 0.606445}, {"gpu": "H100", "hbm_gb": 80, "tb_s": 3.35, "full_fits": true, "memflow_tok_s": 606.04528, "h2o_tok_s": 731.92361, "gain": 0.828017, "kv_reduction_peak": 0.606445}, {"gpu": "B200", "hbm_gb": 180, "tb_s": 8.0, "full_fits": true, "memflow_tok_s": 1395.739828, "h2o_tok_s": 1747.877277, "gain": 0.798534, "kv_reduction_peak": 0.606445}, {"gpu": "RTX4090", "hbm_gb": 24, "tb_s": 1.008, "full_fits": false, "memflow_tok_s": 51.077968, "h2o_tok_s": 95.301302, "gain": 0.535963, "kv_reduction_peak": 0.606445}], "status_note": "no GPU measurement on this host; analytic roofline model, LLaMA-3-8B geometry; residency from replay"}
+22:35:06 INFO === [19] done in 15.8s ===
+22:35:13 INFO === [20] cluster_cost (tab:cluster, fig:cluster) — Cluster energy, traffic and cost (8xA100) [modeled] ===
+22:35:37 INFO table cluster.csv (9 rows)
+22:35:37 INFO   {"method": "full", "gpu_mj": 2251.320252, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 2251.320252, "tok_s": 1421.388182, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 2.345125, "node_kw_iso_load": 3.73913}
+22:35:37 INFO   {"method": "streaming", "gpu_mj": 453.791949, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 453.791949, "tok_s": 7051.689675, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.4727, "node_kw_iso_load": 1.968692}
+22:35:37 INFO   {"method": "h2o", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}
+22:35:37 INFO   {"method": "snapkv", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}
+22:35:37 INFO   {"method": "quest", "gpu_mj": 1048.729409, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 1048.729409, "tok_s": 3051.311399, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 1.092426, "node_kw_iso_load": 2.554663}
+22:35:37 INFO   {"method": "kivi", "gpu_mj": 614.748365, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 614.748365, "tok_s": 5205.381882, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.640363, "node_kw_iso_load": 2.127223}
+22:35:37 INFO   {"method": "memflow", "gpu_mj": 1093.677716, "dram_mj": 3.067347, "pcie_nvme_mj": 5.194298, "total_mj": 1101.939361, "tok_s": 2925.907654, "host_gpu_gbs": 20.031123, "nvme_gbs": 3.340684, "usd_per_1m": 1.869974, "node_kw_iso_load": 2.598934}
+22:35:37 INFO   {"method": "no_ppm", "gpu_mj": 1093.677716, "dram_mj": 3.067347, "pcie_nvme_mj": 5.194298, "total_mj": 1101.939361, "tok_s": 2925.907654, "host_gpu_gbs": 20.031123, "nvme_gbs": 3.340684, "usd_per_1m": 1.869974, "node_kw_iso_load": 2.598934}
+22:35:37 INFO   {"method": "hbm_only_pcrp", "gpu_mj": 1076.121805, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 1076.121805, "tok_s": 2973.641075, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 1.12096, "node_kw_iso_load": 2.581643}
+22:35:37 INFO figure cluster.png
+22:35:37 INFO result: {"table": [{"method": "full", "gpu_mj": 2251.320252, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 2251.320252, "tok_s": 1421.388182, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 2.345125, "node_kw_iso_load": 3.73913}, {"method": "streaming", "gpu_mj": 453.791949, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 453.791949, "tok_s": 7051.689675, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.4727, "node_kw_iso_load": 1.968692}, {"method": "h2o", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}, {"method": "snapkv", "gpu_mj": 915.396076, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 915.396076, "tok_s": 3495.754554, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.953538, "node_kw_iso_load": 2.42334}, {"method": "quest", "gpu_mj": 1048.729409, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 1048.729409, "tok_s": 3051.311399, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 1.092426, "node_kw_iso_load": 2.554663}, {"method": "kivi", "gpu_mj": 614.748365, "dram_mj": 0.0, "pcie_nvme_mj": 0.0, "total_mj": 614.748365, "tok_s": 5205.381882, "host_gpu_gbs": 0.0, "nvme_gbs": 0.0, "usd_per_1m": 0.640363, "node_kw_iso_load": 2.127223}, {"method": "memflow", "gpu_mj": 1093.677716, "dram_mj": 3.067347, "pcie_nvme_mj": 5.194298, "total_mj": 1101.939361, "tok_s": 2925.907654, "host_gpu_gbs": 20.031123, "nvme_gbs": 3.3
+22:35:37 INFO === [20] done in 24.6s ===
+22:35:43 INFO === [21] cost_sens (tab:cost-sens) — NVMe price sensitivity [modeled] ===
+22:36:08 INFO table cost_sens.csv (4 rows)
+22:36:08 INFO   {"usd_per_tb": 0.0, "memflow": 1.139248, "h2o": 0.953538}
+22:36:08 INFO   {"usd_per_tb": 0.08, "memflow": 1.869974, "h2o": 0.953538}
+22:36:08 INFO   {"usd_per_tb": 0.25, "memflow": 3.422768, "h2o": 0.953538}
+22:36:08 INFO   {"usd_per_tb": 0.5, "memflow": 5.706288, "h2o": 0.953538}
+22:36:08 INFO result: {"table": [{"usd_per_tb": 0.0, "memflow": 1.139248, "h2o": 0.953538}, {"usd_per_tb": 0.08, "memflow": 1.869974, "h2o": 0.953538}, {"usd_per_tb": 0.25, "memflow": 3.422768, "h2o": 0.953538}, {"usd_per_tb": 0.5, "memflow": 5.706288, "h2o": 0.953538}], "parity_usd_per_tb": null}
+22:36:08 INFO === [21] done in 24.4s ===
+22:36:14 INFO === [22] predictors (tab:predictors) — Prefetch predictor comparison [replay+modeled] ===
+22:38:24 INFO table predictors.csv (8 rows)
+22:38:24 INFO   {"predictor": "lstm_lite", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 3869.135059, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}
+22:38:24 INFO   {"predictor": "gru_lite", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 1218.379134, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}
+22:38:24 INFO   {"predictor": "mlp", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 139.879167, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}
+22:38:24 INFO   {"predictor": "hmm", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 5110.882096, "p95_ms": 24.483615, "stall_ms": 0.198258, "p95_rel": 1.0}
+22:38:24 INFO   {"predictor": "threshold_cusum", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 29.808984, "p95_ms": 24.483615, "stall_ms": 0.198526, "p95_rel": 1.0}
+22:38:24 INFO   {"predictor": "fixed_w", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 28.861556, "p95_ms": 24.134089, "stall_ms": 0.120393, "p95_rel": 0.985724}
+22:38:24 INFO   {"predictor": "oracle", "f1": 1.0, "mae_1": 0.0, "mae_2": 0.0, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}
+22:38:24 INFO   {"predictor": "no_ppm", "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}
+22:38:24 INFO result: {"n_reference": 0, "n_aepd_fires": 0, "table": [{"predictor": "lstm_lite", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 3869.135059, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}, {"predictor": "gru_lite", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 1218.379134, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}, {"predictor": "mlp", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 139.879167, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}, {"predictor": "hmm", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 5110.882096, "p95_ms": 24.483615, "stall_ms": 0.198258, "p95_rel": 1.0}, {"predictor": "threshold_cusum", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 29.808984, "p95_ms": 24.483615, "stall_ms": 0.198526, "p95_rel": 1.0}, {"predictor": "fixed_w", "f1": 0.0, "mae_1": null, "mae_2": null, "f1_vs_aepd": 0.0, "us_per_step": 28.861556, "p95_ms": 24.134089, "stall_ms": 0.120393, "p95_rel": 0.985724}, {"predictor": "oracle", "f1": 1.0, "mae_1": 0.0, "mae_2": 0.0, "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}, {"predictor": "no_ppm", "p95_ms": 24.483615, "stall_ms": 0.200834, "p95_rel": 1.0}]}
+22:38:24 INFO === [22] done in 130.4s ===
+22:38:31 INFO === [23] genlen (tab:genlen) — Generation-length sweep [replay+modeled] ===
+22:39:06 INFO figure genlen.png
+22:39:06 INFO table genlen.csv (4 rows)
+22:39:06 INFO   {"G": 32, "memflow_tok_s": 388.276317, "memflow_kv_red": 0.648438, "memflow_cov": 0.946995, "h2o_tok_s": 373.028768, "h2o_kv_red": 0.608668, "h2o_cov": 0.932755, "snapkv_tok_s": 373.028768, "snapkv_kv_red": 0.608668, "snapkv_cov": 0.921284, "gain_vs_h2o": 1.040875}
+22:39:06 INFO   {"G": 64, "memflow_tok_s": 380.349785, "memflow_kv_red": 0.634766, "memflow_cov": 0.947449, "h2o_tok_s": 377.762736, "h2o_kv_red": 0.61649, "h2o_cov": 0.930268, "snapkv_tok_s": 377.762736, "snapkv_kv_red": 0.61649, "snapkv_cov": 0.919697, "gain_vs_h2o": 1.006848}
+22:39:06 INFO   {"G": 128, "memflow_tok_s": 365.738457, "memflow_kv_red": 0.606445, "memflow_cov": 0.950736, "h2o_tok_s": 387.0194, "h2o_kv_red": 0.631231, "h2o_cov": 0.928148, "snapkv_tok_s": 387.0194, "snapkv_kv_red": 0.631231, "snapkv_cov": 0.9199, "gain_vs_h2o": 0.945013}
+22:39:06 INFO   {"G": 256, "memflow_tok_s": 338.468568, "memflow_kv_red": 0.550781, "memflow_cov": 0.956244, "h2o_tok_s": 404.730364, "h2o_kv_red": 0.657557, "h2o_cov": 0.923773, "snapkv_tok_s": 404.730364, "snapkv_kv_red": 0.657557, "snapkv_cov": 0.916212, "gain_vs_h2o": 0.836282}
+22:39:06 INFO result: {"table": [{"G": 32, "memflow_tok_s": 388.276317, "memflow_kv_red": 0.648438, "memflow_cov": 0.946995, "h2o_tok_s": 373.028768, "h2o_kv_red": 0.608668, "h2o_cov": 0.932755, "snapkv_tok_s": 373.028768, "snapkv_kv_red": 0.608668, "snapkv_cov": 0.921284, "gain_vs_h2o": 1.040875}, {"G": 64, "memflow_tok_s": 380.349785, "memflow_kv_red": 0.634766, "memflow_cov": 0.947449, "h2o_tok_s": 377.762736, "h2o_kv_red": 0.61649, "h2o_cov": 0.930268, "snapkv_tok_s": 377.762736, "snapkv_kv_red": 0.61649, "snapkv_cov": 0.919697, "gain_vs_h2o": 1.006848}, {"G": 128, "memflow_tok_s": 365.738457, "memflow_kv_red": 0.606445, "memflow_cov": 0.950736, "h2o_tok_s": 387.0194, "h2o_kv_red": 0.631231, "h2o_cov": 0.928148, "snapkv_tok_s": 387.0194, "snapkv_kv_red": 0.631231, "snapkv_cov": 0.9199, "gain_vs_h2o": 0.945013}, {"G": 256, "memflow_tok_s": 338.468568, "memflow_kv_red": 0.550781, "memflow_cov": 0.956244, "h2o_tok_s": 404.730364, "h2o_kv_red": 0.657557, "h2o_cov": 0.923773, "snapkv_tok_s": 404.730364, "snapkv_kv_red": 0.657557, "snapkv_cov": 0.916212, "gain_vs_h2o": 0.836282}]}
+22:39:06 INFO === [23] done in 35.6s ===
+22:39:13 INFO === [24] decode_sens (tab:decode-sens) — Decoding-setting sensitivity (temperature, batch) [measured+modeled] ===
+22:39:13 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:39:46 INFO recorded lcc_000.npz E=0.417 (5.5s)
+22:39:51 INFO recorded lcc_001.npz E=0.377 (4.7s)
+22:39:57 INFO recorded hotpotqa_000.npz E=0.438 (5.3s)
+22:40:02 INFO recorded hotpotqa_001.npz E=0.421 (5.1s)
+22:40:07 INFO recorded lcc_000.npz E=0.410 (5.1s)
+22:40:13 INFO recorded lcc_001.npz E=0.368 (5.7s)
+22:40:18 INFO recorded hotpotqa_000.npz E=0.426 (5.9s)
+22:40:24 INFO recorded hotpotqa_001.npz E=0.419 (5.3s)
+22:40:37 INFO table decode_sens.csv (6 rows)
+22:40:37 INFO   {"setting": "greedy", "B": 8, "mae": null, "coverage": 0.953939, "memflow_tok_s": 366.443168, "h2o_tok_s": 436.969319, "gain": 0.838602}
+22:40:37 INFO   {"setting": "greedy", "B": 1, "mae": null, "coverage": 0.953939, "memflow_tok_s": 100.006426, "h2o_tok_s": 107.660123, "gain": 0.928909}
+22:40:37 INFO   {"setting": "greedy", "B": 4, "mae": null, "coverage": 0.953939, "memflow_tok_s": 265.42323, "h2o_tok_s": 304.090918, "gain": 0.872842}
+22:40:37 INFO   {"setting": "greedy", "B": 16, "mae": null, "coverage": 0.953939, "memflow_tok_s": 452.566439, "h2o_tok_s": 559.130828, "gain": 0.809411}
+22:40:37 INFO   {"setting": "T=0.7,p=0.9", "B": 8, "mae": null, "coverage": 0.946027, "memflow_tok_s": 335.173001, "h2o_tok_s": 436.969319, "gain": 0.76704}
+22:40:37 INFO   {"setting": "T=1.0,p=0.9", "B": 8, "mae": null, "coverage": 0.948587, "memflow_tok_s": 335.560035, "h2o_tok_s": 436.969319, "gain": 0.767926}
+22:40:37 INFO result: {"table": [{"setting": "greedy", "B": 8, "mae": null, "coverage": 0.953939, "memflow_tok_s": 366.443168, "h2o_tok_s": 436.969319, "gain": 0.838602}, {"setting": "greedy", "B": 1, "mae": null, "coverage": 0.953939, "memflow_tok_s": 100.006426, "h2o_tok_s": 107.660123, "gain": 0.928909}, {"setting": "greedy", "B": 4, "mae": null, "coverage": 0.953939, "memflow_tok_s": 265.42323, "h2o_tok_s": 304.090918, "gain": 0.872842}, {"setting": "greedy", "B": 16, "mae": null, "coverage": 0.953939, "memflow_tok_s": 452.566439, "h2o_tok_s": 559.130828, "gain": 0.809411}, {"setting": "T=0.7,p=0.9", "B": 8, "mae": null, "coverage": 0.946027, "memflow_tok_s": 335.173001, "h2o_tok_s": 436.969319, "gain": 0.76704}, {"setting": "T=1.0,p=0.9", "B": 8, "mae": null, "coverage": 0.948587, "memflow_tok_s": 335.560035, "h2o_tok_s": 436.969319, "gain": 0.767926}], "not_run": ["beam=4"]}
+22:40:37 INFO === [24] done in 84.1s ===

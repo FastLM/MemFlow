@@ -1,0 +1,47 @@
+20:43:43 INFO === [11] acc_retrieval (tab:accuracy) — RULER-style multi-key retrieval accuracy [measured] ===
+20:43:43 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:44:13 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 169, in acc_retrieval
+    return _acc(c, niah(c), "retrieval", "Multi-key needle retrieval")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 139, in niah
+    return _cached_eval(c, "niah", niah_items(c, c.s["niah"], c.s["n_niah"]), METHODS, 12)
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:44:13 INFO === [11] failed in 30.1s ===
+21:21:17 INFO === [11] acc_retrieval (tab:accuracy) — RULER-style multi-key retrieval accuracy [measured] ===
+21:21:17 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:21:47 INFO niah niah1024-0 (1.5s) full=100 streaming=0 h2o=0 snapkv=100 quest=100 kivi=0 memflow=0 memflow_iso=0
+21:21:47 INFO niah niah1024-1 (0.6s) full=100 streaming=100 h2o=0 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=100
+21:21:48 INFO niah niah1024-2 (0.5s) full=100 streaming=100 h2o=100 snapkv=100 quest=100 kivi=100 memflow=100 memflow_iso=100
+21:21:48 INFO niah niah1024-3 (0.5s) full=100 streaming=0 h2o=0 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=0
+21:21:49 INFO niah niah1024-4 (0.7s) full=100 streaming=0 h2o=0 snapkv=0 quest=100 kivi=0 memflow=0 memflow_iso=0
+21:21:50 INFO niah niah1024-5 (0.6s) full=100 streaming=0 h2o=0 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=0
+21:21:50 INFO niah niah2048-0 (0.8s) full=100 streaming=0 h2o=100 snapkv=100 quest=100 kivi=100 memflow=100 memflow_iso=100
+21:21:51 INFO niah niah2048-1 (0.7s) full=100 streaming=0 h2o=100 snapkv=100 quest=100 kivi=0 memflow=100 memflow_iso=100
+21:21:52 INFO niah niah2048-2 (0.7s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+21:21:53 INFO niah niah2048-3 (0.8s) full=100 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=100 memflow_iso=0
+21:21:53 INFO table retrieval.csv (7 rows)
+21:21:53 INFO   {"method": "full", "niah-1024": 100.0, "niah-2048": 75.0, "avg": 87.5, "peak_frac": 1.0}
+21:21:53 INFO   {"method": "streaming", "niah-1024": 33.333333, "niah-2048": 0.0, "avg": 16.666667, "peak_frac": 0.299946}
+21:21:53 INFO   {"method": "h2o", "niah-1024": 16.666667, "niah-2048": 50.0, "avg": 33.333333, "peak_frac": 0.299946}
+21:21:53 INFO   {"method": "snapkv", "niah-1024": 83.333333, "niah-2048": 50.0, "avg": 66.666667, "peak_frac": 0.299946}
+21:21:53 INFO   {"method": "quest", "niah-1024": 100.0, "niah-2048": 50.0, "avg": 75.0, "peak_frac": 0.297704}
+21:21:53 INFO   {"method": "kivi", "niah-1024": 16.666667, "niah-2048": 25.0, "avg": 20.833333, "peak_frac": 1.0}
+21:21:53 INFO   {"method": "memflow", "niah-1024": 66.666667, "niah-2048": 75.0, "avg": 70.833333, "peak_frac": 0.450018}
+21:21:53 INFO figure retrieval.png
+21:21:53 INFO result: {"n": 10, "table": [{"method": "full", "niah-1024": 100.0, "niah-2048": 75.0, "avg": 87.5, "peak_frac": 1.0}, {"method": "streaming", "niah-1024": 33.333333, "niah-2048": 0.0, "avg": 16.666667, "peak_frac": 0.299946}, {"method": "h2o", "niah-1024": 16.666667, "niah-2048": 50.0, "avg": 33.333333, "peak_frac": 0.299946}, {"method": "snapkv", "niah-1024": 83.333333, "niah-2048": 50.0, "avg": 66.666667, "peak_frac": 0.299946}, {"method": "quest", "niah-1024": 100.0, "niah-2048": 50.0, "avg": 75.0, "peak_frac": 0.297704}, {"method": "kivi", "niah-1024": 16.666667, "niah-2048": 25.0, "avg": 20.833333, "peak_frac": 1.0}, {"method": "memflow", "niah-1024": 66.666667, "niah-2048": 75.0, "avg": 70.833333, "peak_frac": 0.450018}], "memflow_transitions": 0, "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"}
+21:21:53 INFO === [11] done in 35.4s ===

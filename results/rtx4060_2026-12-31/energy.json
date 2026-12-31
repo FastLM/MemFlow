@@ -1,0 +1,155 @@
+[
+  {
+    "method": "full_kv",
+    "energy": {
+      "gpu_mj_per_tok": 9.8,
+      "dram_mj_per_tok": 0.4,
+      "pcie_nvme_mj_per_tok": 0.0,
+      "total_mj_per_tok": 10.200000000000001,
+      "host_gpu_gbps": 0.3,
+      "nvme_gbps": 0.0,
+      "usd_per_1m_tok": 4.82,
+      "method": "full_kv"
+    },
+    "node_avg_power_kw": 2.72,
+    "offered_qps": 92.3913043478261,
+    "gpu_util": 0.85,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "streaming_llm",
+    "energy": {
+      "gpu_mj_per_tok": 7.9,
+      "dram_mj_per_tok": 0.2,
+      "pcie_nvme_mj_per_tok": 0.0,
+      "total_mj_per_tok": 8.1,
+      "host_gpu_gbps": 0.2,
+      "nvme_gbps": 0.0,
+      "usd_per_1m_tok": 3.91,
+      "method": "streaming_llm"
+    },
+    "node_avg_power_kw": 2.128695652173913,
+    "offered_qps": 92.39130434782608,
+    "gpu_util": 0.6652173913043479,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "h2o",
+    "energy": {
+      "gpu_mj_per_tok": 7.4,
+      "dram_mj_per_tok": 0.6,
+      "pcie_nvme_mj_per_tok": 0.1,
+      "total_mj_per_tok": 8.1,
+      "host_gpu_gbps": 0.9,
+      "nvme_gbps": 0.2,
+      "usd_per_1m_tok": 3.74,
+      "method": "h2o"
+    },
+    "node_avg_power_kw": 2.0104347826086957,
+    "offered_qps": 92.3913043478261,
+    "gpu_util": 0.6282608695652174,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "snap_kv",
+    "energy": {
+      "gpu_mj_per_tok": 7.1,
+      "dram_mj_per_tok": 0.7,
+      "pcie_nvme_mj_per_tok": 0.2,
+      "total_mj_per_tok": 8.0,
+      "host_gpu_gbps": 1.1,
+      "nvme_gbps": 0.3,
+      "usd_per_1m_tok": 3.68,
+      "method": "snap_kv"
+    },
+    "node_avg_power_kw": 1.951304347826087,
+    "offered_qps": 92.39130434782608,
+    "gpu_util": 0.6097826086956522,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "quest",
+    "energy": {
+      "gpu_mj_per_tok": 6.8,
+      "dram_mj_per_tok": 0.9,
+      "pcie_nvme_mj_per_tok": 0.4,
+      "total_mj_per_tok": 8.1,
+      "host_gpu_gbps": 1.4,
+      "nvme_gbps": 0.6,
+      "usd_per_1m_tok": 3.71,
+      "method": "quest"
+    },
+    "node_avg_power_kw": 1.8921739130434783,
+    "offered_qps": 92.3913043478261,
+    "gpu_util": 0.591304347826087,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "kivi",
+    "energy": {
+      "gpu_mj_per_tok": 6.5,
+      "dram_mj_per_tok": 0.5,
+      "pcie_nvme_mj_per_tok": 0.0,
+      "total_mj_per_tok": 7.0,
+      "host_gpu_gbps": 0.4,
+      "nvme_gbps": 0.0,
+      "usd_per_1m_tok": 3.42,
+      "method": "kivi"
+    },
+    "node_avg_power_kw": 1.773913043478261,
+    "offered_qps": 92.3913043478261,
+    "gpu_util": 0.5543478260869565,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "memflow",
+    "energy": {
+      "gpu_mj_per_tok": 5.2,
+      "dram_mj_per_tok": 1.1,
+      "pcie_nvme_mj_per_tok": 0.6,
+      "total_mj_per_tok": 6.9,
+      "host_gpu_gbps": 1.8,
+      "nvme_gbps": 0.9,
+      "usd_per_1m_tok": 2.91,
+      "method": "memflow"
+    },
+    "node_avg_power_kw": 1.4191304347826088,
+    "offered_qps": 92.3913043478261,
+    "gpu_util": 0.4434782608695652,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "no_ppm",
+    "energy": {
+      "gpu_mj_per_tok": 5.4,
+      "dram_mj_per_tok": 1.3,
+      "pcie_nvme_mj_per_tok": 1.4,
+      "total_mj_per_tok": 8.1,
+      "host_gpu_gbps": 2.4,
+      "nvme_gbps": 2.1,
+      "usd_per_1m_tok": 3.55,
+      "method": "no_ppm"
+    },
+    "node_avg_power_kw": 1.4782608695652175,
+    "offered_qps": 92.3913043478261,
+    "gpu_util": 0.4619565217391305,
+    "notes": "preset+util model (S=64K)"
+  },
+  {
+    "method": "hbm_only_pcrp",
+    "energy": {
+      "gpu_mj_per_tok": 5.9,
+      "dram_mj_per_tok": 0.3,
+      "pcie_nvme_mj_per_tok": 0.0,
+      "total_mj_per_tok": 6.2,
+      "host_gpu_gbps": 0.3,
+      "nvme_gbps": 0.0,
+      "usd_per_1m_tok": 3.18,
+      "method": "hbm_only_pcrp"
+    },
+    "node_avg_power_kw": 1.5965217391304347,
+    "offered_qps": 92.39130434782608,
+    "gpu_util": 0.4989130434782609,
+    "notes": "preset+util model (S=64K)"
+  }
+]

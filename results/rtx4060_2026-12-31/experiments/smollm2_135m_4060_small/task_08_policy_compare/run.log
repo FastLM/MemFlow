@@ -1,0 +1,16 @@
+20:42:55 INFO === [8] policy_compare (fig:policy_compare) ¡ª Retention policies at matched budget [replay] ===
+20:42:55 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:55 INFO === [8] blocked in 0.0s ===
+21:20:28 INFO === [8] policy_compare (fig:policy_compare) ¡ª Retention policies at matched budget [replay] ===
+21:20:28 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:28 INFO === [8] blocked in 0.0s ===
+22:27:44 INFO === [8] policy_compare (fig:policy_compare) ¡ª Retention policies at matched budget [replay] ===
+22:29:02 INFO figure policy_compare.png
+22:29:02 INFO table policies.csv (5 rows)
+22:29:02 INFO   {"m_max_frac": 0.2, "hbm_frac": 0.227552, "memflow": 0.888046, "h2o": 0.887585, "streaming": 0.770006, "oracle": 0.912832}
+22:29:02 INFO   {"m_max_frac": 0.3, "hbm_frac": 0.342443, "memflow": 0.922996, "h2o": 0.923773, "streaming": 0.805859, "oracle": 0.942332}
+22:29:02 INFO   {"m_max_frac": 0.45, "hbm_frac": 0.513107, "memflow": 0.956244, "h2o": 0.956544, "streaming": 0.853024, "oracle": 0.968735}
+22:29:02 INFO   {"m_max_frac": 0.6, "hbm_frac": 0.684886, "memflow": 0.978427, "h2o": 0.978468, "streaming": 0.889059, "oracle": 0.985105}
+22:29:02 INFO   {"m_max_frac": 0.8, "hbm_frac": 0.907997, "memflow": 0.995946, "h2o": 0.995757, "streaming": 0.950961, "oracle": 0.997263}
+22:29:02 INFO result: {"rows": [{"m_max_frac": 0.2, "hbm_frac": 0.227552, "memflow": 0.888046, "h2o": 0.887585, "streaming": 0.770006, "oracle": 0.912832}, {"m_max_frac": 0.3, "hbm_frac": 0.342443, "memflow": 0.922996, "h2o": 0.923773, "streaming": 0.805859, "oracle": 0.942332}, {"m_max_frac": 0.45, "hbm_frac": 0.513107, "memflow": 0.956244, "h2o": 0.956544, "streaming": 0.853024, "oracle": 0.968735}, {"m_max_frac": 0.6, "hbm_frac": 0.684886, "memflow": 0.978427, "h2o": 0.978468, "streaming": 0.889059, "oracle": 0.985105}, {"m_max_frac": 0.8, "hbm_frac": 0.907997, "memflow": 0.995946, "h2o": 0.995757, "streaming": 0.950961, "oracle": 0.997263}]}
+22:29:02 INFO === [8] done in 78.4s ===

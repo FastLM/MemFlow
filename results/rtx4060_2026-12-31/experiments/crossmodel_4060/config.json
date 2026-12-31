@@ -1,0 +1,13 @@
+{
+  "model": "D:\\\u8d44\u6599\\\u5174\u8da3\\MemFlow\\models\\SmolLM2-135M-Instruct",
+  "extra_models": [
+    "D:\\\u8d44\u6599\\\u5174\u8da3\\MemFlow\\models\\Qwen2.5-0.5B-ms"
+  ],
+  "data": "D:\\\u8d44\u6599\\\u5174\u8da3\\MemFlow\\data\\longbench",
+  "traces": "D:\\\u8d44\u6599\\\u5174\u8da3\\MemFlow\\results\\experiments\\smollm2_135m_4060_small\\traces",
+  "scale": "small",
+  "device": "cuda",
+  "seed": 0,
+  "kappa": 0.15,
+  "delta0": 0.02
+}

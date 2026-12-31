@@ -1,0 +1,10 @@
+{
+  "id": 17,
+  "name": "cross_model",
+  "ref": "tab:crossmodel",
+  "evidence": "measured+modeled",
+  "started": "2026-12-30T22:34:38",
+  "status": "blocked",
+  "error": "pass --extra-models",
+  "seconds": 0.0
+}

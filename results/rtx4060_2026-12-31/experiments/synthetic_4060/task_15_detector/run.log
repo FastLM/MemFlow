@@ -1,0 +1,13 @@
+19:59:41 INFO === [15] detector (tab:detector) ¡ª Phase-detection accuracy and controller overhead [measured] ===
+19:59:46 INFO table overhead.csv (3 rows)
+19:59:46 INFO   {"context": 1024, "pcrp_ms": 0.609195}
+19:59:46 INFO   {"context": 8192, "pcrp_ms": 2.26389}
+19:59:46 INFO   {"context": 65536, "pcrp_ms": 12.943505}
+19:59:47 INFO table detector.csv (5 rows)
+19:59:47 INFO   {"component": "AEPD", "mae": 3.0, "overhead_ms": 0.005534}
+19:59:47 INFO   {"component": "PPM I->II", "mae": 39.5, "precision": 0.081967, "recall": 1.0, "overhead_ms": 3.609506}
+19:59:47 INFO   {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}
+19:59:47 INFO   {"component": "PCRP@8K", "overhead_ms": 2.26389}
+19:59:47 INFO   {"component": "total@8K", "overhead_ms": 5.87893}
+19:59:47 INFO result: {"n_reference_boundaries": 2, "n_aepd_fires": 8, "table": [{"component": "AEPD", "mae": 3.0, "overhead_ms": 0.005534}, {"component": "PPM I->II", "mae": 39.5, "precision": 0.081967, "recall": 1.0, "overhead_ms": 3.609506}, {"component": "PPM II->III", "mae": null, "precision": 0.0, "recall": 0.0}, {"component": "PCRP@8K", "overhead_ms": 2.26389}, {"component": "total@8K", "overhead_ms": 5.87893}]}
+19:59:47 INFO === [15] done in 5.2s ===

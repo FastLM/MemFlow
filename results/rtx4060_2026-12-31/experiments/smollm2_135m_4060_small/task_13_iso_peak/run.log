@@ -1,0 +1,52 @@
+20:44:54 INFO === [13] iso_peak (tab:iso-peak) — Iso-peak-HBM accuracy [measured] ===
+20:44:54 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:45:22 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 180, in iso_peak
+    a, b = agg(lb(c), ms), agg(niah(c), ms)
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:45:22 INFO === [13] failed in 27.9s ===
+21:22:37 INFO === [13] iso_peak (tab:iso-peak) — Iso-peak-HBM accuracy [measured] ===
+21:22:37 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:23:05 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 180, in iso_peak
+    a, b = agg(lb(c), ms), agg(niah(c), ms)
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 82, in _cached_eval
+    for key, group, make in items:
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 103, in lb_items
+    for i, rec in enumerate(c.records(t, n, skip=100)):  # disjoint from traces
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x9d in position 2590: illegal multibyte sequence
+
+21:23:05 INFO === [13] failed in 27.9s ===
+22:31:11 INFO === [13] iso_peak (tab:iso-peak) — Iso-peak-HBM accuracy [measured] ===
+22:31:11 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:31:40 INFO table iso_peak.csv (5 rows)
+22:31:40 INFO   {"method": "full", "peak_frac": 1.0, "longbench": 5.705467, "niah-1024": 100.0, "niah-2048": 75.0}
+22:31:40 INFO   {"method": "h2o", "peak_frac": 0.299856, "longbench": 4.962339, "niah-1024": 16.666667, "niah-2048": 50.0}
+22:31:40 INFO   {"method": "snapkv", "peak_frac": 0.299856, "longbench": 4.043221, "niah-1024": 83.333333, "niah-2048": 50.0}
+22:31:40 INFO   {"method": "memflow", "peak_frac": 0.450244, "longbench": 6.214798, "niah-1024": 66.666667, "niah-2048": 75.0}
+22:31:40 INFO   {"method": "memflow_iso", "peak_frac": 0.299856, "longbench": 6.201452, "niah-1024": 33.333333, "niah-2048": 50.0}
+22:31:40 INFO result: {"table": [{"method": "full", "peak_frac": 1.0, "longbench": 5.705467, "niah-1024": 100.0, "niah-2048": 75.0}, {"method": "h2o", "peak_frac": 0.299856, "longbench": 4.962339, "niah-1024": 16.666667, "niah-2048": 50.0}, {"method": "snapkv", "peak_frac": 0.299856, "longbench": 4.043221, "niah-1024": 83.333333, "niah-2048": 50.0}, {"method": "memflow", "peak_frac": 0.450244, "longbench": 6.214798, "niah-1024": 66.666667, "niah-2048": 75.0}, {"method": "memflow_iso", "peak_frac": 0.299856, "longbench": 6.201452, "niah-1024": 33.333333, "niah-2048": 50.0}]}
+22:31:40 INFO === [13] done in 28.9s ===

@@ -1,0 +1,15 @@
+19:59:24 INFO === [6] cusum (fig:cusum) ¡ª CUSUM view of phase boundaries and threshold sensitivity [measured] ===
+19:59:24 INFO figure cusum.png
+19:59:25 INFO table sensitivity.csv (10 rows)
+19:59:25 INFO   {"two_sided": false, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": false, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO   {"two_sided": true, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}
+19:59:25 INFO result: {"sensitivity": [{"two_sided": false, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": false, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.15, "delta0": 0.02, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.08, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.05, "delta0": 0.01, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.03, "delta0": 0.005, "mean_fires": 2.0, "pct_any": 100.0}, {"two_sided": true, "kappa": 0.02, "delta0": 0.002, "mean_fires": 2.0, "pct_any": 100.0}]}
+19:59:25 INFO === [6] done in 0.9s ===

@@ -1,0 +1,67 @@
+{
+  "peak_hbm_tb_s": 2.0,
+  "peak_tflops": 312,
+  "device": "cuda",
+  "points": [
+    {
+      "seq_len": 512,
+      "batch": 1,
+      "rho": 0.03125,
+      "bytes_per_step": 2097152.0,
+      "ms_per_step": 0.08740863800048829,
+      "gbps": 23.99250289185704,
+      "hbm_util_pct": 1.1996251445928519,
+      "arith_util_pct": 0.030759619092124407
+    },
+    {
+      "seq_len": 512,
+      "batch": 2,
+      "rho": 0.0625,
+      "bytes_per_step": 4194304.0,
+      "ms_per_step": 0.09080831527709961,
+      "gbps": 46.18854547847488,
+      "hbm_util_pct": 2.309427273923744,
+      "arith_util_pct": 0.05921608394676266
+    },
+    {
+      "seq_len": 1024,
+      "batch": 1,
+      "rho": 0.0625,
+      "bytes_per_step": 4194304.0,
+      "ms_per_step": 0.08777728080749511,
+      "gbps": 47.78348066168231,
+      "hbm_util_pct": 2.3891740330841156,
+      "arith_util_pct": 0.06126087264318245
+    },
+    {
+      "seq_len": 1024,
+      "batch": 2,
+      "rho": 0.125,
+      "bytes_per_step": 8388608.0,
+      "ms_per_step": 0.10403840065002441,
+      "gbps": 80.62992075607261,
+      "hbm_util_pct": 4.03149603780363,
+      "arith_util_pct": 0.10337169327701616
+    },
+    {
+      "seq_len": 2048,
+      "batch": 1,
+      "rho": 0.125,
+      "bytes_per_step": 8388608.0,
+      "ms_per_step": 0.08638463973999023,
+      "gbps": 97.1076342420242,
+      "hbm_util_pct": 4.8553817121012095,
+      "arith_util_pct": 0.12449696697695409
+    },
+    {
+      "seq_len": 2048,
+      "batch": 2,
+      "rho": 0.25,
+      "bytes_per_step": 16777216.0,
+      "ms_per_step": 0.0858521556854248,
+      "gbps": 195.4198571492397,
+      "hbm_util_pct": 9.770992857461984,
+      "arith_util_pct": 0.25053827839646114
+    }
+  ]
+}

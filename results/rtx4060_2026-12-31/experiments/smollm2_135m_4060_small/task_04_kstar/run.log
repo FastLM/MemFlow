@@ -1,0 +1,15 @@
+20:42:30 INFO === [4] kstar (tab:kstar, prop:hit) ¡ª Evidence-span size k* and hit-rate proposition [measured] ===
+20:42:30 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:30 INFO === [4] blocked in 0.0s ===
+21:20:04 INFO === [4] kstar (tab:kstar, prop:hit) ¡ª Evidence-span size k* and hit-rate proposition [measured] ===
+21:20:04 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:04 INFO === [4] blocked in 0.0s ===
+22:26:39 INFO === [4] kstar (tab:kstar, prop:hit) ¡ª Evidence-span size k* and hit-rate proposition [measured] ===
+22:26:40 INFO figure kstar.png
+22:26:40 INFO table kstar.csv (4 rows)
+22:26:40 INFO   {"task": "hotpotqa", "n": 6, "kstar_cum_median": 803.0, "iqr_lo": 751.75, "iqr_hi": 818.25, "kstar_oracle_median": 319.0, "t_over_kstar_oracle": 2.808777, "max_dev_from_linear_early": 0.6177, "hr_recency200_anchors_late": 0.874147, "n_phase_II": 0}
+22:26:40 INFO   {"task": "lcc", "n": 6, "kstar_cum_median": 775.5, "iqr_lo": 712.0, "iqr_hi": 799.25, "kstar_oracle_median": 322.5, "t_over_kstar_oracle": 2.778295, "max_dev_from_linear_early": 0.64246, "hr_recency200_anchors_late": 0.874902, "n_phase_II": 0}
+22:26:40 INFO   {"task": "multi_news", "n": 6, "kstar_cum_median": 831.5, "iqr_lo": 772.25, "iqr_hi": 843.5, "kstar_oracle_median": 328.5, "t_over_kstar_oracle": 2.727549, "max_dev_from_linear_early": 0.595581, "hr_recency200_anchors_late": 0.878615, "n_phase_II": 0}
+22:26:40 INFO   {"task": "narrativeqa", "n": 6, "kstar_cum_median": 779.0, "iqr_lo": 762.75, "iqr_hi": 811.0, "kstar_oracle_median": 356.0, "t_over_kstar_oracle": 2.516854, "max_dev_from_linear_early": 0.616799, "hr_recency200_anchors_late": 0.866659, "n_phase_II": 0}
+22:26:40 INFO result: {"rows": [{"task": "hotpotqa", "n": 6, "kstar_cum_median": 803.0, "iqr_lo": 751.75, "iqr_hi": 818.25, "kstar_oracle_median": 319.0, "t_over_kstar_oracle": 2.808777, "max_dev_from_linear_early": 0.6177, "hr_recency200_anchors_late": 0.874147, "n_phase_II": 0}, {"task": "lcc", "n": 6, "kstar_cum_median": 775.5, "iqr_lo": 712.0, "iqr_hi": 799.25, "kstar_oracle_median": 322.5, "t_over_kstar_oracle": 2.778295, "max_dev_from_linear_early": 0.64246, "hr_recency200_anchors_late": 0.874902, "n_phase_II": 0}, {"task": "multi_news", "n": 6, "kstar_cum_median": 831.5, "iqr_lo": 772.25, "iqr_hi": 843.5, "kstar_oracle_median": 328.5, "t_over_kstar_oracle": 2.727549, "max_dev_from_linear_early": 0.595581, "hr_recency200_anchors_late": 0.878615, "n_phase_II": 0}, {"task": "narrativeqa", "n": 6, "kstar_cum_median": 779.0, "iqr_lo": 762.75, "iqr_hi": 811.0, "kstar_oracle_median": 356.0, "t_over_kstar_oracle": 2.516854, "max_dev_from_linear_early": 0.616799, "hr_recency200_anchors_late": 0.866659, "n_phase_II": 0}], "theory_hr_phase3": 0.997852, "note": "middle third used when AEPD never enters Phase II"}
+22:26:40 INFO === [4] done in 1.5s ===

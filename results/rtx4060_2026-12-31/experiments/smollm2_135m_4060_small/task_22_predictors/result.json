@@ -1,0 +1,96 @@
+{
+  "id": 22,
+  "name": "predictors",
+  "ref": "tab:predictors",
+  "evidence": "replay+modeled",
+  "started": "2026-12-30T22:36:14",
+  "status": "done",
+  "result": {
+    "n_reference": 0,
+    "n_aepd_fires": 0,
+    "table": [
+      {
+        "predictor": "lstm_lite",
+        "f1": 0.0,
+        "mae_1": null,
+        "mae_2": null,
+        "f1_vs_aepd": 0.0,
+        "us_per_step": 3869.135059,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "p95_rel": 1.0
+      },
+      {
+        "predictor": "gru_lite",
+        "f1": 0.0,
+        "mae_1": null,
+        "mae_2": null,
+        "f1_vs_aepd": 0.0,
+        "us_per_step": 1218.379134,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "p95_rel": 1.0
+      },
+      {
+        "predictor": "mlp",
+        "f1": 0.0,
+        "mae_1": null,
+        "mae_2": null,
+        "f1_vs_aepd": 0.0,
+        "us_per_step": 139.879167,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "p95_rel": 1.0
+      },
+      {
+        "predictor": "hmm",
+        "f1": 0.0,
+        "mae_1": null,
+        "mae_2": null,
+        "f1_vs_aepd": 0.0,
+        "us_per_step": 5110.882096,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.198258,
+        "p95_rel": 1.0
+      },
+      {
+        "predictor": "threshold_cusum",
+        "f1": 0.0,
+        "mae_1": null,
+        "mae_2": null,
+        "f1_vs_aepd": 0.0,
+        "us_per_step": 29.808984,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.198526,
+        "p95_rel": 1.0
+      },
+      {
+        "predictor": "fixed_w",
+        "f1": 0.0,
+        "mae_1": null,
+        "mae_2": null,
+        "f1_vs_aepd": 0.0,
+        "us_per_step": 28.861556,
+        "p95_ms": 24.134089,
+        "stall_ms": 0.120393,
+        "p95_rel": 0.985724
+      },
+      {
+        "predictor": "oracle",
+        "f1": 1.0,
+        "mae_1": 0.0,
+        "mae_2": 0.0,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "p95_rel": 1.0
+      },
+      {
+        "predictor": "no_ppm",
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "p95_rel": 1.0
+      }
+    ]
+  },
+  "seconds": 130.4
+}

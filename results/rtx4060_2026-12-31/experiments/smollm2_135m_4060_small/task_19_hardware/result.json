@@ -1,0 +1,54 @@
+{
+  "id": 19,
+  "name": "hardware",
+  "ref": "tab:hardware",
+  "evidence": "modeled",
+  "started": "2026-12-30T22:34:50",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "gpu": "A100",
+        "hbm_gb": 80,
+        "tb_s": 2.0,
+        "full_fits": true,
+        "memflow_tok_s": 365.738457,
+        "h2o_tok_s": 436.969319,
+        "gain": 0.836989,
+        "kv_reduction_peak": 0.606445
+      },
+      {
+        "gpu": "H100",
+        "hbm_gb": 80,
+        "tb_s": 3.35,
+        "full_fits": true,
+        "memflow_tok_s": 606.04528,
+        "h2o_tok_s": 731.92361,
+        "gain": 0.828017,
+        "kv_reduction_peak": 0.606445
+      },
+      {
+        "gpu": "B200",
+        "hbm_gb": 180,
+        "tb_s": 8.0,
+        "full_fits": true,
+        "memflow_tok_s": 1395.739828,
+        "h2o_tok_s": 1747.877277,
+        "gain": 0.798534,
+        "kv_reduction_peak": 0.606445
+      },
+      {
+        "gpu": "RTX4090",
+        "hbm_gb": 24,
+        "tb_s": 1.008,
+        "full_fits": false,
+        "memflow_tok_s": 51.077968,
+        "h2o_tok_s": 95.301302,
+        "gain": 0.535963,
+        "kv_reduction_peak": 0.606445
+      }
+    ],
+    "status_note": "no GPU measurement on this host; analytic roofline model, LLaMA-3-8B geometry; residency from replay"
+  },
+  "seconds": 15.8
+}

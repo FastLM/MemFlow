@@ -1,0 +1,11 @@
+{
+  "model": "D:\\\u8d44\u6599\\\u5174\u8da3\\MemFlow\\models\\SmolLM2-135M-Instruct",
+  "extra_models": [],
+  "data": "D:\\\u8d44\u6599\\\u5174\u8da3\\MemFlow\\data\\longbench",
+  "traces": null,
+  "scale": "small",
+  "device": "cuda",
+  "seed": 0,
+  "kappa": 0.15,
+  "delta0": 0.02
+}

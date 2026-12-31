@@ -1,0 +1,12 @@
+MemFlow 本机实验完成情况（2026-12-31）
+
+25/25 项 small 规模实验已完成：主运行 smollm2_135m_4060_small 完成 24 项；第 17 项 cross_model 使用 SmolLM2-135M-Instruct 与 Qwen2.5-0.5B，在 crossmodel_4060 中补跑成功。
+主运行目录：results/experiments/smollm2_135m_4060_small
+跨模型目录：results/experiments/crossmodel_4060
+
+未能按仓库默认设置运行的项目及原因：
+1. 默认 CUDA BW-Sweep：RTX 4060 Laptop 8 GB 显存 OOM。已改用 seq_lens=[512,1024,2048]、batches=[1,2] 测完 6 个点，结果为 results/bw_sweep_cuda_bounded.json；不能与默认大规模扫描直接比较。
+2. full 规模：本轮未执行。该规模包含 8192–32768 token、较高 batch 与 50 样本设置；8 GB 显存不足以保证全套完成，本轮以覆盖全部 25 项的 small 规模为验收范围。
+3. task 24 中 beam=4 子项：仓库结果明确列为 not_run；该子项没有在本次运行中完成。
+
+证据边界：合成轨迹结果位于 results/experiments/synthetic_4060，仅用于功能检查；独立的 results/energy.json 使用脚本预设参数；标注 modeled 的表格是解析模型结果，不是 4060 实测。真实模型实验使用公开 LongBench 数据和上述两个公开模型。完整逐项状态见各运行目录的 index.json、result.json 和 run.log。

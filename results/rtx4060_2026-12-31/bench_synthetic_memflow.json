@@ -1,0 +1,318 @@
+{
+  "longbench": {
+    "method": "memflow",
+    "benchmark": "longbench",
+    "aggregate": 1.0,
+    "n": 8,
+    "per_task": {
+      "narrativeqa": 1.0,
+      "qasper": 1.0,
+      "multifieldqa_en": 1.0,
+      "gov_report": 1.0
+    },
+    "examples": [
+      {
+        "example_id": "syn-lb-0",
+        "benchmark": "longbench",
+        "task": "narrativeqa",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 206.52430000000078,
+        "gen_text": "report eta . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-1",
+        "benchmark": "longbench",
+        "task": "qasper",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 203.47070000000045,
+        "gen_text": "needle needle . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-2",
+        "benchmark": "longbench",
+        "task": "multifieldqa_en",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 221.4892000000006,
+        "gen_text": "report document . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-3",
+        "benchmark": "longbench",
+        "task": "gov_report",
+        "score": 1.0,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 197.89290000000025,
+        "gen_text": "haystack delta . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-4",
+        "benchmark": "longbench",
+        "task": "narrativeqa",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 195.79839999999928,
+        "gen_text": "epsilon delta . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-5",
+        "benchmark": "longbench",
+        "task": "qasper",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 196.25270000000052,
+        "gen_text": "evidence document . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-6",
+        "benchmark": "longbench",
+        "task": "multifieldqa_en",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 197.75760000000008,
+        "gen_text": "haystack alpha . . . . . . . . . . . . . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-7",
+        "benchmark": "longbench",
+        "task": "gov_report",
+        "score": 1.0,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 200.1653999999995,
+        "gen_text": "alpha beta . . . . . . . . . . . . . .",
+        "meta": {}
+      }
+    ],
+    "throughput_tok_s": 630.6251657007651,
+    "peak_hbm_bytes": 539904.0
+  },
+  "ruler": {
+    "method": "memflow",
+    "benchmark": "ruler",
+    "aggregate": 1.0,
+    "n": 6,
+    "per_task": {
+      "niah": 1.0
+    },
+    "examples": [
+      {
+        "example_id": "syn-ruler-0",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 166.08879999999982,
+        "gen_text": "magic-3242 . . . . . . . . . . . . . . .",
+        "meta": {
+          "context_length": 4096
+        }
+      },
+      {
+        "example_id": "syn-ruler-1",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 274.2538000000003,
+        "gen_text": "magic-2020 . . . . . . . . . . . . . . .",
+        "meta": {
+          "context_length": 32768
+        }
+      },
+      {
+        "example_id": "syn-ruler-2",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 510.16620000000046,
+        "gen_text": "magic-2281 . . . . . . . . . . . . . . .",
+        "meta": {
+          "context_length": 65536
+        }
+      },
+      {
+        "example_id": "syn-ruler-3",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 490.3630999999997,
+        "gen_text": "magic-9547 . . . . . . . . . . . . . . .",
+        "meta": {
+          "context_length": 131072
+        }
+      },
+      {
+        "example_id": "syn-ruler-4",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 269.27700000000067,
+        "gen_text": "magic-7618 . . . . . . . . . . . . . . .",
+        "meta": {
+          "context_length": 32768
+        }
+      },
+      {
+        "example_id": "syn-ruler-5",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 510.2840999999998,
+        "gen_text": "magic-1359 . . . . . . . . . . . . . . .",
+        "meta": {
+          "context_length": 65536
+        }
+      }
+    ],
+    "throughput_tok_s": 344.98590611289427,
+    "peak_hbm_bytes": 539904.0
+  },
+  "scrolls": {
+    "method": "memflow",
+    "benchmark": "scrolls",
+    "aggregate": 0.888888888888889,
+    "n": 6,
+    "per_task": {
+      "GovReport": 0.888888888888889,
+      "SummScreenFD": 0.888888888888889,
+      "QMSum": 0.888888888888889
+    },
+    "examples": [
+      {
+        "example_id": "syn-scrolls-0",
+        "benchmark": "scrolls",
+        "task": "GovReport",
+        "score": 0.888888888888889,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 150.06589999999954,
+        "gen_text": "summary gamma eta evidence gamma eta report needle alpha zeta eta epsilon epsilon gamma beta summary haystack theta needle zeta document haystack delta needle summary document summary summary alpha report delta theta",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-1",
+        "benchmark": "scrolls",
+        "task": "SummScreenFD",
+        "score": 0.888888888888889,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 147.19649999999973,
+        "gen_text": "zeta document epsilon zeta alpha beta eta epsilon document zeta epsilon report alpha gamma theta zeta delta delta beta eta zeta needle summary beta gamma gamma summary haystack delta report needle beta",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-2",
+        "benchmark": "scrolls",
+        "task": "QMSum",
+        "score": 0.888888888888889,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 147.70620000000002,
+        "gen_text": "zeta summary alpha zeta theta zeta summary summary theta beta beta report evidence report needle epsilon summary epsilon haystack eta report zeta summary summary theta beta zeta summary theta summary eta needle",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-3",
+        "benchmark": "scrolls",
+        "task": "GovReport",
+        "score": 0.888888888888889,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 149.49440000000004,
+        "gen_text": "beta report alpha eta alpha gamma delta epsilon beta summary delta alpha haystack theta eta eta summary theta delta epsilon evidence summary beta evidence zeta theta eta zeta haystack report alpha summary",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-4",
+        "benchmark": "scrolls",
+        "task": "SummScreenFD",
+        "score": 0.888888888888889,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 151.74099999999947,
+        "gen_text": "eta gamma delta alpha zeta theta report summary theta beta summary zeta epsilon haystack gamma evidence evidence epsilon alpha delta needle epsilon epsilon delta beta theta beta needle theta evidence zeta report",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-5",
+        "benchmark": "scrolls",
+        "task": "QMSum",
+        "score": 0.888888888888889,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 256,
+        "footprint_bytes": 539904.0,
+        "decode_ms": 149.87059999999985,
+        "gen_text": "eta needle zeta needle delta alpha report alpha epsilon haystack eta evidence gamma delta delta summary document report haystack eta report haystack report needle report document gamma gamma summary alpha evidence delta",
+        "meta": {}
+      }
+    ],
+    "throughput_tok_s": 851.5024139206448,
+    "peak_hbm_bytes": 539904.0
+  }
+}

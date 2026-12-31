@@ -1,0 +1,61 @@
+{
+  "id": 18,
+  "name": "multimodel",
+  "ref": "fig:throughput_multimodel",
+  "evidence": "measured",
+  "started": "2026-12-30T21:24:06",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 1,
+        "S": 128,
+        "tok_s": 30.243597
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 1,
+        "S": 256,
+        "tok_s": 35.609682
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 1,
+        "S": 512,
+        "tok_s": 33.671167
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 1,
+        "S": 768,
+        "tok_s": 35.562447
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 8,
+        "S": 128,
+        "tok_s": 281.165925
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 8,
+        "S": 256,
+        "tok_s": 274.427476
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 8,
+        "S": 512,
+        "tok_s": 273.55805
+      },
+      {
+        "model": "SmolLM2-135M-Instruct",
+        "B": 8,
+        "S": 768,
+        "tok_s": 266.574698
+      }
+    ]
+  },
+  "seconds": 32.1
+}

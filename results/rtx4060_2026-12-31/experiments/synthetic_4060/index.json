@@ -1,0 +1,252 @@
+[
+  {
+    "id": 0,
+    "name": "env_check",
+    "ref": "setup",
+    "title": "Environment check and unit tests",
+    "evidence": "measured",
+    "status": "done",
+    "seconds": 19.7,
+    "error": null
+  },
+  {
+    "id": 1,
+    "name": "record_traces",
+    "ref": "setup",
+    "title": "Record attention traces from the model",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 2,
+    "name": "roofline",
+    "ref": "fig:roofline, tab:bwsweep",
+    "title": "Decode attention bandwidth vs compute utilization",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 3,
+    "name": "entropy_phases",
+    "ref": "fig:entropy_phases",
+    "title": "Attention entropy trajectories per task",
+    "evidence": "measured",
+    "status": "done",
+    "seconds": 0.7,
+    "error": null
+  },
+  {
+    "id": 4,
+    "name": "kstar",
+    "ref": "tab:kstar, prop:hit",
+    "title": "Evidence-span size k* and hit-rate proposition",
+    "evidence": "measured",
+    "status": "done",
+    "seconds": 0.3,
+    "error": null
+  },
+  {
+    "id": 5,
+    "name": "optimality_gap",
+    "ref": "prop:gap",
+    "title": "Optimality gap of retrospective vs phase-aware retention",
+    "evidence": "replay",
+    "status": "done",
+    "seconds": 8.0,
+    "error": null
+  },
+  {
+    "id": 6,
+    "name": "cusum",
+    "ref": "fig:cusum",
+    "title": "CUSUM view of phase boundaries and threshold sensitivity",
+    "evidence": "measured",
+    "status": "done",
+    "seconds": 0.9,
+    "error": null
+  },
+  {
+    "id": 7,
+    "name": "tier_residency",
+    "ref": "fig:tier-residency",
+    "title": "Tier residency over time",
+    "evidence": "replay",
+    "status": "done",
+    "seconds": 1.6,
+    "error": null
+  },
+  {
+    "id": 8,
+    "name": "policy_compare",
+    "ref": "fig:policy_compare",
+    "title": "Retention policies at matched budget",
+    "evidence": "replay",
+    "status": "done",
+    "seconds": 14.8,
+    "error": null
+  },
+  {
+    "id": 9,
+    "name": "phase_stats",
+    "ref": "tab:phase-g128",
+    "title": "Phase-boundary statistics at G=128",
+    "evidence": "measured",
+    "status": "done",
+    "seconds": 0.1,
+    "error": null
+  },
+  {
+    "id": 10,
+    "name": "acc_longbench",
+    "ref": "tab:accuracy",
+    "title": "LongBench QA accuracy (closed loop)",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 11,
+    "name": "acc_retrieval",
+    "ref": "tab:accuracy",
+    "title": "RULER-style multi-key retrieval accuracy",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 12,
+    "name": "acc_summarization",
+    "ref": "tab:scrolls",
+    "title": "Summarization ROUGE-L (LongBench splits)",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 13,
+    "name": "iso_peak",
+    "ref": "tab:iso-peak",
+    "title": "Iso-peak-HBM accuracy",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 14,
+    "name": "scaling",
+    "ref": "fig:throughput_scaling",
+    "title": "Footprint, throughput and scaling vs context",
+    "evidence": "measured+modeled",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 15,
+    "name": "detector",
+    "ref": "tab:detector",
+    "title": "Phase-detection accuracy and controller overhead",
+    "evidence": "measured",
+    "status": "done",
+    "seconds": 5.2,
+    "error": null
+  },
+  {
+    "id": 16,
+    "name": "ablation",
+    "ref": "fig:ablation",
+    "title": "Component ablation",
+    "evidence": "replay+modeled",
+    "status": "done",
+    "seconds": 15.4,
+    "error": null
+  },
+  {
+    "id": 17,
+    "name": "cross_model",
+    "ref": "tab:crossmodel",
+    "title": "Cross-model generalization with fixed hyperparameters",
+    "evidence": "measured+modeled",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 18,
+    "name": "multimodel",
+    "ref": "fig:throughput_multimodel",
+    "title": "Decode throughput vs length across model families",
+    "evidence": "measured",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  },
+  {
+    "id": 19,
+    "name": "hardware",
+    "ref": "tab:hardware",
+    "title": "Hardware generality (A100/H100/B200/4090)",
+    "evidence": "modeled",
+    "status": "done",
+    "seconds": 2.0,
+    "error": null
+  },
+  {
+    "id": 20,
+    "name": "cluster_cost",
+    "ref": "tab:cluster, fig:cluster",
+    "title": "Cluster energy, traffic and cost (8xA100)",
+    "evidence": "modeled",
+    "status": "done",
+    "seconds": 9.3,
+    "error": null
+  },
+  {
+    "id": 21,
+    "name": "cost_sens",
+    "ref": "tab:cost-sens",
+    "title": "NVMe price sensitivity",
+    "evidence": "modeled",
+    "status": "done",
+    "seconds": 0.0,
+    "error": null
+  },
+  {
+    "id": 22,
+    "name": "predictors",
+    "ref": "tab:predictors",
+    "title": "Prefetch predictor comparison",
+    "evidence": "replay+modeled",
+    "status": "done",
+    "seconds": 34.0,
+    "error": null
+  },
+  {
+    "id": 23,
+    "name": "genlen",
+    "ref": "tab:genlen",
+    "title": "Generation-length sweep",
+    "evidence": "replay+modeled",
+    "status": "done",
+    "seconds": 6.9,
+    "error": null
+  },
+  {
+    "id": 24,
+    "name": "decode_sens",
+    "ref": "tab:decode-sens",
+    "title": "Decoding-setting sensitivity (temperature, batch)",
+    "evidence": "measured+modeled",
+    "status": "pending",
+    "seconds": null,
+    "error": null
+  }
+]

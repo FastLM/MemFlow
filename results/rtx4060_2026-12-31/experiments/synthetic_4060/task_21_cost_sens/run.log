@@ -1,0 +1,8 @@
+20:00:09 INFO === [21] cost_sens (tab:cost-sens) ¡ª NVMe price sensitivity [modeled] ===
+20:00:09 INFO table cost_sens.csv (4 rows)
+20:00:09 INFO   {"usd_per_tb": 0.0, "memflow": 0.971245, "h2o": 0.953538}
+20:00:09 INFO   {"usd_per_tb": 0.08, "memflow": 1.829766, "h2o": 0.953538}
+20:00:09 INFO   {"usd_per_tb": 0.25, "memflow": 3.654125, "h2o": 0.953538}
+20:00:09 INFO   {"usd_per_tb": 0.5, "memflow": 6.337005, "h2o": 0.953538}
+20:00:09 INFO result: {"table": [{"usd_per_tb": 0.0, "memflow": 0.971245, "h2o": 0.953538}, {"usd_per_tb": 0.08, "memflow": 1.829766, "h2o": 0.953538}, {"usd_per_tb": 0.25, "memflow": 3.654125, "h2o": 0.953538}, {"usd_per_tb": 0.5, "memflow": 6.337005, "h2o": 0.953538}], "parity_usd_per_tb": null}
+20:00:09 INFO === [21] done in 0.0s ===

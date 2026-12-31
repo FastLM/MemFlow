@@ -1,0 +1,10 @@
+20:42:49 INFO === [7] tier_residency (fig:tier-residency) ¡ª Tier residency over time [replay] ===
+20:42:49 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+20:42:49 INFO === [7] blocked in 0.0s ===
+21:20:22 INFO === [7] tier_residency (fig:tier-residency) ¡ª Tier residency over time [replay] ===
+21:20:22 WARNING blocked: no traces in results\experiments\smollm2_135m_4060_small\traces; run task 1 first
+21:20:22 INFO === [7] blocked in 0.0s ===
+22:27:26 INFO === [7] tier_residency (fig:tier-residency) ¡ª Tier residency over time [replay] ===
+22:27:38 INFO figure tier_residency.png
+22:27:38 INFO result: {"recorded": {"mean_tokens": [460.0, 50.058594, 128.234375], "promoted": 143, "prefetch_hits": 0}, "synthetic": {"mean_tokens": [257.76, 65.583333, 124.67], "promoted": 99, "prefetch_hits": 0}}
+22:27:38 INFO === [7] done in 11.2s ===

@@ -1,0 +1,67 @@
+20:43:07 INFO === [10] acc_longbench (tab:accuracy) — LongBench QA accuracy (closed loop) [measured] ===
+20:43:07 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:43:35 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 164, in acc_longbench
+    return _acc(c, lb(c), "longbench", f"LongBench F1, S={c.s['eval_P']}")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 80, in _cached_eval
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:43:35 INFO === [10] failed in 27.9s ===
+21:20:41 INFO === [10] acc_longbench (tab:accuracy) — LongBench QA accuracy (closed loop) [measured] ===
+21:20:41 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:21:11 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 164, in acc_longbench
+    return _acc(c, lb(c), "longbench", f"LongBench F1, S={c.s['eval_P']}")
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 135, in lb
+    return _cached_eval(c, "longbench", lb_items(c, QA, c.s["n_eval"], c.s["eval_P"], "qa"), METHODS, c.s["eval_G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 82, in _cached_eval
+    for key, group, make in items:
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 103, in lb_items
+    for i, rec in enumerate(c.records(t, n, skip=100)):  # disjoint from traces
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x9d in position 2590: illegal multibyte sequence
+
+21:21:11 INFO === [10] failed in 29.8s ===
+22:29:15 INFO === [10] acc_longbench (tab:accuracy) — LongBench QA accuracy (closed loop) [measured] ===
+22:29:15 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:29:45 INFO longbench qasper-0 (1.7s) full=20 streaming=22 h2o=16 snapkv=16 quest=16 kivi=15 memflow=15 memflow_iso=15
+22:29:46 INFO longbench qasper-1 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:47 INFO longbench qasper-2 (1.3s) full=10 streaming=10 h2o=10 snapkv=10 quest=10 kivi=10 memflow=10 memflow_iso=10
+22:29:49 INFO longbench hotpotqa-0 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:50 INFO longbench hotpotqa-1 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:51 INFO longbench hotpotqa-2 (1.4s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:53 INFO longbench multifieldqa_en-0 (1.4s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:54 INFO longbench multifieldqa_en-1 (1.3s) full=10 streaming=10 h2o=10 snapkv=10 quest=10 kivi=0 memflow=10 memflow_iso=10
+22:29:55 INFO longbench multifieldqa_en-2 (1.3s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:57 INFO longbench triviaqa-0 (1.3s) full=29 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:29:58 INFO longbench triviaqa-1 (1.4s) full=0 streaming=0 h2o=24 snapkv=12 quest=0 kivi=0 memflow=40 memflow_iso=40
+22:30:00 INFO longbench triviaqa-2 (1.4s) full=0 streaming=0 h2o=0 snapkv=0 quest=0 kivi=0 memflow=0 memflow_iso=0
+22:30:00 INFO table longbench.csv (7 rows)
+22:30:00 INFO   {"method": "full", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.123457, "triviaqa": 9.52381, "avg": 5.705467, "peak_frac": 1.0}
+22:30:00 INFO   {"method": "streaming", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.672783, "triviaqa": 0.0, "avg": 3.461847, "peak_frac": 0.299856}
+22:30:00 INFO   {"method": "h2o", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 7.843137, "avg": 4.962339, "peak_frac": 0.299856}
+22:30:00 INFO   {"method": "snapkv", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 4.166667, "avg": 4.043221, "peak_frac": 0.299856}
+22:30:00 INFO   {"method": "quest", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 0.0, "avg": 3.001555, "peak_frac": 0.288815}
+22:30:00 INFO   {"method": "kivi", "hotpotqa": 0.0, "multifieldqa_en": 0.0, "qasper": 8.297872, "triviaqa": 0.0, "avg": 2.074468, "peak_frac": 1.0}
+22:30:00 INFO   {"method": "memflow", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.351254, "triviaqa": 13.333333, "avg": 6.214798, "peak_frac": 0.450244}
+22:30:00 INFO figure longbench.png
+22:30:00 INFO result: {"n": 12, "table": [{"method": "full", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.123457, "triviaqa": 9.52381, "avg": 5.705467, "peak_frac": 1.0}, {"method": "streaming", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 10.672783, "triviaqa": 0.0, "avg": 3.461847, "peak_frac": 0.299856}, {"method": "h2o", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 7.843137, "avg": 4.962339, "peak_frac": 0.299856}, {"method": "snapkv", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 4.166667, "avg": 4.043221, "peak_frac": 0.299856}, {"method": "quest", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.831615, "triviaqa": 0.0, "avg": 3.001555, "peak_frac": 0.288815}, {"method": "kivi", "hotpotqa": 0.0, "multifieldqa_en": 0.0, "qasper": 8.297872, "triviaqa": 0.0, "avg": 2.074468, "peak_frac": 1.0}, {"method": "memflow", "hotpotqa": 0.0, "multifieldqa_en": 3.174603, "qasper": 8.351254, "triviaqa": 13.333333, "avg": 6.214798, "peak_frac": 0.450244}], "memflow_transitions": 0, "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"}
+22:30:00 INFO === [10] done in 44.2s ===

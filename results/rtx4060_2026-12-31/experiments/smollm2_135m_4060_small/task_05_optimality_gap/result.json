@@ -1,0 +1,16 @@
+{
+  "id": 5,
+  "name": "optimality_gap",
+  "ref": "prop:gap",
+  "evidence": "replay",
+  "started": "2026-12-30T22:26:47",
+  "status": "done",
+  "result": {
+    "nu_mean_l1": 0.353483,
+    "gap_h2o": 0.012191,
+    "gap_memflow": 0.012491,
+    "slope_h2o_per_100": -0.001859,
+    "slope_memflow_per_100": 0.001183
+  },
+  "seconds": 24.6
+}

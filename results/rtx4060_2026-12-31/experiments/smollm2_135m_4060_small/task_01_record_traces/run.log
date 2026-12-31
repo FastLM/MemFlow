@@ -1,0 +1,93 @@
+20:36:57 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+20:36:57 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+20:37:53 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 79, in record_traces
+    rows = record_set(c, c.trace_dir, c.a.model, TASK_FAMILIES, c.s["per_task"], c.s["P"], c.s["G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 53, in record_set
+    tok, model = c.model(model_path)
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:37:53 INFO === [1] failed in 56.7s ===
+21:18:34 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+21:18:34 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:19:15 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+21:19:15 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+21:19:44 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 79, in record_traces
+    rows = record_set(c, c.trace_dir, c.a.model, TASK_FAMILIES, c.s["per_task"], c.s["P"], c.s["G"])
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_analysis.py", line 57, in record_set
+    for j, rec in enumerate(c.records(fam, per * 4, skip)):
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 142, in records
+    for i, line in enumerate(fh):
+UnicodeDecodeError: 'gbk' codec can't decode byte 0x9d in position 847: illegal multibyte sequence
+
+21:19:44 INFO === [1] failed in 28.6s ===
+22:20:47 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+22:20:47 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:21:27 INFO === [1] record_traces (setup) — Record attention traces from the model [measured] ===
+22:21:27 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+22:22:42 INFO recorded narrativeqa_000.npz E=0.469 (9.8s)
+22:22:52 INFO recorded narrativeqa_001.npz E=0.431 (10.1s)
+22:23:01 INFO recorded narrativeqa_002.npz E=0.443 (8.9s)
+22:23:10 INFO recorded narrativeqa_003.npz E=0.471 (9.2s)
+22:23:19 INFO recorded narrativeqa_004.npz E=0.450 (9.2s)
+22:23:29 INFO recorded narrativeqa_005.npz E=0.429 (9.6s)
+22:23:38 INFO recorded lcc_000.npz E=0.413 (9.4s)
+22:23:48 INFO recorded lcc_001.npz E=0.377 (9.6s)
+22:23:58 INFO recorded lcc_002.npz E=0.377 (9.5s)
+22:24:07 INFO recorded lcc_003.npz E=0.373 (9.2s)
+22:24:16 INFO recorded lcc_004.npz E=0.367 (9.7s)
+22:24:26 INFO recorded lcc_005.npz E=0.382 (9.5s)
+22:24:36 INFO recorded multi_news_000.npz E=0.429 (9.8s)
+22:24:45 INFO recorded multi_news_001.npz E=0.450 (9.5s)
+22:24:54 INFO recorded multi_news_002.npz E=0.411 (9.0s)
+22:25:03 INFO recorded multi_news_003.npz E=0.376 (9.0s)
+22:25:12 INFO recorded multi_news_004.npz E=0.407 (8.8s)
+22:25:21 INFO recorded multi_news_005.npz E=0.399 (8.9s)
+22:25:30 INFO recorded hotpotqa_000.npz E=0.437 (8.8s)
+22:25:39 INFO recorded hotpotqa_001.npz E=0.435 (9.3s)
+22:25:49 INFO recorded hotpotqa_002.npz E=0.427 (9.9s)
+22:25:59 INFO recorded hotpotqa_003.npz E=0.418 (9.6s)
+22:26:09 INFO recorded hotpotqa_004.npz E=0.380 (10.0s)
+22:26:18 INFO recorded hotpotqa_005.npz E=0.402 (9.0s)
+22:26:18 INFO table traces.csv (24 rows)
+22:26:18 INFO   {"trace": "narrativeqa_000.npz", "task": "narrativeqa", "mean_entropy": 0.468514}
+22:26:18 INFO   {"trace": "narrativeqa_001.npz", "task": "narrativeqa", "mean_entropy": 0.431257}
+22:26:18 INFO   {"trace": "narrativeqa_002.npz", "task": "narrativeqa", "mean_entropy": 0.442654}
+22:26:18 INFO   {"trace": "narrativeqa_003.npz", "task": "narrativeqa", "mean_entropy": 0.470679}
+22:26:18 INFO   {"trace": "narrativeqa_004.npz", "task": "narrativeqa", "mean_entropy": 0.450464}
+22:26:18 INFO   {"trace": "narrativeqa_005.npz", "task": "narrativeqa", "mean_entropy": 0.428965}
+22:26:18 INFO   {"trace": "lcc_000.npz", "task": "lcc", "mean_entropy": 0.413493}
+22:26:18 INFO   {"trace": "lcc_001.npz", "task": "lcc", "mean_entropy": 0.376737}
+22:26:18 INFO   {"trace": "lcc_002.npz", "task": "lcc", "mean_entropy": 0.376541}
+22:26:18 INFO   {"trace": "lcc_003.npz", "task": "lcc", "mean_entropy": 0.373442}
+22:26:18 INFO   {"trace": "lcc_004.npz", "task": "lcc", "mean_entropy": 0.367169}
+22:26:18 INFO   {"trace": "lcc_005.npz", "task": "lcc", "mean_entropy": 0.382393}
+22:26:18 INFO   {"trace": "multi_news_000.npz", "task": "multi_news", "mean_entropy": 0.429344}
+22:26:18 INFO   {"trace": "multi_news_001.npz", "task": "multi_news", "mean_entropy": 0.450255}
+22:26:18 INFO   {"trace": "multi_news_002.npz", "task": "multi_news", "mean_entropy": 0.411419}
+22:26:18 INFO   {"trace": "multi_news_003.npz", "task": "multi_news", "mean_entropy": 0.376313}
+22:26:18 INFO   {"trace": "multi_news_004.npz", "task": "multi_news", "mean_entropy": 0.407134}
+22:26:18 INFO   {"trace": "multi_news_005.npz", "task": "multi_news", "mean_entropy": 0.398745}
+22:26:18 INFO   {"trace": "hotpotqa_000.npz", "task": "hotpotqa", "mean_entropy": 0.43737}
+22:26:18 INFO   {"trace": "hotpotqa_001.npz", "task": "hotpotqa", "mean_entropy": 0.434797}
+22:26:18 INFO   {"trace": "hotpotqa_002.npz", "task": "hotpotqa", "mean_entropy": 0.427263}
+22:26:18 INFO   {"trace": "hotpotqa_003.npz", "task": "hotpotqa", "mean_entropy": 0.418331}
+22:26:18 INFO   {"trace": "hotpotqa_004.npz", "task": "hotpotqa", "mean_entropy": 0.380286}
+22:26:18 INFO   {"trace": "hotpotqa_005.npz", "task": "hotpotqa", "mean_entropy": 0.401843}
+22:26:18 INFO result: {"n_traces": 24, "prompt_len": 768, "gen_len": 256, "dir": "results\\experiments\\smollm2_135m_4060_small\\traces"}
+22:26:18 INFO === [1] done in 291.0s ===

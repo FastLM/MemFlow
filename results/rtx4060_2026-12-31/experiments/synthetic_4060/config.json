@@ -1,0 +1,11 @@
+{
+  "model": "models/Qwen2.5-0.5B",
+  "extra_models": [],
+  "data": "data/longbench",
+  "traces": "results/synthetic_traces",
+  "scale": "small",
+  "device": "cuda",
+  "seed": 0,
+  "kappa": 0.15,
+  "delta0": 0.02
+}

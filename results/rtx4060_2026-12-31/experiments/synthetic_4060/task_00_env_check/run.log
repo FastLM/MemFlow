@@ -1,0 +1,4 @@
+19:58:55 INFO === [0] env_check (setup) ¡ª Environment check and unit tests [measured] ===
+19:59:14 INFO pytest: ======================= 54 passed, 9 skipped in 14.48s ========================
+19:59:15 INFO result: {"platform": "Windows-10-10.0.26300-SP0", "python": "3.9.13", "torch": "2.5.1+cu121", "transformers": "4.50.3", "device": "cuda", "cpus": 24, "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU", "cuda_kernels": false, "git": "177bbcb", "dirty_files": ["?? models/"], "pytest": "======================= 54 passed, 9 skipped in 14.48s ========================", "model": "Qwen2.5-0.5B", "scale": "small", "params": {"P": 768, "G": 256, "per_task": 6, "n_eval": 3, "eval_P": 1024, "eval_G": 32, "sum_G": 64, "niah": [1024, 2048], "n_niah": [6, 4], "lens": [512, 1024, 2048, 4096], "reps": 2, "mm_lens": [128, 256, 512, 768], "steps": 8}}
+19:59:15 INFO === [0] done in 19.7s ===

@@ -1,0 +1,42 @@
+20:46:22 INFO === [18] multimodel (fig:throughput_multimodel) — Decode throughput vs length across model families [measured] ===
+20:46:22 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+20:46:50 ERROR Traceback (most recent call last):
+  File "D:\资料\兴趣\MemFlow\experiments\run.py", line 140, in main
+    rec["result"] = clean(t.fn(c))
+  File "D:\资料\兴趣\MemFlow\experiments\tasks_eval.py", line 371, in multimodel
+    _, model = c.model(mp, "sdpa")
+  File "D:\资料\兴趣\MemFlow\experiments\core.py", line 128, in model
+    self._models[key] = load_model(key[0], self.a.device, attn)
+  File "D:\资料\兴趣\MemFlow\experiments\lm.py", line 45, in load_model
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, attn_implementation=attn)
+  File "D:\anaconda\lib\site-packages\transformers\models\auto\auto_factory.py", line 573, in from_pretrained
+    return model_class.from_pretrained(
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 272, in _wrapper
+    return func(*args, **kwargs)
+  File "D:\anaconda\lib\site-packages\transformers\modeling_utils.py", line 4401, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dtype'
+
+20:46:50 INFO === [18] failed in 27.3s ===
+21:24:06 INFO === [18] multimodel (fig:throughput_multimodel) — Decode throughput vs length across model families [measured] ===
+21:24:06 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (sdpa)
+21:24:35 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 128, 'tok_s': 30.243597052460117}
+21:24:35 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 256, 'tok_s': 35.609682272609106}
+21:24:36 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 512, 'tok_s': 33.67116737937213}
+21:24:36 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 1, 'S': 768, 'tok_s': 35.562446767463065}
+21:24:36 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 128, 'tok_s': 281.1659247986399}
+21:24:37 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 256, 'tok_s': 274.42747567884356}
+21:24:37 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 512, 'tok_s': 273.5580498730387}
+21:24:38 INFO {'model': 'SmolLM2-135M-Instruct', 'B': 8, 'S': 768, 'tok_s': 266.5746983957402}
+21:24:38 INFO figure multimodel.png
+21:24:38 INFO table multimodel.csv (8 rows)
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 128, "tok_s": 30.243597}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 256, "tok_s": 35.609682}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 512, "tok_s": 33.671167}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 768, "tok_s": 35.562447}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 128, "tok_s": 281.165925}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 256, "tok_s": 274.427476}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 512, "tok_s": 273.55805}
+21:24:38 INFO   {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 768, "tok_s": 266.574698}
+21:24:38 INFO result: {"table": [{"model": "SmolLM2-135M-Instruct", "B": 1, "S": 128, "tok_s": 30.243597}, {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 256, "tok_s": 35.609682}, {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 512, "tok_s": 33.671167}, {"model": "SmolLM2-135M-Instruct", "B": 1, "S": 768, "tok_s": 35.562447}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 128, "tok_s": 281.165925}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 256, "tok_s": 274.427476}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 512, "tok_s": 273.55805}, {"model": "SmolLM2-135M-Instruct", "B": 8, "S": 768, "tok_s": 266.574698}]}
+21:24:38 INFO === [18] done in 32.1s ===

@@ -1,0 +1,85 @@
+{
+  "id": 16,
+  "name": "ablation",
+  "ref": "fig:ablation",
+  "evidence": "replay+modeled",
+  "started": "2026-12-30T22:33:17",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "variant": "full",
+        "coverage": 0.956244,
+        "hbm_reduction": 0.550781,
+        "tok_s": 338.468568,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "pcie_mb_per_tok": 13.215061
+      },
+      {
+        "variant": "no_aepd",
+        "coverage": 0.879819,
+        "hbm_reduction": 0.820312,
+        "tok_s": 494.289389,
+        "p95_ms": 21.289353,
+        "stall_ms": 2.010835,
+        "pcie_mb_per_tok": 56.914603
+      },
+      {
+        "variant": "no_aging",
+        "coverage": 0.955572,
+        "hbm_reduction": 0.550781,
+        "tok_s": 341.369182,
+        "p95_ms": 23.435039,
+        "stall_ms": 0.0,
+        "pcie_mb_per_tok": 0.0
+      },
+      {
+        "variant": "no_ppm",
+        "coverage": 0.956244,
+        "hbm_reduction": 0.550781,
+        "tok_s": 338.468568,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "pcie_mb_per_tok": 13.215061
+      },
+      {
+        "variant": "fixed_w",
+        "coverage": 0.956244,
+        "hbm_reduction": 0.550781,
+        "tok_s": 339.624425,
+        "p95_ms": 24.134089,
+        "stall_ms": 0.120393,
+        "pcie_mb_per_tok": 20.761941
+      },
+      {
+        "variant": "no_phase3",
+        "coverage": 0.956244,
+        "hbm_reduction": 0.550781,
+        "tok_s": 338.468568,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "pcie_mb_per_tok": 13.215061
+      },
+      {
+        "variant": "oracle",
+        "coverage": 0.956244,
+        "hbm_reduction": 0.550781,
+        "tok_s": 338.468568,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "pcie_mb_per_tok": 13.215061
+      },
+      {
+        "variant": "oracle_phase",
+        "coverage": 0.956244,
+        "hbm_reduction": 0.550781,
+        "tok_s": 338.468568,
+        "p95_ms": 24.483615,
+        "stall_ms": 0.200834,
+        "pcie_mb_per_tok": 13.215061
+      }
+    ]
+  },
+  "seconds": 75.0
+}

@@ -1,0 +1,103 @@
+{
+  "id": 9,
+  "name": "phase_stats",
+  "ref": "tab:phase-g128",
+  "evidence": "measured",
+  "started": "2026-12-30T19:59:41",
+  "status": "done",
+  "result": {
+    "rows": [
+      {
+        "basis": "reference",
+        "group": "all",
+        "n": 8,
+        "median_t1": 76.0,
+        "median_t2": null,
+        "pct_II_by_128": 50.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "all",
+        "n": 8,
+        "median_t1": 68.0,
+        "median_t2": 153.5,
+        "pct_II_by_128": 100.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "hotpotqa",
+        "n": 2,
+        "median_t1": 112.5,
+        "median_t2": null,
+        "pct_II_by_128": 50.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "hotpotqa",
+        "n": 2,
+        "median_t1": 67.5,
+        "median_t2": 140.0,
+        "pct_II_by_128": 100.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "lcc",
+        "n": 2,
+        "median_t1": 57.5,
+        "median_t2": null,
+        "pct_II_by_128": 100.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "lcc",
+        "n": 2,
+        "median_t1": 64.5,
+        "median_t2": 148.5,
+        "pct_II_by_128": 100.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "multi_news",
+        "n": 2,
+        "median_t1": 40.0,
+        "median_t2": null,
+        "pct_II_by_128": 50.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "multi_news",
+        "n": 2,
+        "median_t1": 64.0,
+        "median_t2": 159.0,
+        "pct_II_by_128": 100.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "narrativeqa",
+        "n": 2,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "narrativeqa",
+        "n": 2,
+        "median_t1": 68.0,
+        "median_t2": 164.5,
+        "pct_II_by_128": 100.0,
+        "pct_III_by_128": 0.0
+      }
+    ]
+  },
+  "seconds": 0.1
+}

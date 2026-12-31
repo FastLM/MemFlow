@@ -1,0 +1,4 @@
+19:59:16 INFO === [5] optimality_gap (prop:gap) ¡ª Optimality gap of retrospective vs phase-aware retention [replay] ===
+19:59:24 INFO figure gap.png
+19:59:24 INFO result: {"nu_mean_l1": 0.084636, "gap_h2o": -0.000189, "gap_memflow": 0.006135, "slope_h2o_per_100": 0.000537, "slope_memflow_per_100": 0.016021}
+19:59:24 INFO === [5] done in 8.0s ===

@@ -1,0 +1,24 @@
+01:06:49 INFO === [17] cross_model (tab:crossmodel) — Cross-model generalization with fixed hyperparameters [measured+modeled] ===
+01:06:49 INFO loading D:\资料\兴趣\MemFlow\models\SmolLM2-135M-Instruct on cuda (eager)
+01:07:23 INFO x_SmolLM2-135M-Instruct niah768-0 (1.2s) full=100 h2o=0 memflow=0
+01:07:23 INFO x_SmolLM2-135M-Instruct niah768-1 (0.5s) full=100 h2o=0 memflow=0
+01:07:24 INFO x_SmolLM2-135M-Instruct niah768-2 (0.5s) full=100 h2o=0 memflow=0
+01:07:24 INFO x_SmolLM2-135M-Instruct niah768-3 (0.4s) full=100 h2o=0 memflow=0
+01:07:25 INFO xqa_SmolLM2-135M-Instruct triviaqa-0 (0.7s) full=0 h2o=25 memflow=25
+01:07:26 INFO xqa_SmolLM2-135M-Instruct triviaqa-1 (0.8s) full=0 h2o=0 memflow=0
+01:07:27 INFO xqa_SmolLM2-135M-Instruct triviaqa-2 (0.8s) full=0 h2o=0 memflow=0
+01:07:28 INFO loading D:\资料\兴趣\MemFlow\models\Qwen2.5-0.5B-ms on cuda (eager)
+01:07:34 INFO recorded lcc_000.npz E=0.432 (4.8s)
+01:07:38 INFO recorded hotpotqa_000.npz E=0.460 (3.9s)
+01:07:38 INFO x_Qwen2.5-0.5B-ms niah768-0 (0.5s) full=100 h2o=0 memflow=0
+01:07:39 INFO x_Qwen2.5-0.5B-ms niah768-1 (0.4s) full=100 h2o=0 memflow=100
+01:07:39 INFO x_Qwen2.5-0.5B-ms niah768-2 (0.5s) full=100 h2o=100 memflow=100
+01:07:40 INFO x_Qwen2.5-0.5B-ms niah768-3 (0.5s) full=100 h2o=0 memflow=100
+01:07:40 INFO xqa_Qwen2.5-0.5B-ms triviaqa-0 (0.6s) full=50 h2o=50 memflow=50
+01:07:41 INFO xqa_Qwen2.5-0.5B-ms triviaqa-1 (0.6s) full=0 h2o=0 memflow=0
+01:07:42 INFO xqa_Qwen2.5-0.5B-ms triviaqa-2 (0.7s) full=0 h2o=0 memflow=0
+01:07:42 INFO table cross_model.csv (2 rows)
+01:07:42 INFO   {"model": "SmolLM2-135M-Instruct", "lb_delta": 8.333333, "niah_delta": -100.0, "mean_fires": 0.0, "coverage": 0.950736, "kv_reduction_peak": 0.550223, "modeled_gain_vs_h2o": 0.780581}
+01:07:42 INFO   {"model": "Qwen2.5-0.5B-ms", "lb_delta": 0.0, "niah_delta": -25.0, "mean_fires": 0.0, "coverage": 0.935753, "kv_reduction_peak": 0.55, "modeled_gain_vs_h2o": 0.780326}
+01:07:42 INFO result: {"table": [{"model": "SmolLM2-135M-Instruct", "lb_delta": 8.333333, "niah_delta": -100.0, "mean_fires": 0.0, "coverage": 0.950736, "kv_reduction_peak": 0.550223, "modeled_gain_vs_h2o": 0.780581}, {"model": "Qwen2.5-0.5B-ms", "lb_delta": 0.0, "niah_delta": -25.0, "mean_fires": 0.0, "coverage": 0.935753, "kv_reduction_peak": 0.55, "modeled_gain_vs_h2o": 0.780326}]}
+01:07:42 INFO === [17] done in 52.9s ===
