@@ -1,0 +1,103 @@
+{
+  "id": 9,
+  "name": "phase_stats",
+  "ref": "tab:phase-g128",
+  "evidence": "measured",
+  "started": "2026-12-30T10:37:06",
+  "status": "done",
+  "result": {
+    "rows": [
+      {
+        "basis": "reference",
+        "group": "all",
+        "n": 16,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "all",
+        "n": 16,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "hotpotqa",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "hotpotqa",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "lcc",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "lcc",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "multi_news",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "multi_news",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "reference",
+        "group": "narrativeqa",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      },
+      {
+        "basis": "aepd",
+        "group": "narrativeqa",
+        "n": 4,
+        "median_t1": null,
+        "median_t2": null,
+        "pct_II_by_128": 0.0,
+        "pct_III_by_128": 0.0
+      }
+    ]
+  },
+  "seconds": 0.2
+}

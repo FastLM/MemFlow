@@ -1,0 +1,15 @@
+{
+  "id": 1,
+  "name": "record_traces",
+  "ref": "setup",
+  "evidence": "measured",
+  "started": "2026-12-30T10:34:32",
+  "status": "done",
+  "result": {
+    "n_traces": 16,
+    "prompt_len": 768,
+    "gen_len": 256,
+    "dir": "results/experiments/qwen05b_small/traces"
+  },
+  "seconds": 137.5
+}

@@ -1,0 +1,63 @@
+{
+  "id": 4,
+  "name": "kstar",
+  "ref": "tab:kstar, prop:hit",
+  "evidence": "measured",
+  "started": "2026-12-30T10:36:55",
+  "status": "done",
+  "result": {
+    "rows": [
+      {
+        "task": "hotpotqa",
+        "n": 4,
+        "kstar_cum_median": 896.0,
+        "iqr_lo": 896.0,
+        "iqr_hi": 896.0,
+        "kstar_oracle_median": 334.0,
+        "t_over_kstar_oracle": 2.682635,
+        "max_dev_from_linear_early": 0.586114,
+        "hr_recency200_anchors_late": 0.845739,
+        "n_phase_II": 0
+      },
+      {
+        "task": "lcc",
+        "n": 4,
+        "kstar_cum_median": 896.0,
+        "iqr_lo": 896.0,
+        "iqr_hi": 896.0,
+        "kstar_oracle_median": 356.5,
+        "t_over_kstar_oracle": 2.513324,
+        "max_dev_from_linear_early": 0.5388,
+        "hr_recency200_anchors_late": 0.804073,
+        "n_phase_II": 0
+      },
+      {
+        "task": "multi_news",
+        "n": 4,
+        "kstar_cum_median": 896.0,
+        "iqr_lo": 896.0,
+        "iqr_hi": 896.0,
+        "kstar_oracle_median": 357.5,
+        "t_over_kstar_oracle": 2.506294,
+        "max_dev_from_linear_early": 0.522919,
+        "hr_recency200_anchors_late": 0.781821,
+        "n_phase_II": 0
+      },
+      {
+        "task": "narrativeqa",
+        "n": 4,
+        "kstar_cum_median": 896.0,
+        "iqr_lo": 896.0,
+        "iqr_hi": 896.0,
+        "kstar_oracle_median": 380.0,
+        "t_over_kstar_oracle": 2.357895,
+        "max_dev_from_linear_early": 0.588661,
+        "hr_recency200_anchors_late": 0.829599,
+        "n_phase_II": 0
+      }
+    ],
+    "theory_hr_phase3": 0.997852,
+    "note": "middle third used when AEPD never enters Phase II"
+  },
+  "seconds": 0.4
+}

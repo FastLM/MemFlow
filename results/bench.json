@@ -1,0 +1,318 @@
+{
+  "longbench": {
+    "method": "memflow",
+    "benchmark": "longbench",
+    "aggregate": 1.0,
+    "n": 8,
+    "per_task": {
+      "narrativeqa": 1.0,
+      "qasper": 1.0,
+      "multifieldqa_en": 1.0,
+      "gov_report": 1.0
+    },
+    "examples": [
+      {
+        "example_id": "syn-lb-0",
+        "benchmark": "longbench",
+        "task": "narrativeqa",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 33.13999999954831,
+        "gen_text": "report eta . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-1",
+        "benchmark": "longbench",
+        "task": "qasper",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 33.367249998264015,
+        "gen_text": "needle needle . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-2",
+        "benchmark": "longbench",
+        "task": "multifieldqa_en",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.66208399872994,
+        "gen_text": "report document . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-3",
+        "benchmark": "longbench",
+        "task": "gov_report",
+        "score": 1.0,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.201583999267314,
+        "gen_text": "haystack delta . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-4",
+        "benchmark": "longbench",
+        "task": "narrativeqa",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.59691700077383,
+        "gen_text": "epsilon delta . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-5",
+        "benchmark": "longbench",
+        "task": "qasper",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 31.864041004155297,
+        "gen_text": "evidence document . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-6",
+        "benchmark": "longbench",
+        "task": "multifieldqa_en",
+        "score": 1.0,
+        "metric": "f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.55354200518923,
+        "gen_text": "haystack alpha . .",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-lb-7",
+        "benchmark": "longbench",
+        "task": "gov_report",
+        "score": 1.0,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 31.685416994150728,
+        "gen_text": "alpha beta . .",
+        "meta": {}
+      }
+    ],
+    "throughput_tok_s": 978.614000383862,
+    "peak_hbm_bytes": 133376.0
+  },
+  "ruler": {
+    "method": "memflow",
+    "benchmark": "ruler",
+    "aggregate": 1.0,
+    "n": 6,
+    "per_task": {
+      "niah": 1.0
+    },
+    "examples": [
+      {
+        "example_id": "syn-ruler-0",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.62562499730848,
+        "gen_text": "magic-3242 . . .",
+        "meta": {
+          "context_length": 4096
+        }
+      },
+      {
+        "example_id": "syn-ruler-1",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.16279199841665,
+        "gen_text": "magic-2020 . . .",
+        "meta": {
+          "context_length": 32768
+        }
+      },
+      {
+        "example_id": "syn-ruler-2",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 32.514958998945076,
+        "gen_text": "magic-2281 . . .",
+        "meta": {
+          "context_length": 65536
+        }
+      },
+      {
+        "example_id": "syn-ruler-3",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 31.595124994055368,
+        "gen_text": "magic-9547 . . .",
+        "meta": {
+          "context_length": 131072
+        }
+      },
+      {
+        "example_id": "syn-ruler-4",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 33.893374995386694,
+        "gen_text": "magic-7618 . . .",
+        "meta": {
+          "context_length": 32768
+        }
+      },
+      {
+        "example_id": "syn-ruler-5",
+        "benchmark": "ruler",
+        "task": "niah",
+        "score": 1.0,
+        "metric": "em/f1",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 133376.0,
+        "decode_ms": 34.8764999944251,
+        "gen_text": "magic-1359 . . .",
+        "meta": {
+          "context_length": 65536
+        }
+      }
+    ],
+    "throughput_tok_s": 966.6166942497165,
+    "peak_hbm_bytes": 133376.0
+  },
+  "scrolls": {
+    "method": "memflow",
+    "benchmark": "scrolls",
+    "aggregate": 0.3333333333333333,
+    "n": 6,
+    "per_task": {
+      "GovReport": 0.33333333333333337,
+      "SummScreenFD": 0.33333333333333337,
+      "QMSum": 0.33333333333333337
+    },
+    "examples": [
+      {
+        "example_id": "syn-scrolls-0",
+        "benchmark": "scrolls",
+        "task": "GovReport",
+        "score": 0.33333333333333337,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 131328.0,
+        "decode_ms": 28.318042001046706,
+        "gen_text": "summary gamma eta evidence gamma eta report needle",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-1",
+        "benchmark": "scrolls",
+        "task": "SummScreenFD",
+        "score": 0.33333333333333337,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 131328.0,
+        "decode_ms": 27.803333003248554,
+        "gen_text": "zeta document epsilon zeta alpha beta eta epsilon",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-2",
+        "benchmark": "scrolls",
+        "task": "QMSum",
+        "score": 0.33333333333333337,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 131328.0,
+        "decode_ms": 28.502041001047473,
+        "gen_text": "zeta summary alpha zeta theta zeta summary summary",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-3",
+        "benchmark": "scrolls",
+        "task": "GovReport",
+        "score": 0.33333333333333337,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 131328.0,
+        "decode_ms": 28.142916999058798,
+        "gen_text": "beta report alpha eta alpha gamma delta epsilon",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-4",
+        "benchmark": "scrolls",
+        "task": "SummScreenFD",
+        "score": 0.33333333333333337,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 131328.0,
+        "decode_ms": 28.20879200589843,
+        "gen_text": "eta gamma delta alpha zeta theta report summary",
+        "meta": {}
+      },
+      {
+        "example_id": "syn-scrolls-5",
+        "benchmark": "scrolls",
+        "task": "QMSum",
+        "score": 0.33333333333333337,
+        "metric": "rouge_l",
+        "phase_final": 3,
+        "hbm_tokens": 64,
+        "footprint_bytes": 131328.0,
+        "decode_ms": 28.626665996853262,
+        "gen_text": "eta needle zeta needle delta alpha report alpha",
+        "meta": {}
+      }
+    ],
+    "throughput_tok_s": 1124.3590406946346,
+    "peak_hbm_bytes": 131328.0
+  }
+}

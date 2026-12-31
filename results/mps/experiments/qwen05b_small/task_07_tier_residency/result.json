@@ -1,0 +1,29 @@
+{
+  "id": 7,
+  "name": "tier_residency",
+  "ref": "fig:tier-residency",
+  "evidence": "replay",
+  "started": "2026-12-30T10:36:59",
+  "status": "done",
+  "result": {
+    "recorded": {
+      "mean_tokens": [
+        460.0,
+        59.464844,
+        128.164062
+      ],
+      "promoted": 486,
+      "prefetch_hits": 0
+    },
+    "synthetic": {
+      "mean_tokens": [
+        257.76,
+        65.583333,
+        124.67
+      ],
+      "promoted": 99,
+      "prefetch_hits": 0
+    }
+  },
+  "seconds": 0.4
+}

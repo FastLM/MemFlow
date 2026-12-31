@@ -1,0 +1,65 @@
+{
+  "id": 11,
+  "name": "acc_retrieval",
+  "ref": "tab:accuracy",
+  "evidence": "measured",
+  "started": "2026-12-30T10:37:06",
+  "status": "done",
+  "result": {
+    "n": 14,
+    "table": [
+      {
+        "method": "full",
+        "niah-1024": 87.5,
+        "niah-2048": 66.666667,
+        "avg": 77.083333,
+        "peak_frac": 1.0
+      },
+      {
+        "method": "streaming",
+        "niah-1024": 50.0,
+        "niah-2048": 16.666667,
+        "avg": 33.333333,
+        "peak_frac": 0.299859
+      },
+      {
+        "method": "h2o",
+        "niah-1024": 37.5,
+        "niah-2048": 66.666667,
+        "avg": 52.083333,
+        "peak_frac": 0.299859
+      },
+      {
+        "method": "snapkv",
+        "niah-1024": 75.0,
+        "niah-2048": 66.666667,
+        "avg": 70.833333,
+        "peak_frac": 0.299859
+      },
+      {
+        "method": "quest",
+        "niah-1024": 87.5,
+        "niah-2048": 66.666667,
+        "avg": 77.083333,
+        "peak_frac": 0.293651
+      },
+      {
+        "method": "kivi",
+        "niah-1024": 87.5,
+        "niah-2048": 50.0,
+        "avg": 68.75,
+        "peak_frac": 1.0
+      },
+      {
+        "method": "memflow",
+        "niah-1024": 75.0,
+        "niah-2048": 66.666667,
+        "avg": 70.833333,
+        "peak_frac": 0.449876
+      }
+    ],
+    "memflow_transitions": 0,
+    "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"
+  },
+  "seconds": 13.9
+}

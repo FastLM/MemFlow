@@ -1,0 +1,65 @@
+{
+  "id": 23,
+  "name": "genlen",
+  "ref": "tab:genlen",
+  "evidence": "replay+modeled",
+  "started": "2026-12-30T10:41:07",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "G": 32,
+        "memflow_tok_s": 320.360961,
+        "memflow_kv_red": 0.55,
+        "memflow_cov": 0.92218,
+        "h2o_tok_s": 436.969319,
+        "h2o_kv_red": 0.7,
+        "h2o_cov": 0.860761,
+        "snapkv_tok_s": 436.969319,
+        "snapkv_kv_red": 0.7,
+        "snapkv_cov": 0.843741,
+        "gain_vs_h2o": 0.733143
+      },
+      {
+        "G": 64,
+        "memflow_tok_s": 324.258913,
+        "memflow_kv_red": 0.550481,
+        "memflow_cov": 0.924999,
+        "h2o_tok_s": 437.561532,
+        "h2o_kv_red": 0.700721,
+        "h2o_cov": 0.869949,
+        "snapkv_tok_s": 437.561532,
+        "snapkv_kv_red": 0.700721,
+        "snapkv_cov": 0.854148,
+        "gain_vs_h2o": 0.741059
+      },
+      {
+        "G": 128,
+        "memflow_tok_s": 328.963559,
+        "memflow_kv_red": 0.550223,
+        "memflow_cov": 0.932085,
+        "h2o_tok_s": 437.702772,
+        "h2o_kv_red": 0.700893,
+        "h2o_cov": 0.883981,
+        "snapkv_tok_s": 437.702772,
+        "snapkv_kv_red": 0.700893,
+        "snapkv_cov": 0.87154,
+        "gain_vs_h2o": 0.751568
+      },
+      {
+        "G": 256,
+        "memflow_tok_s": 333.339341,
+        "memflow_kv_red": 0.550781,
+        "memflow_cov": 0.938798,
+        "h2o_tok_s": 437.129552,
+        "h2o_kv_red": 0.700195,
+        "h2o_cov": 0.892536,
+        "snapkv_tok_s": 437.129552,
+        "snapkv_kv_red": 0.700195,
+        "snapkv_cov": 0.88285,
+        "gain_vs_h2o": 0.762564
+      }
+    ]
+  },
+  "seconds": 2.5
+}

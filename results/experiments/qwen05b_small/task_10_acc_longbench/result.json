@@ -1,0 +1,79 @@
+{
+  "id": 10,
+  "name": "acc_longbench",
+  "ref": "tab:accuracy",
+  "evidence": "measured",
+  "started": "2026-12-30T10:39:02",
+  "status": "done",
+  "result": {
+    "n": 16,
+    "table": [
+      {
+        "method": "full",
+        "hotpotqa": 25.0,
+        "multifieldqa_en": 4.583333,
+        "qasper": 6.381579,
+        "triviaqa": 19.642857,
+        "avg": 13.901942,
+        "peak_frac": 1.0
+      },
+      {
+        "method": "streaming",
+        "hotpotqa": 0.0,
+        "multifieldqa_en": 5.263158,
+        "qasper": 7.582074,
+        "triviaqa": 19.642857,
+        "avg": 8.122022,
+        "peak_frac": 0.299744
+      },
+      {
+        "method": "h2o",
+        "hotpotqa": 25.0,
+        "multifieldqa_en": 5.131579,
+        "qasper": 6.495098,
+        "triviaqa": 19.642857,
+        "avg": 14.067384,
+        "peak_frac": 0.299744
+      },
+      {
+        "method": "snapkv",
+        "hotpotqa": 25.0,
+        "multifieldqa_en": 4.356061,
+        "qasper": 7.395644,
+        "triviaqa": 19.642857,
+        "avg": 14.098641,
+        "peak_frac": 0.299744
+      },
+      {
+        "method": "quest",
+        "hotpotqa": 25.0,
+        "multifieldqa_en": 5.131579,
+        "qasper": 8.114035,
+        "triviaqa": 19.642857,
+        "avg": 14.472118,
+        "peak_frac": 0.290198
+      },
+      {
+        "method": "kivi",
+        "hotpotqa": 25.0,
+        "multifieldqa_en": 4.864253,
+        "qasper": 12.466844,
+        "triviaqa": 18.382353,
+        "avg": 15.178362,
+        "peak_frac": 1.0
+      },
+      {
+        "method": "memflow",
+        "hotpotqa": 25.0,
+        "multifieldqa_en": 4.65368,
+        "qasper": 4.720395,
+        "triviaqa": 19.642857,
+        "avg": 13.504233,
+        "peak_frac": 0.450212
+      }
+    ],
+    "memflow_transitions": 2,
+    "note": "mask-emulated eviction; SnapKV/Quest/KIVI are simplified reimplementations"
+  },
+  "seconds": 25.0
+}

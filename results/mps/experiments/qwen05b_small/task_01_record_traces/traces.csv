@@ -1,0 +1,17 @@
+trace,task,mean_entropy
+narrativeqa_000.npz,narrativeqa,0.443542
+narrativeqa_001.npz,narrativeqa,0.430733
+narrativeqa_002.npz,narrativeqa,0.46023
+narrativeqa_003.npz,narrativeqa,0.46996
+lcc_000.npz,lcc,0.4179
+lcc_001.npz,lcc,0.414754
+lcc_002.npz,lcc,0.422493
+lcc_003.npz,lcc,0.413019
+multi_news_000.npz,multi_news,0.43352
+multi_news_001.npz,multi_news,0.44492
+multi_news_002.npz,multi_news,0.448217
+multi_news_003.npz,multi_news,0.406154
+hotpotqa_000.npz,hotpotqa,0.457473
+hotpotqa_001.npz,hotpotqa,0.440894
+hotpotqa_002.npz,hotpotqa,0.422861
+hotpotqa_003.npz,hotpotqa,0.426625

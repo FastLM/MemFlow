@@ -1,0 +1,83 @@
+{
+  "id": 6,
+  "name": "cusum",
+  "ref": "fig:cusum",
+  "evidence": "measured",
+  "started": "2026-12-30T10:36:58",
+  "status": "done",
+  "result": {
+    "sensitivity": [
+      {
+        "two_sided": false,
+        "kappa": 0.15,
+        "delta0": 0.02,
+        "mean_fires": 0.0,
+        "pct_any": 0.0
+      },
+      {
+        "two_sided": false,
+        "kappa": 0.08,
+        "delta0": 0.01,
+        "mean_fires": 0.3125,
+        "pct_any": 31.25
+      },
+      {
+        "two_sided": false,
+        "kappa": 0.05,
+        "delta0": 0.01,
+        "mean_fires": 0.5,
+        "pct_any": 37.5
+      },
+      {
+        "two_sided": false,
+        "kappa": 0.03,
+        "delta0": 0.005,
+        "mean_fires": 1.125,
+        "pct_any": 68.75
+      },
+      {
+        "two_sided": false,
+        "kappa": 0.02,
+        "delta0": 0.002,
+        "mean_fires": 1.25,
+        "pct_any": 68.75
+      },
+      {
+        "two_sided": true,
+        "kappa": 0.15,
+        "delta0": 0.02,
+        "mean_fires": 0.0625,
+        "pct_any": 6.25
+      },
+      {
+        "two_sided": true,
+        "kappa": 0.08,
+        "delta0": 0.01,
+        "mean_fires": 0.625,
+        "pct_any": 50.0
+      },
+      {
+        "two_sided": true,
+        "kappa": 0.05,
+        "delta0": 0.01,
+        "mean_fires": 1.25,
+        "pct_any": 87.5
+      },
+      {
+        "two_sided": true,
+        "kappa": 0.03,
+        "delta0": 0.005,
+        "mean_fires": 2.0,
+        "pct_any": 100.0
+      },
+      {
+        "two_sided": true,
+        "kappa": 0.02,
+        "delta0": 0.002,
+        "mean_fires": 2.0,
+        "pct_any": 100.0
+      }
+    ]
+  },
+  "seconds": 0.7
+}

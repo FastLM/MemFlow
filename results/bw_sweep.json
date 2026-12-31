@@ -1,0 +1,66 @@
+{
+  "peak_hbm_tb_s": 2.0,
+  "peak_tflops": 312.0,
+  "points": [
+    {
+      "seq_len": 1024,
+      "batch": 1,
+      "rho": 0.0625,
+      "bytes_per_step": 134217728.0,
+      "ms_per_step": 0.5069224999169819,
+      "gbps": 264.76971928052257,
+      "hbm_util_pct": 0.0,
+      "arith_util_pct": 0.0013259701486404373
+    },
+    {
+      "seq_len": 1024,
+      "batch": 4,
+      "rho": 0.25,
+      "bytes_per_step": 536870912.0,
+      "ms_per_step": 1.8525941600091755,
+      "gbps": 289.7941295449949,
+      "hbm_util_pct": 0.0,
+      "arith_util_pct": 0.0014512927160706874
+    },
+    {
+      "seq_len": 2048,
+      "batch": 1,
+      "rho": 0.125,
+      "bytes_per_step": 268435456.0,
+      "ms_per_step": 0.6304533399816137,
+      "gbps": 425.78163834904666,
+      "hbm_util_pct": 0.0,
+      "arith_util_pct": 0.002132319903590979
+    },
+    {
+      "seq_len": 2048,
+      "batch": 4,
+      "rho": 0.5,
+      "bytes_per_step": 1073741824.0,
+      "ms_per_step": 2.3123041600047145,
+      "gbps": 464.3601142843642,
+      "hbm_util_pct": 0.0,
+      "arith_util_pct": 0.002325521405670894
+    },
+    {
+      "seq_len": 4096,
+      "batch": 1,
+      "rho": 0.25,
+      "bytes_per_step": 536870912.0,
+      "ms_per_step": 0.8995658200001344,
+      "gbps": 596.8111505169459,
+      "hbm_util_pct": 0.0,
+      "arith_util_pct": 0.002988837893213871
+    },
+    {
+      "seq_len": 4096,
+      "batch": 4,
+      "rho": 1.0,
+      "bytes_per_step": 2147483648.0,
+      "ms_per_step": 3.13459333992796,
+      "gbps": 685.0916259680926,
+      "hbm_util_pct": 0.0,
+      "arith_util_pct": 0.0034309476460741813
+    }
+  ]
+}

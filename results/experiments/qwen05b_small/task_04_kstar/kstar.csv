@@ -1,0 +1,5 @@
+task,n,kstar_cum_median,iqr_lo,iqr_hi,kstar_oracle_median,t_over_kstar_oracle,max_dev_from_linear_early,hr_recency200_anchors_late,n_phase_II
+hotpotqa,4,896.0,896.0,896.0,334.0,2.682635,0.586114,0.845739,0
+lcc,4,896.0,896.0,896.0,356.5,2.513324,0.5388,0.804073,0
+multi_news,4,896.0,896.0,896.0,357.5,2.506294,0.522919,0.781821,0
+narrativeqa,4,896.0,896.0,896.0,380.0,2.357895,0.588661,0.829599,0

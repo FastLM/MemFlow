@@ -1,0 +1,61 @@
+{
+  "id": 3,
+  "name": "entropy_phases",
+  "ref": "fig:entropy_phases",
+  "evidence": "measured",
+  "started": "2026-12-30T10:36:54",
+  "status": "done",
+  "result": {
+    "rows": [
+      {
+        "task": "hotpotqa",
+        "n": 4,
+        "e_first50": 0.415413,
+        "e_mid": 0.441265,
+        "e_last50": 0.452926,
+        "slope_per_100": 0.018938,
+        "n_t1": 0,
+        "median_t1": null,
+        "n_t2": 0,
+        "median_t2": null
+      },
+      {
+        "task": "lcc",
+        "n": 4,
+        "e_first50": 0.416157,
+        "e_mid": 0.415852,
+        "e_last50": 0.419612,
+        "slope_per_100": 0.001004,
+        "n_t1": 0,
+        "median_t1": null,
+        "n_t2": 0,
+        "median_t2": null
+      },
+      {
+        "task": "multi_news",
+        "n": 4,
+        "e_first50": 0.420432,
+        "e_mid": 0.434254,
+        "e_last50": 0.442891,
+        "slope_per_100": 0.010288,
+        "n_t1": 0,
+        "median_t1": null,
+        "n_t2": 0,
+        "median_t2": null
+      },
+      {
+        "task": "narrativeqa",
+        "n": 4,
+        "e_first50": 0.434369,
+        "e_mid": 0.454307,
+        "e_last50": 0.464582,
+        "slope_per_100": 0.014558,
+        "n_t1": 0,
+        "median_t1": null,
+        "n_t2": 0,
+        "median_t2": null
+      }
+    ]
+  },
+  "seconds": 0.2
+}

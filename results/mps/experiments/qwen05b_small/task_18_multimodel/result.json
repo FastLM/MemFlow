@@ -1,0 +1,157 @@
+{
+  "id": 18,
+  "name": "multimodel",
+  "ref": "fig:throughput_multimodel",
+  "evidence": "measured",
+  "started": "2026-12-30T10:40:42",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "model": "qwen25_05b",
+        "B": 1,
+        "S": 128,
+        "tok_s": 62.663758
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 1,
+        "S": 256,
+        "tok_s": 64.399966
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 1,
+        "S": 512,
+        "tok_s": 64.33014
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 1,
+        "S": 768,
+        "tok_s": 63.462432
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 8,
+        "S": 128,
+        "tok_s": 368.94235
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 8,
+        "S": 256,
+        "tok_s": 342.353089
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 8,
+        "S": 512,
+        "tok_s": 294.92408
+      },
+      {
+        "model": "qwen25_05b",
+        "B": 8,
+        "S": 768,
+        "tok_s": 251.266639
+      },
+      {
+        "model": "gpt2",
+        "B": 1,
+        "S": 128,
+        "tok_s": 193.65381
+      },
+      {
+        "model": "gpt2",
+        "B": 1,
+        "S": 256,
+        "tok_s": 189.937293
+      },
+      {
+        "model": "gpt2",
+        "B": 1,
+        "S": 512,
+        "tok_s": 189.574969
+      },
+      {
+        "model": "gpt2",
+        "B": 1,
+        "S": 768,
+        "tok_s": 187.994202
+      },
+      {
+        "model": "gpt2",
+        "B": 8,
+        "S": 128,
+        "tok_s": 1165.214701
+      },
+      {
+        "model": "gpt2",
+        "B": 8,
+        "S": 256,
+        "tok_s": 1107.569807
+      },
+      {
+        "model": "gpt2",
+        "B": 8,
+        "S": 512,
+        "tok_s": 930.63836
+      },
+      {
+        "model": "gpt2",
+        "B": 8,
+        "S": 768,
+        "tok_s": 1072.60173
+      },
+      {
+        "model": "distilgpt2",
+        "B": 1,
+        "S": 128,
+        "tok_s": 278.761807
+      },
+      {
+        "model": "distilgpt2",
+        "B": 1,
+        "S": 256,
+        "tok_s": 286.532993
+      },
+      {
+        "model": "distilgpt2",
+        "B": 1,
+        "S": 512,
+        "tok_s": 279.614378
+      },
+      {
+        "model": "distilgpt2",
+        "B": 1,
+        "S": 768,
+        "tok_s": 270.888005
+      },
+      {
+        "model": "distilgpt2",
+        "B": 8,
+        "S": 128,
+        "tok_s": 1425.628017
+      },
+      {
+        "model": "distilgpt2",
+        "B": 8,
+        "S": 256,
+        "tok_s": 1270.181498
+      },
+      {
+        "model": "distilgpt2",
+        "B": 8,
+        "S": 512,
+        "tok_s": 1082.824795
+      },
+      {
+        "model": "distilgpt2",
+        "B": 8,
+        "S": 768,
+        "tok_s": 909.179142
+      }
+    ]
+  },
+  "seconds": 6.5
+}

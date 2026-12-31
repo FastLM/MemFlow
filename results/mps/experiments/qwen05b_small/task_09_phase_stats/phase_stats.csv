@@ -1,0 +1,11 @@
+basis,group,n,median_t1,median_t2,pct_II_by_128,pct_III_by_128
+reference,all,16,,,0.0,0.0
+aepd,all,16,,,0.0,0.0
+reference,hotpotqa,4,,,0.0,0.0
+aepd,hotpotqa,4,,,0.0,0.0
+reference,lcc,4,,,0.0,0.0
+aepd,lcc,4,,,0.0,0.0
+reference,multi_news,4,,,0.0,0.0
+aepd,multi_news,4,,,0.0,0.0
+reference,narrativeqa,4,,,0.0,0.0
+aepd,narrativeqa,4,,,0.0,0.0

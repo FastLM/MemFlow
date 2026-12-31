@@ -1,0 +1,48 @@
+{
+  "id": 13,
+  "name": "iso_peak",
+  "ref": "tab:iso-peak",
+  "evidence": "measured",
+  "started": "2026-12-30T10:40:00",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "method": "full",
+        "peak_frac": 1.0,
+        "longbench": 13.901942,
+        "niah-1024": 87.5,
+        "niah-2048": 66.666667
+      },
+      {
+        "method": "h2o",
+        "peak_frac": 0.299744,
+        "longbench": 14.067384,
+        "niah-1024": 37.5,
+        "niah-2048": 66.666667
+      },
+      {
+        "method": "snapkv",
+        "peak_frac": 0.299744,
+        "longbench": 14.098641,
+        "niah-1024": 75.0,
+        "niah-2048": 66.666667
+      },
+      {
+        "method": "memflow",
+        "peak_frac": 0.450212,
+        "longbench": 13.504233,
+        "niah-1024": 75.0,
+        "niah-2048": 66.666667
+      },
+      {
+        "method": "memflow_iso",
+        "peak_frac": 0.299744,
+        "longbench": 12.672197,
+        "niah-1024": 62.5,
+        "niah-2048": 66.666667
+      }
+    ]
+  },
+  "seconds": 0.0
+}

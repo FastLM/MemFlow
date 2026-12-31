@@ -1,0 +1,53 @@
+{
+  "id": 8,
+  "name": "policy_compare",
+  "ref": "fig:policy_compare",
+  "evidence": "replay",
+  "started": "2026-12-30T10:36:59",
+  "status": "done",
+  "result": {
+    "rows": [
+      {
+        "m_max_frac": 0.2,
+        "hbm_frac": 0.227552,
+        "memflow": 0.856351,
+        "h2o": 0.845803,
+        "streaming": 0.822615,
+        "oracle": 0.894835
+      },
+      {
+        "m_max_frac": 0.3,
+        "hbm_frac": 0.342443,
+        "memflow": 0.896222,
+        "h2o": 0.892536,
+        "streaming": 0.86168,
+        "oracle": 0.932813
+      },
+      {
+        "m_max_frac": 0.45,
+        "hbm_frac": 0.513107,
+        "memflow": 0.938798,
+        "h2o": 0.937658,
+        "streaming": 0.907277,
+        "oracle": 0.965438
+      },
+      {
+        "m_max_frac": 0.6,
+        "hbm_frac": 0.684886,
+        "memflow": 0.96937,
+        "h2o": 0.969097,
+        "streaming": 0.93769,
+        "oracle": 0.984464
+      },
+      {
+        "m_max_frac": 0.8,
+        "hbm_frac": 0.907997,
+        "memflow": 0.994542,
+        "h2o": 0.994601,
+        "streaming": 0.978187,
+        "oracle": 0.997415
+      }
+    ]
+  },
+  "seconds": 6.6
+}

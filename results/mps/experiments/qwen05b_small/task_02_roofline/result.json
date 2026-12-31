@@ -1,0 +1,24 @@
+{
+  "id": 2,
+  "name": "roofline",
+  "ref": "fig:roofline, tab:bwsweep",
+  "evidence": "measured",
+  "started": "2026-12-30T10:36:50",
+  "status": "done",
+  "result": {
+    "device": "cpu",
+    "peak_tb_s": 0.123156,
+    "peak_tflops": 2.229936,
+    "rho_32k_b8_g4": 16.0,
+    "rho_32k_b8_g1": 64.0,
+    "max_bw_util_pct": 23.549112,
+    "max_arith_util_pct": 2.60117,
+    "ridge_flop_per_byte": {
+      "A100": 156.0,
+      "H100": 295.223881,
+      "B200": 281.25,
+      "RTX4090": 163.690476
+    }
+  },
+  "seconds": 4.6
+}

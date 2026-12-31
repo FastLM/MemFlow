@@ -1,0 +1,14 @@
+{
+  "model": "/Users/dongliu/Documents/26Summer/PPoPP/MemFlow/local_models/qwen25_05b",
+  "extra_models": [
+    "/Users/dongliu/Documents/26Summer/PPoPP/MemFlow/local_models/gpt2",
+    "/Users/dongliu/Documents/26Summer/PPoPP/MemFlow/local_models/distilgpt2"
+  ],
+  "data": "/Users/dongliu/Documents/26Summer/PPoPP/MemFlow/data_longbench/data",
+  "traces": null,
+  "scale": "small",
+  "device": "mps",
+  "seed": 0,
+  "kappa": 0.15,
+  "delta0": 0.02
+}

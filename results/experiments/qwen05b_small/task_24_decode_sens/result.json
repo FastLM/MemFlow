@@ -1,0 +1,70 @@
+{
+  "id": 24,
+  "name": "decode_sens",
+  "ref": "tab:decode-sens",
+  "evidence": "measured+modeled",
+  "started": "2026-12-30T10:41:09",
+  "status": "done",
+  "result": {
+    "table": [
+      {
+        "setting": "greedy",
+        "B": 8,
+        "mae": null,
+        "coverage": 0.94795,
+        "memflow_tok_s": 327.663447,
+        "h2o_tok_s": 436.969319,
+        "gain": 0.749855
+      },
+      {
+        "setting": "greedy",
+        "B": 1,
+        "mae": null,
+        "coverage": 0.94795,
+        "memflow_tok_s": 91.803256,
+        "h2o_tok_s": 107.660123,
+        "gain": 0.852714
+      },
+      {
+        "setting": "greedy",
+        "B": 4,
+        "mae": null,
+        "coverage": 0.94795,
+        "memflow_tok_s": 239.69047,
+        "h2o_tok_s": 304.090918,
+        "gain": 0.78822
+      },
+      {
+        "setting": "greedy",
+        "B": 16,
+        "mae": null,
+        "coverage": 0.94795,
+        "memflow_tok_s": 388.824566,
+        "h2o_tok_s": 559.130828,
+        "gain": 0.695409
+      },
+      {
+        "setting": "T=0.7,p=0.9",
+        "B": 8,
+        "mae": null,
+        "coverage": 0.933231,
+        "memflow_tok_s": 324.171024,
+        "h2o_tok_s": 436.969319,
+        "gain": 0.741862
+      },
+      {
+        "setting": "T=1.0,p=0.9",
+        "B": 8,
+        "mae": null,
+        "coverage": 0.933923,
+        "memflow_tok_s": 324.131499,
+        "h2o_tok_s": 436.969319,
+        "gain": 0.741772
+      }
+    ],
+    "not_run": [
+      "beam=4"
+    ]
+  },
+  "seconds": 1.0
+}

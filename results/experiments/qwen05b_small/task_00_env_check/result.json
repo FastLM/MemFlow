@@ -1,0 +1,61 @@
+{
+  "id": 0,
+  "name": "env_check",
+  "ref": "setup",
+  "evidence": "measured",
+  "started": "2026-12-30T10:34:28",
+  "status": "done",
+  "result": {
+    "platform": "macOS-15.6.1-arm64-arm-64bit",
+    "python": "3.12.4",
+    "torch": "2.9.1",
+    "transformers": "4.56.1",
+    "device": "mps",
+    "cpus": 16,
+    "gpu": null,
+    "cuda_kernels": false,
+    "git": "1b50b23",
+    "dirty_files": [
+      " M README.md",
+      " M experiments/core.py",
+      " M experiments/run.py",
+      " M experiments/tasks_analysis.py",
+      " M experiments/tasks_eval.py"
+    ],
+    "pytest": "======================== 56 passed, 5 skipped in 2.90s =========================",
+    "model": "qwen25_05b",
+    "scale": "small",
+    "params": {
+      "P": 768,
+      "G": 256,
+      "per_task": 4,
+      "n_eval": 4,
+      "eval_P": 1024,
+      "eval_G": 24,
+      "sum_G": 48,
+      "niah": [
+        1024,
+        2048
+      ],
+      "n_niah": [
+        8,
+        6
+      ],
+      "lens": [
+        512,
+        1024,
+        2048,
+        4096
+      ],
+      "reps": 2,
+      "mm_lens": [
+        128,
+        256,
+        512,
+        768
+      ],
+      "steps": 8
+    }
+  },
+  "seconds": 3.9
+}
