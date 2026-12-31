@@ -49,6 +49,7 @@ def main() -> None:
     config_path = repo / "scripts/synthetic.yaml"
     constants_path = repo / "scripts/data/synthetic/constants.py"
     templates_path = repo / "scripts/data/template.py"
+    essay_path = repo / "scripts/data/synthetic/json/PaulGrahamEssays.json"
     configs = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     constants = load_module("ruler_data_constants", constants_path).TASKS
     templates = load_module("ruler_templates", templates_path).Templates
@@ -61,6 +62,8 @@ def main() -> None:
             ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
         ).strip(),
         "official_config_sha256": hashlib.sha256(config_path.read_bytes()).hexdigest(),
+        "essay_source_sha256": (hashlib.sha256(essay_path.read_bytes()).hexdigest()
+                                if essay_path.exists() else None),
         "tokenizer_path": str(args.tokenizer_path),
         "tokenizer_config_sha256": hashlib.sha256(
             (tokenizer_path / "tokenizer_config.json").read_bytes()
