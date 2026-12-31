@@ -1,0 +1,48 @@
+{
+  "kind": "model_prediction_run",
+  "benchmark": "RULER retrieval",
+  "model": "models/Qwen2.5-0.5B-ms",
+  "architecture": "Qwen2ForCausalLM",
+  "context_window_tokens": 32768,
+  "max_new_tokens": 128,
+  "data_manifest": {
+    "kind": "official_ruler_generated_data",
+    "official_commit": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+    "official_config_sha256": "ebcdcca355f7bf132bd74d7fe53c10825841d90654581b8e2530d52ed06ba596",
+    "essay_source_sha256": "58e352531a80cef2d22c205dbebfbfd64a8afe55a32434de845f200718756c65",
+    "tokenizer_path": "models\\Qwen2.5-0.5B-ms",
+    "tokenizer_config_sha256": "c91efca15ceff6e9ee9424db58a6f59cd41294e550a86cbd07e3c1fb500b34f9",
+    "context_window_tokens": 32768,
+    "num_samples_per_task": 50,
+    "seed": 42,
+    "model_template_type": "base",
+    "tasks": [
+      "niah_single_1",
+      "niah_single_2",
+      "niah_single_3",
+      "niah_multikey_1",
+      "niah_multikey_2",
+      "niah_multikey_3",
+      "niah_multivalue",
+      "niah_multiquery"
+    ]
+  },
+  "tasks": [
+    "niah_single_1",
+    "niah_single_2",
+    "niah_single_3",
+    "niah_multikey_1",
+    "niah_multikey_2",
+    "niah_multikey_3",
+    "niah_multivalue",
+    "niah_multiquery"
+  ],
+  "limit_per_task": 0,
+  "device": "cuda",
+  "precision": "fp16",
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch_version": "2.5.1+cu121",
+  "transformers_version": "4.50.3",
+  "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+  "model_weights_filename": "model.safetensors"
+}

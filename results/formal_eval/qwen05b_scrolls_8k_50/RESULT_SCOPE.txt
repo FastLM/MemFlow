@@ -1,0 +1,20 @@
+Supplementary SCROLLS summarization measurement, not the LLaMA-3-8B
+main-model result.
+
+Model: Qwen2.5-0.5B base (pretrained), FP16 Transformers inference on an
+NVIDIA GeForce RTX 4060 Laptop GPU. Official SCROLLS validation archives
+supplied GovReport, SummScreenFD, and QMSum. The first 50 examples of each
+task were evaluated with an 8K total context window and up to 128 generated
+tokens. This is a 50-example sample, not each task's full validation split.
+
+Official SCROLLS ROUGE geometric means: GovReport 7.2252 percent,
+SummScreenFD 2.2034 percent, and QMSum 1.3727 percent. score.json records
+the complete ROUGE breakdown, source hashes, and official metric hashes.
+manifest.json records run settings and the model checkpoint hash. The three
+JSONL files contain all 150 raw model predictions.
+
+Transformers emitted a sliding-window/SDPA warning during loading, although
+the checkpoint configuration sets use_sliding_window to false. The impact of
+that warning on this measurement has not been independently verified.
+
+This result is not the requested LLaMA-3-8B main-model measurement.

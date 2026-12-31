@@ -1,0 +1,74 @@
+{
+  "kind": "measured_ruler_retrieval_accuracy",
+  "context_window_tokens": 32768,
+  "selection_policy": "first_50_in_official_order",
+  "complete_retrieval_suite": true,
+  "evaluated_tasks": [
+    "niah_single_1",
+    "niah_single_2",
+    "niah_single_3",
+    "niah_multikey_1",
+    "niah_multikey_2",
+    "niah_multikey_3",
+    "niah_multivalue",
+    "niah_multiquery"
+  ],
+  "official_metric_sha256": "14007f0463e65e58daf7a57a7b2c5b1f67649606d1834657f395cbe6e75acdf0",
+  "official_data_commit": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+  "model": "models/Qwen2.5-0.5B-ms",
+  "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+  "precision": "fp16",
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "max_new_tokens": 128,
+  "tasks": {
+    "niah_single_1": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "33068675ada649e5a62c3a781c31e9da4a0f16f2b93e6e3a2bf39d3f090d5649",
+      "prediction_sha256": "0e51982821068c79bd84c48bedd790ef1746a3653f76e6349be4e8cfffbd4177"
+    },
+    "niah_single_2": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "761dbfb1a0b5b33395454a518feb5bcdeef63337c85c352833ae96c76d30c431",
+      "prediction_sha256": "28bd09630b14b732b7c6b3e6bcdcd3c06b53225070ab993530814f8ed264f98c"
+    },
+    "niah_single_3": {
+      "examples": 50,
+      "accuracy_percent": 98.0,
+      "data_sha256": "f9136fb56cee455a4ce182680a55df2de15ad53c5d43178c2007c8c3791fcd6d",
+      "prediction_sha256": "509b26bc777ea34b97669dad65b301634b8dceb406a13197a2a2cf2eecce1c49"
+    },
+    "niah_multikey_1": {
+      "examples": 50,
+      "accuracy_percent": 90.0,
+      "data_sha256": "9804bed8ee16c641028044e22d2cca4993b921db64559296b2106aa2824a71d4",
+      "prediction_sha256": "11cb9e32b143fe947c5e13dae3ee93f0012f28470b1fda199977b9443d5b5083"
+    },
+    "niah_multikey_2": {
+      "examples": 50,
+      "accuracy_percent": 28.0,
+      "data_sha256": "34c7d2e4f495e8af34176fd1b59dc3cb0a133a0fcf2e6bb3ec4be99515065da4",
+      "prediction_sha256": "4afd3ad547a3f0d97ddac39264e2f30129c33d3f2774cc4cacab40b5c2130d30"
+    },
+    "niah_multikey_3": {
+      "examples": 50,
+      "accuracy_percent": 2.0,
+      "data_sha256": "3bbff960087dd0968d1426e483883b3fc8031ca969ca25222c85650c0e6609e2",
+      "prediction_sha256": "dc952081dbfb86204f5762c40979a0efb471e81e84b4ff1eb9e0e616c3b1ec7d"
+    },
+    "niah_multivalue": {
+      "examples": 50,
+      "accuracy_percent": 50.0,
+      "data_sha256": "0a84e49a86566b7d29e571574dfea27e0fbf9c7717b36fbf3c48c300a40d00dc",
+      "prediction_sha256": "f7655789713e4253ce4b55142b270d8fdd0ec1b0e3b20801e404d97c87df28c5"
+    },
+    "niah_multiquery": {
+      "examples": 50,
+      "accuracy_percent": 33.0,
+      "data_sha256": "607d087f7747c258845c53e10af74473ca21181dd1fda6f3467147d97ba5cf03",
+      "prediction_sha256": "d436c3aa927cf20d0706174d62f61464a2d9dfa4861440461c69510ab256c932"
+    }
+  },
+  "macro_average_percent": 62.62
+}

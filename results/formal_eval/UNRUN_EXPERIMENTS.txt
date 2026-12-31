@@ -39,6 +39,12 @@ The qwen05b_longbench_8k_50/score.json report covers all 16 non-Chinese
 LongBench tasks at 8K with 50 examples per task and 128 maximum generated
 tokens, using Qwen2.5-0.5B. It is a supplementary small-model measurement,
 not the requested LLaMA-3-8B main-model result or a 32K/64K measurement.
+The qwen05b_ruler_32k_full/score.json report covers all eight official RULER
+retrieval configurations at 32K with 50 examples per configuration, using
+Qwen2.5-0.5B. The qwen05b_scrolls_8k_50/score.json report covers the first
+50 validation examples of each official SCROLLS summarization task at 8K,
+using the same small model. Both are supplementary measurements and do not
+replace the requested LLaMA-3-8B main-model results.
 
 To proceed, provide access to a GPU server with enough free VRAM for the
 specified model, context, and batch sizes; provide the exact long-context

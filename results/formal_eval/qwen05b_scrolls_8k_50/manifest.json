@@ -1,0 +1,22 @@
+{
+  "kind": "model_prediction_run",
+  "benchmark": "SCROLLS",
+  "split": "validation",
+  "model": "models/Qwen2.5-0.5B-ms",
+  "architecture": "Qwen2ForCausalLM",
+  "context_window_tokens": 8192,
+  "max_new_tokens": 128,
+  "tasks": [
+    "gov_report",
+    "summ_screen_fd",
+    "qmsum"
+  ],
+  "limit_per_task": 50,
+  "device": "cuda",
+  "precision": "fp16",
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch_version": "2.5.1+cu121",
+  "transformers_version": "4.50.3",
+  "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+  "model_weights_filename": "model.safetensors"
+}
