@@ -1,0 +1,117 @@
+{
+  "kind": "measured_longbench_accuracy",
+  "context_window_tokens": 32768,
+  "selection_policy": "first_50_in_official_order",
+  "model": "models/Qwen2.5-0.5B-ms",
+  "backend": "transformers",
+  "precision": "fp16",
+  "quantization": null,
+  "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+  "examples_per_task": {
+    "narrativeqa": 50,
+    "qasper": 50,
+    "multifieldqa_en": 50,
+    "hotpotqa": 50,
+    "2wikimqa": 50,
+    "musique": 50,
+    "gov_report": 50,
+    "qmsum": 50,
+    "multi_news": 50,
+    "trec": 50,
+    "triviaqa": 50,
+    "samsum": 50,
+    "passage_count": 50,
+    "passage_retrieval_en": 50,
+    "lcc": 50,
+    "repobench-p": 50
+  },
+  "task_scores_percent": {
+    "narrativeqa": 0.56,
+    "qasper": 3.75,
+    "multifieldqa_en": 9.45,
+    "hotpotqa": 3.74,
+    "2wikimqa": 7.37,
+    "musique": 0.09,
+    "gov_report": 14.17,
+    "qmsum": 1.5,
+    "multi_news": 14.88,
+    "trec": 68.0,
+    "triviaqa": 64.96,
+    "samsum": 37.6,
+    "passage_count": 0.0,
+    "passage_retrieval_en": 1.6,
+    "lcc": 41.84,
+    "repobench-p": 43.52
+  },
+  "macro_average_percent": 19.56,
+  "official_metric_sha256": {
+    "eval.py": "1a3acfc25d9b053e9bb75c479f7e385d0cb9989f0f7115346b7d632655967721",
+    "metrics.py": "e22e2a2662e0f7e683137fa3541f64edb6a801e9138d16d2f3459a6ab9941323"
+  },
+  "source_sha256": {
+    "narrativeqa": {
+      "data_sha256": "0fb8d08ba5cdad4b74244224b0dc2e8b41ee6b850d954a13eb2d282621ce2f71",
+      "prediction_sha256": "a77786f3eb0bd5d211ab5209bbbe647b548ac2a536c295c57dafb576e0cb3e00"
+    },
+    "qasper": {
+      "data_sha256": "29aa07d2a63f36f4fb8e8cd200a3428ee3126d750bde6af1c8f9bc41c2366854",
+      "prediction_sha256": "d93068fcca646128e69a68d21641da26d7cd14f0ddb6b56d2799346d7cc0796a"
+    },
+    "multifieldqa_en": {
+      "data_sha256": "0aac182fd317dcf6d74f8e1e0f3e61029407435346c2e0b3ff9fb45ae49c5c3f",
+      "prediction_sha256": "c95c71d50ca997b538f911004f85635b830f2784701869056a92468e7c9563c8"
+    },
+    "hotpotqa": {
+      "data_sha256": "a0005ab2a1bc2ac3a70352dccbf96cccc4e0aac6bb677f6a55180fa51b92ef6f",
+      "prediction_sha256": "db9549ea527a7dc63802d5f9a607d3cf1c5602da274f2e9a512dd869b27e9197"
+    },
+    "2wikimqa": {
+      "data_sha256": "dda279cf93a99e1e5bfa3291fb199fd55978d10a1feb31822953cf77a1742e37",
+      "prediction_sha256": "81c9074d3f837d463096854abe5199300dbe9097fc7608ca55fcdffdbdffb2f0"
+    },
+    "musique": {
+      "data_sha256": "4ac69b91281c4ec6b21316cb7282e83fb6b4dda04fc68480bb8d8ed1e19ff7bd",
+      "prediction_sha256": "377be647af0a376246e3414e6d873f72f81cc483f037a06ea4370f680dc72eac"
+    },
+    "gov_report": {
+      "data_sha256": "d28112beb3a9b41d80aa390837fa1a31c9e3da84a5262009c97585cc49f597c4",
+      "prediction_sha256": "881968c87c56c0c3371c8f7ec63deb509699fb46ef3568fd69910053e8dee7ce"
+    },
+    "qmsum": {
+      "data_sha256": "e992f5157679b0c1ca281d0da19d1a8b3496117630ae639c9683ed3dab029113",
+      "prediction_sha256": "8e15acca0eefd9619a8534551359f3e58766a33da925dd5d289c2f88eb2a8873"
+    },
+    "multi_news": {
+      "data_sha256": "f8817c00af317c2d7f81128f334bcfe5780c6c2a515d5c96811aa0ddf8b5ee6b",
+      "prediction_sha256": "1fc0deb48479080486f6bbc6325c51be86fc762973b9bd1ad07a6488195cb816"
+    },
+    "trec": {
+      "data_sha256": "20a88e14f7442f58a39082cdd7396f1093ea8162da0a4ea7ead7d6757514c8f4",
+      "prediction_sha256": "6aa54091519d0e7c9bd419ac132f88188889fff17609821703bfa7d6bd6e039a"
+    },
+    "triviaqa": {
+      "data_sha256": "ed2529de2e10b12c00f49981870c23c7c51667069cdd8d0740e1423ff337d7fa",
+      "prediction_sha256": "59d0fc1060880428709cf99b798cd5cbe350a5c9b9cb97246ed7f2f5a7fa09be"
+    },
+    "samsum": {
+      "data_sha256": "d435a4c7a05d2006872da8dd0c44c0a48648baa1ce4f62a4084d07aa7883f0cc",
+      "prediction_sha256": "a8ac43457319c5dd76cbeb3abb409940828dd19b426c46a12a71dc390d039872"
+    },
+    "passage_count": {
+      "data_sha256": "0455a8f1e8e99d63a86bdc6bdb8b943b22509e3102bbef65ce6794045e03bbcd",
+      "prediction_sha256": "629ae5483014e99b8bcfca11dd771820f007b0d7386595269aad72964e6180e0"
+    },
+    "passage_retrieval_en": {
+      "data_sha256": "0f34d2955bfc9bd21ccaa3f4c5aa4e41263aaf83d3fb6002ff7118c134f1eabd",
+      "prediction_sha256": "68e4bc350f36c06a77ad3e8b8763a87dd860be7e34ec7e2489e2f79f8bf57f84"
+    },
+    "lcc": {
+      "data_sha256": "a35809a88d899f61c116690b12f9e96d443238852cedc1a9fe48d85bff6f7aa1",
+      "prediction_sha256": "43de908c4718368945603ecdfa7f42ec6a47ba2384b6138019b3b6a3a19f356f"
+    },
+    "repobench-p": {
+      "data_sha256": "919a4439e2a84ebb25bacc39ac3b3269a7641af6e02ae205ed78d8c53dfe3568",
+      "prediction_sha256": "0cd48945912ebc850d539ce9191c07cc9abae41767e5116845ec4d6cba160e34"
+    }
+  }
+}
