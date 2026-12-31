@@ -87,6 +87,8 @@ def score(data_dir: Path, prediction_dir: Path, code_dir: Path,
     return {
         "kind": "measured_longbench_accuracy",
         "context_window_tokens": context_window,
+        "selection_policy": (f"first_{expected_per_task}_in_official_order"
+                             if expected_per_task else "full_official_split"),
         "model": manifest["model"],
         "backend": manifest.get("backend", "transformers"),
         "precision": manifest.get("precision"),

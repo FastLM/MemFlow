@@ -93,11 +93,17 @@ def main() -> None:
         "kind": ("measured_ruler_retrieval_accuracy" if len(args.tasks) == len(RETRIEVAL_TASKS)
                  else "partial_ruler_retrieval_accuracy"),
         "context_window_tokens": args.context_window,
+        "selection_policy": (f"first_{args.expected_per_task}_in_official_order"
+                             if args.expected_per_task else "all_generated_examples"),
         "complete_retrieval_suite": len(args.tasks) == len(RETRIEVAL_TASKS),
         "evaluated_tasks": args.tasks,
         "official_metric_sha256": hashlib.sha256(metric_path.read_bytes()).hexdigest(),
         "official_data_commit": data_manifest["official_commit"],
         "model": pred_manifest["model"],
+        "model_sha256": pred_manifest.get("model_sha256"),
+        "precision": pred_manifest.get("precision"),
+        "gpu_name": pred_manifest.get("gpu_name"),
+        "max_new_tokens": pred_manifest.get("max_new_tokens"),
         "tasks": results,
         "macro_average_percent": round(
             sum(item["accuracy_percent"] for item in results.values()) / len(results), 2

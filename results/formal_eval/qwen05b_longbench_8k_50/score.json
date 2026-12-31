@@ -1,6 +1,7 @@
 {
   "kind": "measured_longbench_accuracy",
   "context_window_tokens": 8192,
+  "selection_policy": "first_50_in_official_order",
   "model": "models/Qwen2.5-0.5B-ms",
   "backend": "transformers",
   "precision": "fp16",

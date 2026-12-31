@@ -91,7 +91,13 @@ def main() -> None:
         "kind": "measured_scrolls_accuracy",
         "split": "validation",
         "context_window_tokens": args.context_window,
+        "selection_policy": (f"first_{args.expected_per_task}_in_official_order"
+                             if args.expected_per_task else "full_validation_split"),
         "model": manifest["model"],
+        "model_sha256": manifest.get("model_sha256"),
+        "precision": manifest.get("precision"),
+        "gpu_name": manifest.get("gpu_name"),
+        "max_new_tokens": manifest.get("max_new_tokens"),
         "official_metric_sha256": hashes,
         "tasks": results,
     }
