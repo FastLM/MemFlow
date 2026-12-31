@@ -149,8 +149,12 @@ def main() -> None:
         with output_path.open("a", encoding="utf-8") as output:
             for row in data[len(existing):]:
                 prompt = templates[task].format(**row)
+                # llama.cpp reports a full context as truncated when the last
+                # generated token fills the final slot. Keep room for its
+                # internal stop token so a complete response is distinguishable
+                # from a prompt that was actually cut by the server.
                 tokens = prepare_tokens(server, prompt, task,
-                                        args.context_window - args.max_new_tokens)
+                                        args.context_window - args.max_new_tokens - 16)
                 started = time.perf_counter()
                 response = server.complete(tokens, args.max_new_tokens)
                 if response.get("truncated"):
