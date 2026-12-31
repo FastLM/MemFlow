@@ -1,0 +1,37 @@
+Formal experiment status: pending, not measured.
+Updated: 2026-12-31.
+
+The local NVIDIA GeForce RTX 4060 Laptop GPU has 8 GiB VRAM. The only
+accessible remote GPU found so far is a 12 GiB TITAN Xp. Neither can load
+LLaMA-3-8B in FP16 (about 14.9 GiB of weights alone), let alone its KV cache.
+The FP16 weights-plus-KV lower bounds are 22.9 GiB at 64K/batch 1,
+78.9 GiB at 64K/batch 8, and 30.9 GiB at 128K/batch 1. These figures
+exclude attention buffers, activations, and runtime overhead.
+
+The original LLaMA-3-8B context window is 8K. Formal 32K, 64K, and 128K
+measurements require a specified, validated long-context variant or extension.
+The present repository's model adapter requests eager attention tensors, and
+its vLLM block manager is an interface sketch. It is not a validated scalable
+long-context inference path for the requested model and batch sizes.
+
+Pending measurements:
+- LongBench: all 16 non-Chinese tasks at 8K, 32K, and 64K, including the
+  complete aggregation and 50-example-per-task full-scale settings.
+- RULER: official retrieval at 32K, 64K, and 128K.
+- SCROLLS: GovReport, SummScreenFD, and QMSum official validation splits.
+- Iso-peak accuracy: LongBench 64K and RULER 64K/128K.
+- Full-scale generation length 128 and longer contexts.
+- LLaMA-3-8B main-model measurements.
+- Mistral-7B and Qwen-2-7B at 64K/batch 8, and model-family throughput.
+- Task 24 beam=4 sensitivity.
+- G=512 and G=1024 sweep with LongBench accuracy differences.
+
+No benchmark score is supplied for any item above. Existing small-model,
+synthetic, replayed, and modeled measurements must not be presented as these
+formal measurements. The prerequisite_audit.json file inventories the local
+LongBench data and memory lower bounds only.
+
+To proceed, provide access to a GPU server with enough free VRAM for the
+specified model, context, and batch sizes; provide the exact long-context
+model or extension and its configuration; and allow enough runtime for the
+full official datasets. These dependencies have not yet been confirmed.

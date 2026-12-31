@@ -1,0 +1,56 @@
+{
+  "kind": "prerequisite_audit_not_benchmark_results",
+  "longbench_non_chinese_task_counts": {
+    "narrativeqa": 200,
+    "qasper": 200,
+    "multifieldqa_en": 150,
+    "hotpotqa": 200,
+    "2wikimqa": 200,
+    "musique": 200,
+    "gov_report": 200,
+    "qmsum": 200,
+    "multi_news": 200,
+    "trec": 200,
+    "triviaqa": 200,
+    "samsum": 200,
+    "passage_count": 200,
+    "passage_retrieval_en": 200,
+    "lcc": 500,
+    "repobench-p": 500
+  },
+  "longbench_total_examples": 3750,
+  "missing_longbench_tasks": [],
+  "llama3_8b_fp16_memory_floor": {
+    "context_8192_batch_1": {
+      "weights_fp16_gib": 14.9,
+      "kv_fp16_gib": 1.0,
+      "minimum_total_gib": 15.9
+    },
+    "context_32768_batch_1": {
+      "weights_fp16_gib": 14.9,
+      "kv_fp16_gib": 4.0,
+      "minimum_total_gib": 18.9
+    },
+    "context_65536_batch_1": {
+      "weights_fp16_gib": 14.9,
+      "kv_fp16_gib": 8.0,
+      "minimum_total_gib": 22.9
+    },
+    "context_65536_batch_8": {
+      "weights_fp16_gib": 14.9,
+      "kv_fp16_gib": 64.0,
+      "minimum_total_gib": 78.9
+    },
+    "context_131072_batch_1": {
+      "weights_fp16_gib": 14.9,
+      "kv_fp16_gib": 16.0,
+      "minimum_total_gib": 30.9
+    },
+    "context_131072_batch_8": {
+      "weights_fp16_gib": 14.9,
+      "kv_fp16_gib": 128.0,
+      "minimum_total_gib": 142.9
+    }
+  },
+  "memory_caveat": "Excludes attention intermediates, activations, CUDA workspace, and overhead."
+}
