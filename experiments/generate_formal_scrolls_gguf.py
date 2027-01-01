@@ -37,8 +37,8 @@ def main() -> None:
     if args.limit < 0:
         parser.error("limit must be nonnegative")
     server = LlamaServer(args.server)
-    server_ctx = server.props.get("n_ctx")
-    if server_ctx is not None and int(server_ctx) < args.context_window:
+    server_ctx = server.props.get("n_ctx", server.props.get("default_generation_settings", {}).get("n_ctx"))
+    if server_ctx is None or int(server_ctx) < args.context_window:
         raise ValueError("Server context is below the requested window")
     chat_enabled = resolve_chat_enabled(args.chat_template, args.model_file)
     manifest = {

@@ -20,6 +20,7 @@ file and filename in English.
 | Qwen2.5-0.5B FP16 | [SCROLLS](qwen05b_scrolls_8k_50/score.json) | 8K | 128 | 3 x 50 | 7.2252%, 2.2034%, 1.3727% |
 | LLaMA-3-8B-Instruct Q4_K_M | [LongBench](llama3_8b_instruct_q4_longbench_8k_50/score.json) | 8K | 128 | 16 x 50 | 40.34% macro |
 | LLaMA-3-8B-Instruct Q4_K_M | [SCROLLS](llama3_8b_instruct_q4_scrolls_8k_50/score.json) | 8K | 128 | 3 x 50 | 15.7970%, 11.1516%, 12.7615% |
+| LLaMA-3-8B-Instruct Q4_K_M | [LongBench protocol v2](llama3_8b_instruct_q4_longbench_8k_50_v2/score.json) | 8K | official per task | 16 x 50 | 39.45% macro |
 
 SCROLLS scores are official ROUGE geometric means, ordered GovReport,
 SummScreenFD, and QMSum. The Qwen LongBench 8K generation-length sweep
@@ -30,6 +31,12 @@ beam-four supplementary run differs from matched greedy decoding by -1.53
 percentage points; it does not measure MemFlow beam memory behavior. The Qwen
 Transformers runtime emitted a sliding-window attention warning despite
 `use_sliding_window=false` in its model config; see the scope notes.
+
+The protocol-v2 LongBench row uses model-aware chat templates, official
+per-task generation limits, and task-specific prediction normalization.
+Its 39.45% macro result is below the proposed 44-47% range; GovReport is
+29.40% and PassageCount is 0.00%. Earlier rows use the previous protocol
+and are not directly comparable. See the v2 scope note for limits.
 
 See [UNRUN_EXPERIMENTS.txt](UNRUN_EXPERIMENTS.txt) for the main experiments
 that still require more GPU memory, a validated long-context model, or an

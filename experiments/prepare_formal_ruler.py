@@ -57,10 +57,17 @@ def main() -> None:
     templates = load_module("ruler_templates", templates_path).Templates
     if args.template == "auto":
         args.template = infer_ruler_template(args.tokenizer_path)
-        if args.template not in templates:
-            args.template = "base"
+    if args.template == "qwen":
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_path, local_files_only=True)
+        templates["qwen"] = tokenizer.apply_chat_template(
+            [{"role": "user", "content": "{task_template}"}],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
     if args.template not in templates:
-        parser.error(f"unknown official template: {args.template}")
+        parser.error(f"unknown model template: {args.template}")
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "kind": "official_ruler_generated_data",
@@ -78,6 +85,9 @@ def main() -> None:
         "num_samples_per_task": args.num_samples,
         "seed": args.seed,
         "model_template_type": args.template,
+        **({"model_template_sha256": hashlib.sha256(
+            templates[args.template].encode("utf-8")
+        ).hexdigest()} if args.template == "qwen" else {}),
         "tasks": args.tasks,
     }
     manifest_path = out_dir / "manifest.json"

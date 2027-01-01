@@ -1,0 +1,23 @@
+Protocol-v2 LongBench validation run, completed 2027-01-01.
+
+Model: Meta-Llama-3-8B-Instruct-Q4_K_M.gguf, SHA-256
+8ba9baf3a7345f705a11878397500fb25174034f0fd784e83aa4a96aaa47735f.
+Backend: llama.cpp Vulkan server, full KV cache, Q4_K_M quantization.
+Server context: 8,192 tokens, verified through /props.default_generation_settings.n_ctx.
+Selection: first 50 official examples in each of 16 English LongBench tasks.
+Generation: greedy, official dataset2maxlen per task, task-aware chat template
+and prediction normalization; original output is retained in pred_raw.
+Scoring: official LongBench metric code; see score.json for source and
+prediction checksums and all task scores.
+
+Measured macro average: 39.45%. GovReport: 29.40%. PassageCount: 0.00%.
+These are measured values, below the proposed 44-47% macro range. No
+accuracy claim should be made against that range from this run. The model
+was not extended beyond its native 8K context; long inputs can be truncated.
+This run measures full-KV inference only. It is not a MemFlow, H2O, or
+SnapKV retained-cache accuracy comparison.
+
+The prediction manifest records server_context_tokens as null because that
+runner read the top-level /props.n_ctx field. The active server exposed its
+8192 context in /props.default_generation_settings.n_ctx. Later runners
+read the nested field and fail if the server context cannot be verified.

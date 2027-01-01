@@ -117,8 +117,8 @@ def main() -> None:
     if args.limit < 0:
         parser.error("limit must be nonnegative")
     server = LlamaServer(args.server)
-    server_ctx = server.props.get("n_ctx")
-    if server_ctx is not None and int(server_ctx) < args.context_window:
+    server_ctx = server.props.get("n_ctx", server.props.get("default_generation_settings", {}).get("n_ctx"))
+    if server_ctx is None or int(server_ctx) < args.context_window:
         raise ValueError(f"Server context {server_ctx} is below the requested window")
     prompt_path = args.official_code_dir / "dataset2prompt.json"
     maxlen_path = args.official_code_dir / "dataset2maxlen.json"
