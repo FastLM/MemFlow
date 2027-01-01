@@ -1,0 +1,21 @@
+Protocol-v2 LongBench validation run, completed 2027-01-02.
+
+Model: Qwen2.5-7B-Instruct-Q4_K_M.gguf, SHA-256
+65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423.
+Backend: llama.cpp Vulkan server on an RTX 4060 Laptop GPU, full KV cache,
+Q4_K_M quantization. Server and evaluation context: 8,192 tokens.
+Selection: first 50 official examples in each of 16 English LongBench tasks.
+Generation: greedy, official dataset2maxlen per task, model-aware chat
+template and task-specific prediction normalization. Original output is
+retained in pred_raw. Long inputs can be truncated at the 8K context.
+Scoring: official LongBench metric code; see score.json for source and
+prediction checksums and all task scores.
+
+Measured macro average: 43.44%. GovReport: 33.92%. PassageCount: 8.00%.
+This run measures full-KV inference only. It is not a MemFlow, H2O, or
+SnapKV retained-cache accuracy comparison.
+
+The local repobench-p prediction file contains Chinese text and was kept
+local to satisfy the English-only repository requirement. Its SHA-256 and
+the measured score remain in score.json. The other prediction files and
+all published metadata contain English-only text.
