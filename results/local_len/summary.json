@@ -1,0 +1,580 @@
+{
+  "metric": "attention coverage, not task accuracy",
+  "split": "traces[0::2] train, traces[1::2] held-out",
+  "smollm2_rtx4060_p768_g256": {
+    "train": {
+      "n": 12,
+      "memflow_coverage": 0.9625663577656572,
+      "h2o_coverage_matched": 0.953225453190195,
+      "streaming_coverage_matched": 0.8477800913969986,
+      "memflow_hbm": 459.396484375,
+      "h2o_tokens_for_same_coverage": 514.0833333333334,
+      "wins_vs_h2o": 12,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9634851277805865,
+          "h2o_coverage_matched": 0.9529911803547293,
+          "streaming_coverage_matched": 0.8490919191390276,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 526
+        },
+        {
+          "source": "hotpotqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9618021701462567,
+          "h2o_coverage_matched": 0.9556963876821101,
+          "streaming_coverage_matched": 0.8474903192836791,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 499
+        },
+        {
+          "source": "hotpotqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9679543662350625,
+          "h2o_coverage_matched": 0.9540755071211606,
+          "streaming_coverage_matched": 0.8664102002512664,
+          "memflow_hbm": 455.0234375,
+          "h2o_tokens_for_same_coverage": 515
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9624977698549628,
+          "h2o_coverage_matched": 0.9535616782959551,
+          "streaming_coverage_matched": 0.8614037779625505,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 505
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9635795750655234,
+          "h2o_coverage_matched": 0.9579982499126345,
+          "streaming_coverage_matched": 0.812442131806165,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 494
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9697477859444916,
+          "h2o_coverage_matched": 0.9670904753729701,
+          "streaming_coverage_matched": 0.809502525255084,
+          "memflow_hbm": 457.89453125,
+          "h2o_tokens_for_same_coverage": 478
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9641077634878457,
+          "h2o_coverage_matched": 0.9545842478983104,
+          "streaming_coverage_matched": 0.8753657091874629,
+          "memflow_hbm": 459.9609375,
+          "h2o_tokens_for_same_coverage": 520
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9559937205631286,
+          "h2o_coverage_matched": 0.9333881260827184,
+          "streaming_coverage_matched": 0.829499754589051,
+          "memflow_hbm": 459.92578125,
+          "h2o_tokens_for_same_coverage": 595
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9669782849960029,
+          "h2o_coverage_matched": 0.9450702213216573,
+          "streaming_coverage_matched": 0.8541511460207403,
+          "memflow_hbm": 459.953125,
+          "h2o_tokens_for_same_coverage": 594
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9519567305687815,
+          "h2o_coverage_matched": 0.9470639103092253,
+          "streaming_coverage_matched": 0.8434971359092742,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 484
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9646192064974457,
+          "h2o_coverage_matched": 0.9613904275465757,
+          "streaming_coverage_matched": 0.8656589740421623,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 484
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9580737920477986,
+          "h2o_coverage_matched": 0.955795026384294,
+          "streaming_coverage_matched": 0.85884750331752,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 475
+        }
+      ]
+    },
+    "held_out": {
+      "n": 12,
+      "memflow_coverage": 0.9631496976556567,
+      "h2o_coverage_matched": 0.9564752816416634,
+      "streaming_coverage_matched": 0.8528881344827823,
+      "memflow_hbm": 459.6793619791667,
+      "h2o_tokens_for_same_coverage": 497.25,
+      "wins_vs_h2o": 12,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9549034922383726,
+          "h2o_coverage_matched": 0.9499415203463286,
+          "streaming_coverage_matched": 0.8440182788763195,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 485
+        },
+        {
+          "source": "hotpotqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9693791409954429,
+          "h2o_coverage_matched": 0.9626285941340029,
+          "streaming_coverage_matched": 0.8532452555373311,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 515
+        },
+        {
+          "source": "hotpotqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9677725268993527,
+          "h2o_coverage_matched": 0.9575820572208613,
+          "streaming_coverage_matched": 0.8517750666942447,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 527
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9678595205768943,
+          "h2o_coverage_matched": 0.9663194471504539,
+          "streaming_coverage_matched": 0.8690009978599846,
+          "memflow_hbm": 459.8359375,
+          "h2o_tokens_for_same_coverage": 472
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9624220381956547,
+          "h2o_coverage_matched": 0.9584813318215311,
+          "streaming_coverage_matched": 0.8123060269281268,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 488
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.965340813389048,
+          "h2o_coverage_matched": 0.9637021606322378,
+          "streaming_coverage_matched": 0.8911725874058902,
+          "memflow_hbm": 459.015625,
+          "h2o_tokens_for_same_coverage": 470
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9646911730524153,
+          "h2o_coverage_matched": 0.9580392478965223,
+          "streaming_coverage_matched": 0.8687670503277332,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 500
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9636027098167688,
+          "h2o_coverage_matched": 0.9436119026504457,
+          "streaming_coverage_matched": 0.849262623116374,
+          "memflow_hbm": 457.30078125,
+          "h2o_tokens_for_same_coverage": 556
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9644183989148587,
+          "h2o_coverage_matched": 0.9459173444192857,
+          "streaming_coverage_matched": 0.8304884796962142,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 537
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9621489851269871,
+          "h2o_coverage_matched": 0.9612112315371633,
+          "streaming_coverage_matched": 0.8535921666771173,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 467
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.9511232506483793,
+          "h2o_coverage_matched": 0.9475414108019322,
+          "streaming_coverage_matched": 0.8689023051410913,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 480
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 768,
+          "gen_len": 256,
+          "memflow_coverage": 0.964134322013706,
+          "h2o_coverage_matched": 0.9627271310891956,
+          "streaming_coverage_matched": 0.8421267755329609,
+          "memflow_hbm": 460.0,
+          "h2o_tokens_for_same_coverage": 470
+        }
+      ]
+    }
+  },
+  "qwen25_05b_local_p512_g64": {
+    "train": {
+      "n": 4,
+      "memflow_coverage": 0.9398128031753004,
+      "h2o_coverage_matched": 0.9213276992086321,
+      "streaming_coverage_matched": 0.8774762589018792,
+      "memflow_hbm": 259.0,
+      "h2o_tokens_for_same_coverage": 301.5,
+      "wins_vs_h2o": 4,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9273446835577488,
+          "h2o_coverage_matched": 0.9215850261971354,
+          "streaming_coverage_matched": 0.8872126117348671,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 271
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.953336127102375,
+          "h2o_coverage_matched": 0.9443616215139627,
+          "streaming_coverage_matched": 0.8981535481289029,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 280
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9359656181186438,
+          "h2o_coverage_matched": 0.888100148178637,
+          "streaming_coverage_matched": 0.8323533730581403,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 365
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9426047839224339,
+          "h2o_coverage_matched": 0.9312640009447932,
+          "streaming_coverage_matched": 0.8921855026856065,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 290
+        }
+      ]
+    },
+    "held_out": {
+      "n": 4,
+      "memflow_coverage": 0.9426944265142083,
+      "h2o_coverage_matched": 0.9322219721507281,
+      "streaming_coverage_matched": 0.9037110316567123,
+      "memflow_hbm": 259.0,
+      "h2o_tokens_for_same_coverage": 286.25,
+      "wins_vs_h2o": 4,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9404266336932778,
+          "h2o_coverage_matched": 0.930783599615097,
+          "streaming_coverage_matched": 0.9012525212019682,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 281
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9307582983747125,
+          "h2o_coverage_matched": 0.9166280850768089,
+          "streaming_coverage_matched": 0.8961975434795022,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 290
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9467753805220127,
+          "h2o_coverage_matched": 0.939129276201129,
+          "streaming_coverage_matched": 0.915569581091404,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 279
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 512,
+          "gen_len": 64,
+          "memflow_coverage": 0.9528173934668303,
+          "h2o_coverage_matched": 0.9423469277098775,
+          "streaming_coverage_matched": 0.9018244808539748,
+          "memflow_hbm": 259.0,
+          "h2o_tokens_for_same_coverage": 295
+        }
+      ]
+    }
+  },
+  "qwen25_05b_local_p1024_g64": {
+    "train": {
+      "n": 4,
+      "memflow_coverage": 0.9511628458276391,
+      "h2o_coverage_matched": 0.9367447262629867,
+      "streaming_coverage_matched": 0.9015819560736418,
+      "memflow_hbm": 483.68359375,
+      "h2o_tokens_for_same_coverage": 563.5,
+      "wins_vs_h2o": 4,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9742879280820489,
+          "h2o_coverage_matched": 0.9680429240688682,
+          "streaming_coverage_matched": 0.9466171758249402,
+          "memflow_hbm": 467.734375,
+          "h2o_tokens_for_same_coverage": 546
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9409066000953317,
+          "h2o_coverage_matched": 0.9274222133681178,
+          "streaming_coverage_matched": 0.9036274924874306,
+          "memflow_hbm": 489.0,
+          "h2o_tokens_for_same_coverage": 537
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9569715028628707,
+          "h2o_coverage_matched": 0.9381170710548759,
+          "streaming_coverage_matched": 0.8941872445866466,
+          "memflow_hbm": 489.0,
+          "h2o_tokens_for_same_coverage": 599
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9324853522703052,
+          "h2o_coverage_matched": 0.9133966965600848,
+          "streaming_coverage_matched": 0.8618959113955498,
+          "memflow_hbm": 489.0,
+          "h2o_tokens_for_same_coverage": 572
+        }
+      ]
+    },
+    "held_out": {
+      "n": 4,
+      "memflow_coverage": 0.956952360458672,
+      "h2o_coverage_matched": 0.9398660659790039,
+      "streaming_coverage_matched": 0.9066568687558174,
+      "memflow_hbm": 463.4453125,
+      "h2o_tokens_for_same_coverage": 585.5,
+      "wins_vs_h2o": 4,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9733374658972025,
+          "h2o_coverage_matched": 0.9463157439604402,
+          "streaming_coverage_matched": 0.9015282867476344,
+          "memflow_hbm": 386.78125,
+          "h2o_tokens_for_same_coverage": 659
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9573459066450596,
+          "h2o_coverage_matched": 0.9509027190506458,
+          "streaming_coverage_matched": 0.9359224224463105,
+          "memflow_hbm": 489.0,
+          "h2o_tokens_for_same_coverage": 533
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9537607049569488,
+          "h2o_coverage_matched": 0.92668651137501,
+          "streaming_coverage_matched": 0.8822862599045038,
+          "memflow_hbm": 489.0,
+          "h2o_tokens_for_same_coverage": 623
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 1024,
+          "gen_len": 64,
+          "memflow_coverage": 0.9433653643354774,
+          "h2o_coverage_matched": 0.9355592895299196,
+          "streaming_coverage_matched": 0.9068905059248209,
+          "memflow_hbm": 489.0,
+          "h2o_tokens_for_same_coverage": 527
+        }
+      ]
+    }
+  },
+  "qwen25_05b_local_p2048_g64": {
+    "train": {
+      "n": 4,
+      "memflow_coverage": 0.9596640761010349,
+      "h2o_coverage_matched": 0.9306706939823925,
+      "streaming_coverage_matched": 0.9139959758613259,
+      "memflow_hbm": 949.83984375,
+      "h2o_tokens_for_same_coverage": 1172.5,
+      "wins_vs_h2o": 4,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9752824548631907,
+          "h2o_coverage_matched": 0.9700296400114894,
+          "streaming_coverage_matched": 0.9593974845483899,
+          "memflow_hbm": 949.359375,
+          "h2o_tokens_for_same_coverage": 1036
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9529650872573256,
+          "h2o_coverage_matched": 0.8711442360654473,
+          "streaming_coverage_matched": 0.8567177774384618,
+          "memflow_hbm": 950.0,
+          "h2o_tokens_for_same_coverage": 1387
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9679761724546552,
+          "h2o_coverage_matched": 0.9472301295027137,
+          "streaming_coverage_matched": 0.9292650856077671,
+          "memflow_hbm": 950.0,
+          "h2o_tokens_for_same_coverage": 1231
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.942432589828968,
+          "h2o_coverage_matched": 0.9342787703499198,
+          "streaming_coverage_matched": 0.9106035558506846,
+          "memflow_hbm": 950.0,
+          "h2o_tokens_for_same_coverage": 1036
+        }
+      ]
+    },
+    "held_out": {
+      "n": 4,
+      "memflow_coverage": 0.9579653847031295,
+      "h2o_coverage_matched": 0.9478259270545095,
+      "streaming_coverage_matched": 0.9069306200835854,
+      "memflow_hbm": 924.06640625,
+      "h2o_tokens_for_same_coverage": 1061.75,
+      "wins_vs_h2o": 4,
+      "rows": [
+        {
+          "source": "hotpotqa",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9785771584138274,
+          "h2o_coverage_matched": 0.976237341761589,
+          "streaming_coverage_matched": 0.95897276699543,
+          "memflow_hbm": 846.828125,
+          "h2o_tokens_for_same_coverage": 905
+        },
+        {
+          "source": "lcc",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9589150166139007,
+          "h2o_coverage_matched": 0.9491902748122811,
+          "streaming_coverage_matched": 0.9177426733076572,
+          "memflow_hbm": 949.4375,
+          "h2o_tokens_for_same_coverage": 1080
+        },
+        {
+          "source": "multi_news",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9594443487003446,
+          "h2o_coverage_matched": 0.9369392646476626,
+          "streaming_coverage_matched": 0.8537107985466719,
+          "memflow_hbm": 950.0,
+          "h2o_tokens_for_same_coverage": 1245
+        },
+        {
+          "source": "narrativeqa",
+          "prompt_len": 2048,
+          "gen_len": 64,
+          "memflow_coverage": 0.9349250150844455,
+          "h2o_coverage_matched": 0.9289368269965053,
+          "streaming_coverage_matched": 0.8972962414845824,
+          "memflow_hbm": 950.0,
+          "h2o_tokens_for_same_coverage": 1017
+        }
+      ]
+    }
+  }
+}
