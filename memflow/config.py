@@ -147,7 +147,9 @@ class MemFlowConfig:
     # Exponent rate in r_j = exp(-gamma * (t - tau_j)). -ln(0.97) gives
     # r_j = 0.97^(t - tau_j), a soft recency window of roughly 200 steps.
     recency_gamma: float = -math.log(0.97)  # ~0.0305
-    sink_bonus: float = 5.0
+    # Off by default: forcing sinks into HBM displaced tokens with more
+    # attention mass. A positive bonus still pins the prefix when requested.
+    sink_bonus: float = 0.0
     num_sink_tokens: int = 4
     # HBM budgets: M_I = M_max, M_II = 0.55 M_max, M_III = 0.25 M_max
     budget_frac: Dict[GenerationPhase, float] = field(
