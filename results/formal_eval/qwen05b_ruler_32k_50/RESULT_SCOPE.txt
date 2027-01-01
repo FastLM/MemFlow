@@ -1,0 +1,13 @@
+Supplementary single-configuration RULER result.
+
+This result covers only the official niah_single_1 retrieval configuration,
+with the first 50 examples at a 32,768-token context. The model is
+Qwen2.5-0.5B base in FP16 on an NVIDIA GeForce RTX 4060 Laptop GPU.
+The reported accuracy is 100.00%. It is not the complete RULER suite.
+See the separate qwen05b_ruler_32k_full/score.json for all eight retrieval
+configurations and their 62.62% macro accuracy.
+
+The Transformers runtime warned about sliding-window attention under SDPA
+despite use_sliding_window=false in the model config. This small-model
+measurement does not establish the requested FP16 LLaMA-3-8B or MemFlow
+main-model results.
