@@ -48,6 +48,19 @@ def test_max_two_transitions():
     assert det.state.transitions <= 2
 
 
+def test_adaptive_thresholds_follow_warmup_jitter():
+    cfg = MemFlowConfig(aepd_adaptive=True, aepd_warmup=16)
+    quiet = AttentionEntropyPhaseDetector(cfg)
+    for t in range(2, 40):
+        quiet.update(0.42 + 0.002 * np.sin(t), step=t)
+    noisy = AttentionEntropyPhaseDetector(cfg)
+    for t in range(2, 40):
+        noisy.update(0.42 + 0.04 * np.sin(t), step=t)
+    assert quiet.state.thresholds_ready and noisy.state.thresholds_ready
+    assert quiet.kappa < noisy.kappa
+    assert cfg.aepd_kappa_floor <= quiet.kappa <= cfg.aepd_kappa
+
+
 def test_feature_vector_shape():
     det = AttentionEntropyPhaseDetector()
     det.update(0.8, step=2)

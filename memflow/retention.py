@@ -22,6 +22,7 @@ class TokenMeta:
 
     token_id: int
     cum_attn: float = 0.0  # Σ_{t'≤t} α_{t',j}; ā_j = cum_attn / t
+    attn_ema: float = 0.0  # h_j = λ h_j + (1-λ) α_{t,j}
     last_hit: int = 0  # τ_j
     tier: QuantTier = QuantTier.HBM_FP16
     tier_enter_step: int = 0
@@ -58,11 +59,17 @@ class PhaseConditionedRetentionPolicy:
         self.tokens: Dict[int, TokenMeta] = {}
         self._t: int = 0
         self.clock_origin: int = 0  # step at which observation starts
+        self._last_mass: Optional[np.ndarray] = None
+        self.last_mu: float = 1.0
+        self.last_budget: int = 0
 
     def reset(self) -> None:
         self.tokens.clear()
         self._t = 0
         self.clock_origin = 0
+        self._last_mass = None
+        self.last_mu = 1.0
+        self.last_budget = 0
 
     def register_tokens(
         self,
@@ -99,26 +106,35 @@ class PhaseConditionedRetentionPolicy:
         score to H2O-style cumulative-attention ranking.
         """
         self._t = step
+        lam = float(self.cfg.attn_ema_lambda)
         if isinstance(attn_mass, np.ndarray):
+            self._last_mass = np.asarray(attn_mass, dtype=np.float64)
             hit_thresh = 1.0 / max(int(attn_mass.shape[0]), 1)
             for j, mass in enumerate(attn_mass.tolist()):
                 meta = self.tokens.get(j)
                 if meta is None:
                     continue
-                meta.cum_attn += float(mass)
-                if mass > hit_thresh:
+                m = float(mass)
+                meta.cum_attn += m
+                meta.attn_ema = lam * meta.attn_ema + (1.0 - lam) * m
+                if m > hit_thresh:
                     meta.last_hit = step
             return
 
         hit_thresh = 1.0 / max(len(attn_mass), 1)
+        dense = np.zeros(max(attn_mass) + 1 if attn_mass else 0, dtype=np.float64)
         for j, mass in attn_mass.items():
             meta = self.tokens.get(j)
+            m = float(mass)
+            if 0 <= int(j) < dense.shape[0]:
+                dense[int(j)] = m
             if meta is None:
                 continue
-            m = float(mass)
             meta.cum_attn += m
+            meta.attn_ema = lam * meta.attn_ema + (1.0 - lam) * m
             if m > hit_thresh:
                 meta.last_hit = step
+        self._last_mass = dense
 
     def score(
         self,
@@ -126,14 +142,52 @@ class PhaseConditionedRetentionPolicy:
         phase: GenerationPhase,
         step: int,
     ) -> float:
-        """score_φ(j,t) = μ_φ · ā_j + (1−μ_φ) · r_j + σ · 1[sink(j)]."""
+        """score_φ(j,t) = μ · h_j + (1−μ) · r_j + σ · 1[sink(j)]."""
         meta = self.tokens[token_id]
-        mu = self.cfg.mu[phase]
+        mu = self.effective_mu(phase)
         t = max(step - self.clock_origin, 1)
-        a_bar = meta.cum_attn / t
+        a_bar = meta.attn_ema if self.cfg.pcrp_use_ema else meta.cum_attn / t
         r = math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit))
         sink = self.cfg.sink_bonus if meta.is_sink else 0.0
         return mu * a_bar + (1.0 - mu) * r + sink
+
+    def effective_mu(self, phase: GenerationPhase) -> float:
+        """Phase μ, held near 1 while attention is not recency-dominated."""
+        mu = float(self.cfg.mu[phase])
+        if not self.cfg.pcrp_adaptive_mu or self._last_mass is None:
+            self.last_mu = mu
+            return mu
+        mass = self._last_mass
+        w = min(int(self.cfg.pcrp_recency_window), int(mass.shape[0]))
+        rec = float(mass[-w:].sum()) if w else 0.0
+        lo, hi = self.cfg.pcrp_recency_lo, self.cfg.pcrp_recency_hi
+        blend = float(np.clip((rec - lo) / max(hi - lo, 1e-6), 0.0, 1.0))
+        mu_eff = (1.0 - blend) * 1.0 + blend * mu
+        self.last_mu = mu_eff
+        return mu_eff
+
+    def kstar_need(self, mass: Optional[np.ndarray] = None) -> int:
+        """Causal token count for the configured coverage target, scaled."""
+        a = self._last_mass if mass is None else np.asarray(mass, dtype=np.float64)
+        if a is None or a.size == 0:
+            return 1
+        order = np.sort(a)[::-1]
+        c = np.cumsum(order)
+        k = int(np.searchsorted(c, self.cfg.pcrp_kstar_target) + 1)
+        return max(1, int(math.ceil(self.cfg.pcrp_kstar_scale * k)))
+
+    def budget_for(self, phase: GenerationPhase, seq_len: int) -> int:
+        """Phase budget, raised to the current attention support when needed."""
+        m_max = self.cfg.m_max_tokens if self.cfg.m_max_tokens is not None else seq_len
+        phase_k = max(1, int(m_max * self.cfg.budget_frac[phase]))
+        if not self.cfg.pcrp_adaptive_budget or self._last_mass is None:
+            self.last_budget = phase_k
+            return phase_k
+        need = min(int(m_max), self.kstar_need())
+        # Contract toward the phase schedule only as far as k* allows.
+        k = min(int(m_max), max(need, phase_k))
+        self.last_budget = k
+        return k
 
     def scores_for(
         self,
@@ -173,7 +227,7 @@ class PhaseConditionedRetentionPolicy:
             resident = set(resident)
 
         n = seq_len if seq_len is not None else max(len(resident), step)
-        k_max = self.cfg.hbm_budget_tokens(phase, n)
+        k_max = self.budget_for(phase, n)
         rule = self.cfg.aging[phase]
         age_limit = self.cfg.nvme_evict_age(phase)
         dwell = self.cfg.cpu_dwell()

@@ -72,13 +72,24 @@ HARDWARE = {
         HardwareProfile("H100", 80, 3.35, 989, 700),
         HardwareProfile("B200", 180, 8.0, 2250, 1000),
         HardwareProfile("RTX4090", 24, 1.008, 165, 450),
+        # RTX 4060 Laptop: 8 GB GDDR6, 256 GB/s, dense FP16 tensor ~23.22 TFLOPS.
+        HardwareProfile("RTX4060", 8, 0.256, 23.22, 115),
     )
 }
 
 
 def detect_profile(device_name: str) -> HardwareProfile:
-    key = device_name.upper().replace(" ", "")
-    for name, prof in HARDWARE.items():
+    """Match a CUDA device name to a vendor-spec profile.
+
+    Longer keys are tried first so ``RTX4060`` is not confused with a
+    shorter substring. Unknown devices raise instead of silently using A100.
+    """
+    key = device_name.upper().replace(" ", "").replace("-", "")
+    for name, prof in sorted(HARDWARE.items(), key=lambda kv: -len(kv[0])):
         if name in key:
             return prof
-    return HARDWARE["A100"]
+    if "4060" in key:
+        return HARDWARE["RTX4060"]
+    if "4090" in key:
+        return HARDWARE["RTX4090"]
+    raise KeyError(f"no hardware profile for device {device_name!r}")

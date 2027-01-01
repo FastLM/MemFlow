@@ -229,6 +229,7 @@ class GpuMemFlowController:
             setattr(self, name, new)
 
         grow("cum_attn", torch.float32, 0.0)
+        grow("ema_attn", torch.float32, 0.0)
         grow("last_hit", torch.int32, 0)
         grow("tier", torch.int32, _EV)
         grow("tier_enter", torch.int32, 0)
@@ -264,8 +265,11 @@ class GpuMemFlowController:
         self.tier[:prompt_len] = _HBM
         self.is_sink[: min(prompt_len, self.cfg.num_sink_tokens)] = 1
         if prefill_attn is not None:
-            self.cum_attn[:prompt_len] = torch.as_tensor(prefill_attn, dtype=torch.float32).to(self.device)
+            seed = torch.as_tensor(prefill_attn, dtype=torch.float32).to(self.device)
+            self.cum_attn[:prompt_len] = seed
+            self.ema_attn[:prompt_len] = seed
             self._origin -= max(0, round(float(self.cum_attn[:prompt_len].sum())))
+        self._last_mass = None
         self.predictor.on_prefill(prompt_len)
         self._pending: Dict[int, torch.Tensor] = {}
         if keys is not None and values is not None:
@@ -392,7 +396,8 @@ class GpuMemFlowController:
         return (h / math.log(max(step, 2))).clamp(0.0, 1.0).reshape(1)
 
     def _aepd_step(self, e: torch.Tensor, step: int):
-        if not self.use_kernels:
+        # Adaptive thresholds are episode-specific; the Python detector owns them.
+        if (not self.use_kernels) or self.cfg.aepd_adaptive:
             e_t = float(e)
             phase, fired = self.aepd.update(e_t, step)
             if fired:
@@ -410,18 +415,48 @@ class GpuMemFlowController:
             self.events.append(PhaseEvent(step, self._phase, phase, c.aepd_kappa, float(h[0])))
         return float(h[13]), phase, fired, h[[0, 11, 4, 12]].astype(np.float32)
 
-    def _scores(self, phase_idx: int, step: int) -> torch.Tensor:
+    def _history(self, n: int, step: int) -> torch.Tensor:
+        if self.cfg.pcrp_use_ema:
+            return self.ema_attn[:n]
+        obs = max(step - self._origin, 1)
+        return self.cum_attn[:n] / obs
+
+    def _effective_mu(self, phase_idx: int, mass: torch.Tensor) -> float:
+        mu = float(self.cfg.mu[_PHASES[phase_idx]])
+        if not self.cfg.pcrp_adaptive_mu:
+            return mu
+        w = min(int(self.cfg.pcrp_recency_window), int(mass.numel()))
+        rec = float(mass[-w:].sum()) if w else 0.0
+        lo, hi = self.cfg.pcrp_recency_lo, self.cfg.pcrp_recency_hi
+        blend = min(1.0, max(0.0, (rec - lo) / max(hi - lo, 1e-6)))
+        return (1.0 - blend) * 1.0 + blend * mu
+
+    def _budget(self, phase_idx: int, mass: torch.Tensor) -> int:
+        phase_k = self._budgets[phase_idx]
+        if not self.cfg.pcrp_adaptive_budget:
+            return phase_k
+        a = mass.detach().float().cpu().numpy()
+        order = np.sort(a)[::-1]
+        csum = np.cumsum(order)
+        kstar = int(np.searchsorted(csum, self.cfg.pcrp_kstar_target) + 1)
+        need = min(self.m_max, max(1, int(math.ceil(self.cfg.pcrp_kstar_scale * kstar))))
+        return min(self.m_max, max(need, phase_k))
+
+    def _scores(self, phase_idx: int, step: int, mu: Optional[float] = None) -> torch.Tensor:
         n = self.n
-        obs = max(step - self._origin, 1)  # ā_j averages over observed steps
+        hist = self._history(n, step)
+        mu_v = float(self.cfg.mu[_PHASES[phase_idx]] if mu is None else mu)
         if self.use_kernels:
             ph = torch.tensor([float(phase_idx + 1)], device=self.device)
+            mu_tab = self._mu.clone()
+            mu_tab[phase_idx] = mu_v
+            # obs_steps=1 makes the kernel treat hist as an already-normalized mass.
             return cuda_ext.pcrp_score(
-                self.cum_attn[:n], self.last_hit[:n], self.tier[:n], self.is_sink[:n], ph,
-                self._mu, self.cfg.recency_gamma, self.cfg.sink_bonus, step, obs,
+                hist, self.last_hit[:n], self.tier[:n], self.is_sink[:n], ph,
+                mu_tab, self.cfg.recency_gamma, self.cfg.sink_bonus, step, 1,
             )
-        mu = self.cfg.mu[_PHASES[phase_idx]]
         age = (step - self.last_hit[:n]).clamp_min(0).float()
-        s = mu * self.cum_attn[:n] / obs + (1 - mu) * torch.exp(-self.cfg.recency_gamma * age)
+        s = mu_v * hist + (1 - mu_v) * torch.exp(-self.cfg.recency_gamma * age)
         s = s + self.cfg.sink_bonus * self.is_sink[:n].float()
         return s.masked_fill(self.tier[:n] == _EV, -1e30)
 
@@ -503,10 +538,14 @@ class GpuMemFlowController:
         else:
             self.cum_attn[:n] += mass
             self.last_hit[:n].masked_fill_(mass > 1.0 / n, step)
+        lam = float(self.cfg.attn_ema_lambda)
+        self.ema_attn[:n] = lam * self.ema_attn[:n] + (1.0 - lam) * mass
+        self._last_mass = mass
 
         before = self.tier[:n].clone()
-        k = self._budgets[p]
-        order = torch.argsort(self._scores(p, step), descending=True, stable=True)
+        mu = self._effective_mu(p, mass)
+        k = self._budget(p, mass)
+        order = torch.argsort(self._scores(p, step, mu), descending=True, stable=True)
         self._age_step(order, k, p, step)
         after = self.tier[:n]
 

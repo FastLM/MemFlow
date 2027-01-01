@@ -19,6 +19,7 @@ def _setup(n: int = 200, m_max: int = 100) -> PhaseConditionedRetentionPolicy:
 
 def test_phase_budgets():
     p = _setup(m_max=100)
+    p.cfg.pcrp_adaptive_budget = False
     d1 = p.evict(GenerationPhase.CONTEXT_SCAN, step=20, seq_len=200)
     d2 = p.evict(GenerationPhase.REASONING, step=20, seq_len=200)
     d3 = p.evict(GenerationPhase.SYNTHESIS, step=20, seq_len=200)
@@ -27,6 +28,9 @@ def test_phase_budgets():
     assert d3.budget == 25
     assert len(d1.kept_hbm) == 100
     assert len(d3.kept_hbm) == 25
+    p.cfg.pcrp_adaptive_budget = True
+    d2a = p.evict(GenerationPhase.REASONING, step=20, seq_len=200)
+    assert d2a.budget >= 55
 
 
 def test_sink_protection():
@@ -63,8 +67,10 @@ def test_score_recency():
     p = PhaseConditionedRetentionPolicy(cfg)
     p.register_tokens([0, 1], step=0)
     p.tokens[0].cum_attn = 10.0
+    p.tokens[0].attn_ema = 1.0
     p.tokens[0].last_hit = 0
     p.tokens[1].cum_attn = 0.0
+    p.tokens[1].attn_ema = 0.0
     p.tokens[1].last_hit = 100
     s_hist = p.score(0, GenerationPhase.CONTEXT_SCAN, step=100)
     s_rec = p.score(1, GenerationPhase.SYNTHESIS, step=100)

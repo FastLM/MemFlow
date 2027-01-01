@@ -65,7 +65,10 @@ __global__ void pcrp_score_kernel(
   int phase = static_cast<int>(phase_dev[0]);
   phase = min(max(phase, 1), 3);
   const float mu = mu_tab[phase - 1];
-  const float a_bar = cum_attn[j] / static_cast<float>(max(obs, 1));
+  // obs<=1: caller already stored an EMA / normalized history mass.
+  const float a_bar = (obs <= 1)
+      ? cum_attn[j]
+      : cum_attn[j] / static_cast<float>(max(obs, 1));
   const float r = expf(-gamma * static_cast<float>(max(t - last_hit[j], 0)));
   const float sink = is_sink[j] ? sigma : 0.f;
   scores[j] = mu * a_bar + (1.f - mu) * r + sink;

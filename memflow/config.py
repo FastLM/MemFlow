@@ -77,18 +77,39 @@ class MemFlowConfig:
     """Default MemFlow controller hyperparameters."""
 
     # AEPD: Ê_t = β Ê_{t-1} + (1-β) E_t; CUSUM threshold κ, drift δ₀
+    # Nominal values are ceilings. With aepd_adaptive, each episode sets
+    # κ and δ₀ from its own warmup jitter, clipped into these ceilings.
     aepd_kappa: float = 0.15
     aepd_delta0: float = 0.02
     aepd_beta: float = 0.9
-    aepd_trailing_mean_window: int = 512
+    aepd_trailing_mean_window: int = 64
     aepd_max_transitions: int = 2  # I→II then II→III
     # After a fire the baseline restarts and detection pauses while the EMA
     # settles, so one entropy drop cannot consume both transitions.
-    aepd_refractory: int = 10
+    aepd_refractory: int = 24
+    # After the refractory, keep detection paused until the EMA has settled
+    # onto the new entropy level, capped by this many extra steps.
+    aepd_settle: int = 40
     # Phases advance on entropy drops; S⁺ is tracked but does not fire by default.
     aepd_fire_on_rise: bool = False
+    aepd_adaptive: bool = True
+    aepd_warmup: int = 32
+    aepd_kappa_floor: float = 0.025
+    aepd_delta_floor: float = 0.004
+    aepd_kappa_mult: float = 4.0
+    aepd_delta_mult: float = 0.5
 
-    # PCRP: score_φ(j,t) = μ_φ · ā_j + (1-μ_φ) · r_j + σ · 1[sink(j)]
+    # PCRP: score_φ(j,t) = μ · h_j + (1-μ) · r_j + σ · 1[sink(j)]
+    # h_j is an EMA of attention mass (cumulative ā_j remains available).
+    attn_ema_lambda: float = 0.90
+    pcrp_use_ema: bool = True
+    pcrp_adaptive_mu: bool = True
+    pcrp_recency_window: int = 64
+    pcrp_recency_lo: float = 0.40
+    pcrp_recency_hi: float = 0.65
+    pcrp_adaptive_budget: bool = True
+    pcrp_kstar_target: float = 0.97
+    pcrp_kstar_scale: float = 1.35
     mu: Dict[GenerationPhase, float] = field(
         default_factory=lambda: {
             GenerationPhase.CONTEXT_SCAN: 0.85,
@@ -220,11 +241,16 @@ class MemFlowConfig:
         if variant == "full":
             pass
         elif variant == "no_aepd":
+            # Static Phase-I policy at the same M_max: isolates detection
+            # from an unrelated budget cut.
             cfg.aepd_max_transitions = 0
+            cfg.pcrp_adaptive_mu = False
+            cfg.pcrp_adaptive_budget = False
+            mu_i = cfg.mu[GenerationPhase.CONTEXT_SCAN]
             for ph in GenerationPhase:
-                cfg.mu[ph] = 0.5
-                cfg.budget_frac[ph] = 0.4
-                cfg.aging[ph].hbm_budget_frac = 0.4
+                cfg.mu[ph] = mu_i
+                cfg.budget_frac[ph] = 1.0
+                cfg.aging[ph].hbm_budget_frac = 1.0
             cfg.ppm_enabled = False
         elif variant == "no_aging":
             for ph in GenerationPhase:

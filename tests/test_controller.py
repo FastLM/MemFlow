@@ -31,10 +31,11 @@ def test_phase_budget_contracts():
         cfg, num_layers=2, num_kv_heads=2, head_dim=16
     )
     traces = ctrl.run_synthetic_episode(prompt_len=400, gen_len=500, seed=2)
-    # If we reached synthesis, final budget should be 25% of M_max
+    # Phase III may keep more than 25% of M_max when the current
+    # attention support still needs those tokens.
     if traces[-1].phase == GenerationPhase.SYNTHESIS:
-        assert traces[-1].budget == 100
-        assert traces[-1].hbm_tokens <= 100
+        assert 100 <= traces[-1].budget <= 400
+        assert traces[-1].hbm_tokens <= traces[-1].budget
 
 
 def test_retained_mask():

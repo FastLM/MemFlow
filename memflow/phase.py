@@ -37,6 +37,12 @@ class AEPDState:
     delta: float = 0.0  # signed ΔÊ_t
     score: float = 0.0  # CUSUM score compared against κ
     cooldown: int = 0
+    settle_left: int = 0
+    kappa: float = 0.15
+    delta0: float = 0.02
+    thresholds_ready: bool = False
+    warmup_ema: List[float] = field(default_factory=list)
+    steps_seen: int = 0
 
 
 class AttentionEntropyPhaseDetector:
@@ -67,6 +73,9 @@ class AttentionEntropyPhaseDetector:
         self.state = AEPDState(
             history=deque(maxlen=max(self.cfg.ppm_var_window, 2)),
             baseline=deque(maxlen=self.cfg.aepd_trailing_mean_window),
+            kappa=self.cfg.aepd_kappa,
+            delta0=self.cfg.aepd_delta0,
+            thresholds_ready=not self.cfg.aepd_adaptive,
         )
         self.events: List[PhaseEvent] = []
         self._initialized = False
@@ -75,6 +84,9 @@ class AttentionEntropyPhaseDetector:
         self.state = AEPDState(
             history=deque(maxlen=max(self.cfg.ppm_var_window, 2)),
             baseline=deque(maxlen=self.cfg.aepd_trailing_mean_window),
+            kappa=self.cfg.aepd_kappa,
+            delta0=self.cfg.aepd_delta0,
+            thresholds_ready=not self.cfg.aepd_adaptive,
         )
         self.events.clear()
         self._initialized = False
@@ -133,6 +145,8 @@ class AttentionEntropyPhaseDetector:
             st.ema_entropy = e_t
             st.history.append(e_t)
             self._push_baseline(e_t)
+            st.warmup_ema.append(e_t)
+            st.steps_seen = 1
             self._initialized = True
             return st.phase, False
 
@@ -142,18 +156,28 @@ class AttentionEntropyPhaseDetector:
         st.ema_entropy = beta * prev_ema + (1.0 - beta) * e_t
         st.history.append(st.ema_entropy)
         st.delta = st.ema_entropy - prev_ema
+        st.steps_seen += 1
+        self._maybe_calibrate()
 
-        if st.cooldown > 0:
+        if st.cooldown > 0 or st.settle_left > 0:
             # Let the EMA settle onto the new level before re-arming.
-            st.cooldown -= 1
+            if st.cooldown > 0:
+                st.cooldown -= 1
+            if st.settle_left > 0:
+                st.settle_left -= 1
             self._push_baseline(e_t)
+            settled = abs(st.ema_entropy - e_t) <= max(st.delta0, 1e-3)
+            if st.cooldown == 0 and (settled or st.settle_left == 0):
+                st.settle_left = 0
+            elif st.cooldown == 0 and not settled:
+                st.settle_left = max(st.settle_left, 1)
             return st.phase, False
 
         # z_t = Ê_t - μ̂_t
         self._push_baseline(st.ema_entropy)
         z_t = st.ema_entropy - st.baseline_sum / len(st.baseline)
 
-        d0 = cfg.aepd_delta0
+        d0 = st.delta0
         st.s_plus = max(0.0, beta * st.s_plus + (z_t - d0))
         st.s_minus = max(0.0, beta * st.s_minus - (z_t + d0))
         move = abs(st.delta) if cfg.aepd_fire_on_rise else max(0.0, -st.delta)
@@ -165,7 +189,9 @@ class AttentionEntropyPhaseDetector:
         st.score = score
         fired = False
         limit = min(cfg.aepd_max_transitions, 2)
-        if score > cfg.aepd_kappa and st.transitions < limit:
+        # Adaptive mode waits until warmup has set this episode's κ / δ₀.
+        armed = (not cfg.aepd_adaptive) or st.thresholds_ready
+        if armed and score > st.kappa and st.transitions < limit:
             fired = True
             from_phase = st.phase
             st.phase = GenerationPhase(min(3, int(st.phase) + 1))
@@ -176,6 +202,7 @@ class AttentionEntropyPhaseDetector:
             st.baseline_sum = 0.0
             self._push_baseline(e_t)
             st.cooldown = cfg.aepd_refractory
+            st.settle_left = cfg.aepd_settle
             self.events.append(
                 PhaseEvent(
                     step=step,
@@ -187,6 +214,34 @@ class AttentionEntropyPhaseDetector:
             )
 
         return st.phase, fired
+
+    def _maybe_calibrate(self) -> None:
+        """Set this episode's κ and δ₀ from warmup EMA jitter."""
+        cfg = self.cfg
+        st = self.state
+        if not cfg.aepd_adaptive or st.thresholds_ready:
+            return
+        st.warmup_ema.append(st.ema_entropy)
+        if len(st.warmup_ema) < cfg.aepd_warmup:
+            return
+        arr = np.asarray(st.warmup_ema, dtype=np.float64)
+        level_sd = float(np.std(arr))
+        diff_sd = float(np.std(np.diff(arr))) if len(arr) > 2 else level_sd
+        st.delta0 = float(np.clip(
+            cfg.aepd_delta_mult * max(diff_sd, 1e-4),
+            cfg.aepd_delta_floor,
+            cfg.aepd_delta0,
+        ))
+        st.kappa = float(np.clip(
+            cfg.aepd_kappa_mult * max(level_sd, diff_sd, 1e-4),
+            cfg.aepd_kappa_floor,
+            cfg.aepd_kappa,
+        ))
+        st.thresholds_ready = True
+
+    @property
+    def kappa(self) -> float:
+        return float(self.state.kappa)
 
     def feature_vector(self) -> np.ndarray:
         """PPM input f_t = (Ê_t, ΔÊ_t, g_t, σ²_t).
