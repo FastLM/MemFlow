@@ -175,53 +175,118 @@ hook.on_forward(outputs.attentions, step=current_len)
 
 ## Hyperparameters
 
-| Module | Param | Value |
-|--------|-------|-------|
-| AEPD | κ / δ₀ ceilings, β | 0.15 / 0.02 / 0.9 |
-| AEPD | adaptive thresholds | warmup 32; κ ≥ 0.025, δ₀ ≥ 0.004 |
-| AEPD | max transitions / episode | 2 (I→II, II→III) |
-| AEPD | refractory / settle after a fire | 24 / 40 steps |
-| AEPD | trailing baseline window | 64 |
-| PCRP | ranking | latest attention mass (`pcrp_rank_mass`) |
-| PCRP | history EMA λ | 0, so the history feature is the latest row |
-| PCRP | coverage target / support EMA | 0.98 / 0.80 |
-| PCRP | residency margin | starts at 1, cap 1.8; rises when the previous keep-set misses the target |
-| PCRP | σ (sink bonus) | 0 |
-| PCRP | CPU dwell before NVMe | W steps |
-| PCRP | M_max | 0.45 × Full-KV bytes (free-HBM clip); a cap, not the live budget |
-| PPM | LSTM/GRU h / W_h / W | 32 / 50 / 20 |
-| PPM | MLP width / κ_pf | 64 / 0.6 κ |
-| PPM | PCIe cap | 30% peak |
+Phase is \(\phi \in \{\mathrm{I},\mathrm{II},\mathrm{III}\}\). The prefetch horizon is \(W = 20\). Defaults below are the values in `MemFlowConfig`; override them with `MemFlowConfig(...)`.
 
-Key formulae:
+### AEPD
 
-- `E_t = H̄_t / log(t)`, `Ê_t = β Ê_{t-1} + (1-β) E_t`
-- Each episode sets its own `κ` and `δ₀` from warmup jitter, clipped by the ceilings above
-- `g_t = max(0, g_{t-1} + max(0, −ΔÊ_t) − δ₀)`, fire if `max(S⁻, g_t) > κ` (`aepd_fire_on_rise=True` restores two-sided firing). The baseline restarts after each fire, and a fire clears the support estimate
-- Default score is the latest attention mass: `score(j,t) = α_{t,j}`. `τ_j` still updates when a token gets above-uniform attention
-- `k*` is the smallest token count whose latest-row mass reaches the coverage target. Live HBM size is `min(M_max, ceil(margin · EMA(k*)))`
-- If the previous keep-set covers less than the target, `margin ← min(1.8, margin · target / coverage)`; otherwise the margin decays toward 1
-- `F_t = top-K_{j∉HBM} score(j, t+W)`
-- Predictors share `f_t = (Ê_t, ΔÊ_t, g_t, σ²_t)` over window `W_h`
+Macro entropy and its EMA, with \(\beta = 0.9\):
 
-The older recency mix remains available with `pcrp_rank_mass=False`:
-`score_φ(j,t) = μ_φ · h_j + (1-μ_φ) · r̃_j + σ · 1[sink(j)]`, where `r̃_j`
-is recency scaled onto the same total mass as the history feature. The
-fixed phase budgets `1.0 / 0.55 / 0.25 × M_max` apply only when
-`pcrp_adaptive_budget=False`.
+\[
+E_t = \frac{\bar H_t}{\log t},\qquad
+\hat E_t = \beta\,\hat E_{t-1} + (1-\beta)\,E_t.
+\]
 
-Quantization-aging schedule (tier transitions per phase):
+After a warmup of \(T_w = 32\) EMA samples, the episode sets its own thresholds from that warmup:
 
-| Phase | HBM budget | HBM→CPU | CPU→NVMe | NVMe→evict |
-|-------|-----------|---------|----------|------------|
-| I | support, capped by `M_max` | fp16→int8 | int8→int4 | 3W steps |
-| II | support, capped by `M_max` | fp16→int8 | int8→int4 | 3W steps |
-| III | support, capped by `M_max` | fp16→int4 | int4→int2 | 3W steps |
+\[
+\delta_0 = \mathrm{clip}\!\left(\tfrac12\,\mathrm{sd}(\Delta\hat E),\; 0.004,\; 0.02\right),
+\qquad
+\kappa = \mathrm{clip}\!\left(4\,\max\!\big(\mathrm{sd}(\hat E),\,\mathrm{sd}(\Delta\hat E)\big),\; 0.025,\; 0.15\right).
+\]
 
-A phase change still updates cold precision. It does not cut the HBM
-budget by a fixed fraction. The NVMe window stays at 3W so a token dropped
-from HBM can return if attention comes back to it. Cold tokens can be
-re-promoted. Override via `MemFlowConfig(...)`.
+The residual uses a trailing baseline of length 64. Detection is a one-sided drop score, accumulated with the same \(\beta\):
+
+\[
+z_t = \hat E_t - \hat\mu_t,\qquad
+S^-_t = \max\{0,\; \beta S^-_{t-1} - (z_t + \delta_0)\},
+\]
+\[
+g_t = \max\{0,\; g_{t-1} + \max(0,\,-\Delta\hat E_t) - \delta_0\}.
+\]
+
+A phase advances when \(\max(S^-_t, g_t) > \kappa\), at most twice per episode (I\(\to\)II, then II\(\to\)III). After a fire the baseline restarts, detection pauses for a refractory of 24 steps and then settles for at most 40 steps, and PCRP clears its support estimate. Setting `aepd_fire_on_rise=True` also admits \(S^+\). The structure CUSUM on recency and support is off by default.
+
+### PCRP
+
+The default rank is the latest attention row. With history EMA \(\lambda = 0\),
+
+\[
+s(j,t) = \alpha_{t,j}.
+\]
+
+\(\tau_j\) is still updated when \(\alpha_{t,j} > 1/t\). The sink bonus is \(\sigma = 0\).
+
+Support \(k^\star_t\) is the smallest prefix of the sorted row whose mass reaches the coverage target \(\eta = 0.98\):
+
+\[
+k^\star_t = \min\Bigl\{k : \sum_{i=1}^{k} \alpha_{(i)} \ge \eta\Bigr\},
+\qquad
+\bar k_t = 0.80\,\bar k_{t-1} + 0.20\,k^\star_t.
+\]
+
+Live HBM residency follows that support and treats \(M_{\max}\) as a cap:
+
+\[
+m_t = \min\bigl(M_{\max},\; \lceil m^{\mathrm{fb}}_t\,\bar k_t\rceil\bigr).
+\]
+
+The feedback margin starts at \(m^{\mathrm{fb}} = 1\). Let \(c_{t-1}\) be the mass of the previous keep-set on the current row. Then
+
+\[
+m^{\mathrm{fb}}_t =
+\begin{cases}
+\min\bigl(1.8,\; m^{\mathrm{fb}}_{t-1}\,\eta / c_{t-1}\bigr) & c_{t-1} < \eta,\\
+\max\bigl(1,\; 0.995\,m^{\mathrm{fb}}_{t-1}\bigr) & c_{t-1} \ge \eta.
+\end{cases}
+\]
+
+\(M_{\max}\) itself is
+
+\[
+M_{\max} = \min\bigl(\lfloor 0.45\,S\rfloor,\; \lfloor 0.90\,H_{\mathrm{free}}/b\rfloor,\; \lfloor B_{\mathrm{iso}}/b\rfloor\bigr),
+\]
+
+where \(S\) is sequence length, \(b\) is fp16 KV bytes per token, and the last two clips apply when those limits are set.
+
+The recency mix remains available with `pcrp_rank_mass=False`:
+
+\[
+s_\phi(j,t) = \mu_\phi\,h_j + (1-\mu_\phi)\,\tilde r_j + \sigma\,\mathbf{1}[\mathrm{sink}(j)],
+\qquad
+\tilde r_j = r_j\cdot\frac{\sum_i h_i}{\sum_i r_i},
+\qquad
+r_j = e^{-\gamma(t-\tau_j)},
+\]
+
+with \(\gamma = -\ln 0.97\) and phase weights \(\mu = (0.85, 0.50, 0.15)\). The fixed budgets \(m_\phi = \lfloor \rho_\phi M_{\max}\rfloor\), \(\rho = (1.00, 0.55, 0.25)\), apply only when `pcrp_adaptive_budget=False`.
+
+### Aging and recoverability
+
+A phase change updates cold precision. The recoverability window is the same in every phase:
+
+\[
+A_\phi = 3W = 60 \qquad (\phi = \mathrm{I},\mathrm{II},\mathrm{III}).
+\]
+
+A token leaves HBM when it falls outside the top \(m_t\). It stays on the CPU tier for the dwell \(W\), then moves to NVMe. It is evicted only after its NVMe residence exceeds \(A_\phi\). Cold tokens can be re-promoted.
+
+| Phase \(\phi\) | HBM budget | HBM\(\to\)CPU | CPU\(\to\)NVMe | CPU dwell | NVMe\(\to\)evict |
+|----------------|------------|---------------|----------------|-----------|------------------|
+| I | \(m_t \le M_{\max}\) | fp16\(\to\)int8 | int8\(\to\)int4 | \(W\) | \(A_\phi = 3W\) |
+| II | \(m_t \le M_{\max}\) | fp16\(\to\)int8 | int8\(\to\)int4 | \(W\) | \(A_\phi = 3W\) |
+| III | \(m_t \le M_{\max}\) | fp16\(\to\)int4 | int4\(\to\)int2 | \(W\) | \(A_\phi = 3W\) |
+
+Python, the GPU controller and the C++ block manager all use this \(3W\) window. A token remains recoverable for \(3W\) steps after it enters NVMe, including after a phase change.
+
+### PPM
+
+Predictors share \(f_t = (\hat E_t, \Delta\hat E_t, \xi_t, \sigma^2_t)\) over a history of \(W_h = 50\), where \(\xi_t = \max(S^-_t, g_t)\) is the score AEPD compares with \(\kappa\). The default LSTM-lite / GRU-lite width is \(h = 32\); the MLP width is 64. Threshold-CUSUM uses \(\kappa_{\mathrm{pf}} = 0.6\,\kappa\). Prefetch candidates are
+
+\[
+F_t = \mathrm{top}\text{-}K_{j\notin\mathrm{HBM}}\, s(j,\, t+W),
+\]
+
+and each step is capped at \(0.3\) of peak PCIe bandwidth.
 
 ## Experiments and figures
 
@@ -302,22 +367,67 @@ result = beam.step_with_attentions(per_beam_attns, logits, step=t)
 ## Package layout
 
 ```
-memflow/
-  gpu.py         # GpuMemFlowController (tensorized AEPD→PCRP→PPM)
-  controller.py  # CPU reference controller
-  phase.py       # AEPD (Python reference)
-  retention.py   # PCRP (Python reference)
-  prefetch.py    # PPM manager
-  predictors.py  # PPM predictor family
-  eval/          # trace replay, LongBench / RULER / SCROLLS + baselines
-  energy/        # cluster mJ/token and $/1M accounting
-  profiling/     # roofline ρ, BW-Sweep, Nsight helpers
-  serving/       # DuoAttention compose + beam shared phase
-  ...
-csrc/            # CUDA kernels (entropy/cusum/pcrp/quantize/gather) + C++
-scripts/         # make_figures / record_traces / benchmarks / profiling
-tests/
+MemFlow/
+├── memflow/        Python controllers, policy, and evaluation
+├── csrc/           CUDA kernels and C++ control plane
+├── scripts/        recording, figures, benches, energy, profiling
+├── experiments/    numbered experiment suite
+└── tests/
 ```
+
+### `memflow/` — policy and controllers
+
+| Path | Role |
+|------|------|
+| `gpu.py` | Tensorized GPU controller: AEPD → PCRP → PPM |
+| `controller.py` | CPU reference controller |
+| `cache.py` | KV cache state around the reference controller |
+| `config.py` | Phases, tiers, and default hyperparameters |
+| `phase.py` | AEPD |
+| `retention.py` | PCRP ranking, support budget, and aging |
+| `prefetch.py` | PPM manager |
+| `predictors.py` | LSTM-lite, GRU-lite, MLP, HMM, Threshold-CUSUM, Fixed-W |
+| `tiers.py` | Packed host arenas and quantization |
+| `cuda_ext.py`, `jit.py` | Extension loader and JIT fallback |
+
+### `memflow/` — integration and measurement
+
+| Path | Role |
+|------|------|
+| `integration/` | HuggingFace attention hook and vLLM-style block manager |
+| `serving/` | DuoAttention composition and beam-shared phase |
+| `eval/` | Trace replay, LongBench / RULER / SCROLLS, baselines |
+| `energy/` | Cluster mJ/token and cost per million tokens |
+| `profiling/` | Roofline, bandwidth sweep, Nsight helpers |
+| `examples/` | Decode demo and PPM calibration |
+
+### `csrc/` — native control plane
+
+| Path | Role |
+|------|------|
+| `cuda/entropy_kernel.cu` | \(E_t = \bar H_t / \log t\), including the fused logits path |
+| `cuda/cusum_kernel.cu` | Device EMA and CUSUM update |
+| `cuda/pcrp_kernel.cu` | Device scores and tier aging |
+| `cuda/quantize_kernel.cu` | fp16 → int8 / int4 / int2 |
+| `cuda/kv_gather_kernel.cu` | Materialize HBM-resident rows |
+| `cpp/aepd.cpp`, `cpp/entropy_cpu.cpp` | CPU AEPD and entropy references |
+| `cpp/block_manager.cpp` | CPU block manager: rank, tier moves, NVMe age \(3W\) |
+| `cpp/prefetch.cpp` | Async H2D, queue depth 8 |
+| `cpp/bindings.cpp` | `memflow._C` |
+| `include/memflow/` | Shared host and device headers |
+
+### Tooling
+
+| Path | Role |
+|------|------|
+| `scripts/record_traces.py` | Record attention traces |
+| `scripts/make_figures.py` | Replay figures and `summary.json` |
+| `scripts/run_benchmarks.py` | LongBench / RULER / SCROLLS |
+| `scripts/run_energy.py` | Energy and cost model |
+| `scripts/run_bw_sweep.py`, `scripts/run_nsight.sh` | Bandwidth and Nsight |
+| `scripts/build_cuda.sh` | CUDA extension build |
+| `experiments/` | Numbered suite (`python -m experiments.run`) |
+| `tests/` | Controller, AEPD, PCRP, and protocol tests |
 
 ## Tests
 
