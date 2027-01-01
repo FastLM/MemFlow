@@ -4,8 +4,8 @@
 
 MemFlow is a generation-phase–aware KV retention framework with three coupled components:
 
-1. **AEPD** — Attention Entropy Phase Detector (CUSUM on normalized attention entropy)
-2. **PCRP** — Phase-Conditioned Retention Policy (phase-specific scores, budgets, fp16→int8→int4 aging)
+1. **AEPD** — Attention Entropy Phase Detector (CUSUM on normalized attention entropy, with per-episode thresholds)
+2. **PCRP** — Phase-Conditioned Retention Policy (ranks by the latest attention mass, sets HBM residency from that row's support, and ages cold KV through fp16→int8→int4)
 3. **PPM** — Proactive Prefetch Manager (default LSTM-lite; also GRU-lite / MLP / HMM / Threshold-CUSUM / Fixed-W)
 
 The repo ships a tensorized GPU controller (`memflow.gpu`) backed by
@@ -29,9 +29,10 @@ per-token state on device ◀── pcrp_observe ◀── mean attention       
 * **Device-resident state.** Entropy reduction, CUSUM, scoring and aging run
   on device tensors. The host reads back the 16-float AEPD header and the
   tier vector each step to drive PPM, telemetry and data movement.
-* **Bounded HBM.** Resident KV lives in a fixed pool of `M_max` slots.
+* **Bounded HBM.** Resident KV lives in a pool of at most `M_max` slots.
   `M_max` defaults to 0.45 × Full-KV, clipped by free HBM and by an optional
-  `iso_peak_bytes` cap.
+  `iso_peak_bytes` cap. The active budget follows the attention support of
+  the latest row and stays at or below `M_max`.
 * **Packed cold tiers.** Demoted rows are quantized per head and bit-packed
   in pinned host memory. The NVMe tier is a separate host arena; no disk I/O
   is performed.
@@ -81,11 +82,11 @@ from memflow.cuda_ext import attention_entropy
 |-----------|------|------|
 | Entropy kernel | `csrc/cuda/entropy_kernel.cu` | `E_t = H̄_t / log t` (+ fused logits path, + device-scalar variant) |
 | AEPD CUSUM | `csrc/cuda/cusum_kernel.cu` | Device EMA/CUSUM state update |
-| PCRP kernels | `csrc/cuda/pcrp_kernel.cu` | Device `score_φ` and aging, phase tables on GPU |
+| PCRP kernels | `csrc/cuda/pcrp_kernel.cu` | Device ranking scores and quantization aging |
 | Quantize kernel | `csrc/cuda/quantize_kernel.cu` | Aging: fp16→int8/int4/int2 |
 | KV gather | `csrc/cuda/kv_gather_kernel.cu` | Materialize HBM-resident rows |
 | AEPD (CPU ref) | `csrc/cpp/aepd.cpp` | O(1) CUSUM: `Ê_t`, `S±_t`, `g_t` |
-| Block manager | `csrc/cpp/block_manager.cpp` | `score_φ`, `k_max = ⌊M_φ/b_KV⌋` eviction |
+| Block manager | `csrc/cpp/block_manager.cpp` | Rank by score, keep the live HBM budget |
 | Prefetch I/O | `csrc/cpp/prefetch.cpp` | Async H2D, QD=8, `B_pf ≤ 0.3 B_PCIe` |
 | Bindings | `csrc/cpp/bindings.cpp` | `memflow._C` pybind11 module |
 
@@ -176,14 +177,18 @@ hook.on_forward(outputs.attentions, step=current_len)
 
 | Module | Param | Value |
 |--------|-------|-------|
-| AEPD | κ / δ₀ / β | 0.15 / 0.02 / 0.9 |
+| AEPD | κ / δ₀ ceilings, β | 0.15 / 0.02 / 0.9 |
+| AEPD | adaptive thresholds | warmup 32; κ ≥ 0.025, δ₀ ≥ 0.004 |
 | AEPD | max transitions / episode | 2 (I→II, II→III) |
-| AEPD | refractory after a fire | 10 steps |
-| PCRP | μ_I / μ_II / μ_III | 0.85 / 0.50 / 0.15 |
-| PCRP | γ / σ (sink) | −ln 0.97 ≈ 0.0305 / 5.0 |
+| AEPD | refractory / settle after a fire | 24 / 40 steps |
+| AEPD | trailing baseline window | 64 |
+| PCRP | ranking | latest attention mass (`pcrp_rank_mass`) |
+| PCRP | history EMA λ | 0, so the history feature is the latest row |
+| PCRP | coverage target / support EMA | 0.98 / 0.80 |
+| PCRP | residency margin | starts at 1, cap 1.8; rises when the previous keep-set misses the target |
+| PCRP | σ (sink bonus) | 0 |
 | PCRP | CPU dwell before NVMe | W steps |
-| PCRP budgets | M_I / M_II / M_III | 1.0 / 0.55 / 0.25 × M_max |
-| PCRP | M_max | 0.45 × Full-KV bytes (free-HBM clip) |
+| PCRP | M_max | 0.45 × Full-KV bytes (free-HBM clip); a cap, not the live budget |
 | PPM | LSTM/GRU h / W_h / W | 32 / 50 / 20 |
 | PPM | MLP width / κ_pf | 64 / 0.6 κ |
 | PPM | PCIe cap | 30% peak |
@@ -191,21 +196,31 @@ hook.on_forward(outputs.attentions, step=current_len)
 Key formulae:
 
 - `E_t = H̄_t / log(t)`, `Ê_t = β Ê_{t-1} + (1-β) E_t`
-- `g_t = max(0, g_{t-1} + max(0, −ΔÊ_t) − δ₀)`, fire if `max(S⁻, g_t) > κ` (`aepd_fire_on_rise=True` restores two-sided firing). The baseline restarts after each fire
-- `ā_j` averages over observed decode steps; `τ_j` updates when a token gets above-uniform attention
-- `score_φ(j,t) = μ_φ · ā_j + (1-μ_φ) · r_j + σ · 1[sink(j)]`
-- `F_t = top-K_{j∉HBM} score_{φ̂_{t+W}}(j, t+W)`
+- Each episode sets its own `κ` and `δ₀` from warmup jitter, clipped by the ceilings above
+- `g_t = max(0, g_{t-1} + max(0, −ΔÊ_t) − δ₀)`, fire if `max(S⁻, g_t) > κ` (`aepd_fire_on_rise=True` restores two-sided firing). The baseline restarts after each fire, and a fire clears the support estimate
+- Default score is the latest attention mass: `score(j,t) = α_{t,j}`. `τ_j` still updates when a token gets above-uniform attention
+- `k*` is the smallest token count whose latest-row mass reaches the coverage target. Live HBM size is `min(M_max, ceil(margin · EMA(k*)))`
+- If the previous keep-set covers less than the target, `margin ← min(1.8, margin · target / coverage)`; otherwise the margin decays toward 1
+- `F_t = top-K_{j∉HBM} score(j, t+W)`
 - Predictors share `f_t = (Ê_t, ΔÊ_t, g_t, σ²_t)` over window `W_h`
+
+The older recency mix remains available with `pcrp_rank_mass=False`:
+`score_φ(j,t) = μ_φ · h_j + (1-μ_φ) · r̃_j + σ · 1[sink(j)]`, where `r̃_j`
+is recency scaled onto the same total mass as the history feature. The
+fixed phase budgets `1.0 / 0.55 / 0.25 × M_max` apply only when
+`pcrp_adaptive_budget=False`.
 
 Quantization-aging schedule (tier transitions per phase):
 
 | Phase | HBM budget | HBM→CPU | CPU→NVMe | NVMe→evict |
 |-------|-----------|---------|----------|------------|
-| I | `M_max` | fp16→int8 | int8→int4 | 3W steps |
-| II | `0.55 M_max` | fp16→int8 | int8→int4 | 2W steps |
-| III | `0.25 M_max` | fp16→int4 | int4→int2 | W steps |
+| I | support, capped by `M_max` | fp16→int8 | int8→int4 | 3W steps |
+| II | support, capped by `M_max` | fp16→int8 | int8→int4 | 3W steps |
+| III | support, capped by `M_max` | fp16→int4 | int4→int2 | 3W steps |
 
-Cold precision is re-derived at each boundary and cold tokens can be
+A phase change still updates cold precision. It does not cut the HBM
+budget by a fixed fraction. The NVMe window stays at 3W so a token dropped
+from HBM can return if attention comes back to it. Cold tokens can be
 re-promoted. Override via `MemFlowConfig(...)`.
 
 ## Experiments and figures
