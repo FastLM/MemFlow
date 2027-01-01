@@ -63,18 +63,22 @@ def test_aging_demotes_beyond_budget():
 
 
 def test_score_recency():
-    cfg = MemFlowConfig(m_max_tokens=50)
+    cfg = MemFlowConfig(m_max_tokens=50, pcrp_adaptive_mu=False)
     p = PhaseConditionedRetentionPolicy(cfg)
     p.register_tokens([0, 1], step=0)
-    p.tokens[0].cum_attn = 10.0
     p.tokens[0].attn_ema = 1.0
     p.tokens[0].last_hit = 0
-    p.tokens[1].cum_attn = 0.0
     p.tokens[1].attn_ema = 0.0
     p.tokens[1].last_hit = 100
-    s_hist = p.score(0, GenerationPhase.CONTEXT_SCAN, step=100)
-    s_rec = p.score(1, GenerationPhase.SYNTHESIS, step=100)
-    # In Phase III recency dominates: recently hit token scores high
-    assert s_rec > 0.5
-    # In Phase I historical mass dominates for token 0
+    scale = p.recency_mass_scale(100)
+    # Recency is rescaled onto the history mass, so a raw O(1) bonus
+    # cannot swamp an attention mass of order 1.
+    assert 0.0 < scale < 1.0
+    s_hist = p.score(0, GenerationPhase.CONTEXT_SCAN, step=100, recency_scale=scale)
+    s_recent = p.score(1, GenerationPhase.SYNTHESIS, step=100, recency_scale=scale)
+    stale = p.score(1, GenerationPhase.CONTEXT_SCAN, step=100, recency_scale=scale)
     assert s_hist > 0.0
+    # Phase III weights the just-hit token; Phase I does not let that
+    # recency beat a token that holds the history mass.
+    assert s_recent > stale
+    assert s_hist > p.score(1, GenerationPhase.CONTEXT_SCAN, step=100, recency_scale=scale)

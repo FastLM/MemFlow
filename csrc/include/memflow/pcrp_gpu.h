@@ -41,7 +41,8 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,   // [N] f32
                               double recency_gamma,
                               double sink_bonus,
                               int64_t step,
-                              int64_t obs_steps);  // divisor for ā_j (<=0 → step)
+                              int64_t obs_steps,  // divisor for ā_j (<=0 → step)
+                              double recency_scale);
 
 // Age tokens ranked at positions ≥ k_max in `order` (descending score order)
 // and promote positions < k_max back to HBM fp16. Permanently

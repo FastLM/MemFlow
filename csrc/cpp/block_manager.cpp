@@ -49,7 +49,8 @@ void PhaseAwareBlockManager::observe_attention(const float* mass, int32_t n,
     if (it == tokens_.end()) continue;
     float m = mass[j];
     it->second.cum_attn += m;
-    it->second.attn_ema = 0.90f * it->second.attn_ema + 0.10f * m;
+    const float lam = params_.attn_ema_lambda;
+    it->second.attn_ema = lam * it->second.attn_ema + (1.f - lam) * m;
     if (m > hit_thresh) it->second.last_hit = step;
   }
 }
@@ -82,9 +83,9 @@ int PhaseAwareBlockManager::nvme_evict_age(Phase phase) const {
     case Phase::kContextScan:
       return 3 * w;
     case Phase::kReasoning:
-      return 2 * w;
+      return 3 * w;
     default:
-      return w;
+      return 3 * w;
   }
 }
 
@@ -92,6 +93,18 @@ int32_t PhaseAwareBlockManager::budget_tokens(Phase phase,
                                               int32_t seq_len) const {
   int m_max = params_.m_max_tokens > 0 ? params_.m_max_tokens : seq_len;
   return std::max(1, static_cast<int>(m_max * budget_frac(phase)));
+}
+
+float PhaseAwareBlockManager::recency_mass_scale(int64_t step) const {
+  float hist = 0.f;
+  float rec = 0.f;
+  for (const auto& kv : tokens_) {
+    if (kv.second.tier == QuantTier::kEvicted) continue;
+    hist += kv.second.attn_ema;
+    rec += std::exp(-params_.recency_gamma *
+                    static_cast<float>(std::max<int64_t>(0, step - kv.second.last_hit)));
+  }
+  return rec <= 1e-12f ? 0.f : hist / rec;
 }
 
 float PhaseAwareBlockManager::score(int32_t token_id, Phase phase,
@@ -105,7 +118,7 @@ float PhaseAwareBlockManager::score(int32_t token_id, Phase phase,
   float r = std::exp(-params_.recency_gamma *
                      static_cast<float>(std::max<int64_t>(0, step - m.last_hit)));
   float sink = m.is_sink ? params_.sink_bonus : 0.f;
-  return mu * a_bar + (1.f - mu) * r + sink;
+  return mu * a_bar + (1.f - mu) * r * recency_scale_ + sink;
 }
 
 static bool on_cpu(QuantTier t) {
@@ -134,6 +147,7 @@ EvictionResult PhaseAwareBlockManager::evict(Phase phase, int64_t step,
   }
   const int32_t k_max = budget_tokens(phase, seq_len);
   const int age_limit = nvme_evict_age(phase);
+  recency_scale_ = recency_mass_scale(step);
 
   std::sort(resident.begin(), resident.end(), [&](int32_t a, int32_t b) {
     float sa = score(a, phase, step), sb = score(b, phase, step);

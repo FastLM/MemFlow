@@ -53,9 +53,10 @@ def test_aging_respects_lifetimes():
     assert p.tokens[9].tier == QuantTier.CPU_INT8
     p.evict(ph, 5)
     assert p.tokens[9].tier == QuantTier.NVME_INT4
-    p.evict(ph, 15)
+    # Phase II keeps the Phase I NVMe window: 3 * W = 15 steps after entry.
+    p.evict(ph, 20)
     assert p.tokens[9].tier == QuantTier.NVME_INT4
-    assert 9 in p.evict(ph, 16).evicted
+    assert 9 in p.evict(ph, 21).evicted
 
 
 def test_tier_store_roundtrip():

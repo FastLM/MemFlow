@@ -120,6 +120,13 @@ class MemFlowKVCache:
             for i, (k, v) in enumerate(zip(keys, values)):
                 self.store.put_fp16(i, k.to(self.device), v.to(self.device))
         # Without K/V the cache runs in accounting-only mode.
+        # Apply the Phase I budget before decode so the prompt is not left
+        # fully resident after prefill.
+        if prompt_len > 0:
+            decision = self.pcrp.evict(
+                self.aepd.phase, prompt_len, seq_len=prompt_len
+            )
+            self._apply_tiers(decision)
 
     def append_token(
         self,

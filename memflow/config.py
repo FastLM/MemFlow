@@ -105,9 +105,11 @@ class MemFlowConfig:
     aepd_structure: bool = False
     aepd_structure_mult: float = 6.0
 
-    # PCRP: score_φ(j,t) = μ · h_j + (1-μ) · r_j + σ · 1[sink(j)]
+    # PCRP: score_φ(j,t) = μ · h_j + (1-μ) · r̃_j + σ · 1[sink(j)]
     # h_j is an EMA of attention mass (cumulative ā_j remains available).
-    attn_ema_lambda: float = 0.90
+    # λ=0 keeps the latest attention row. On the recorded traces, longer
+    # history lost next-step coverage once recency was put on the same scale.
+    attn_ema_lambda: float = 0.0
     pcrp_use_ema: bool = True
     pcrp_adaptive_mu: bool = True
     pcrp_recency_window: int = 64
@@ -196,13 +198,16 @@ class MemFlowConfig:
                     hbm_budget_frac=0.55,
                     hbm_to_cpu=QuantTier.CPU_INT8,
                     cpu_to_nvme=QuantTier.NVME_INT4,
-                    nvme_evict_steps_mul=2.0,
+                    # Keep the Phase I recoverability window. Shortening it
+                    # on later phases permanently dropped tokens that still
+                    # received attention after a boundary.
+                    nvme_evict_steps_mul=3.0,
                 ),
                 GenerationPhase.SYNTHESIS: AgingRule(
                     hbm_budget_frac=0.25,
                     hbm_to_cpu=QuantTier.CPU_INT4,
                     cpu_to_nvme=QuantTier.NVME_INT2,
-                    nvme_evict_steps_mul=1.0,
+                    nvme_evict_steps_mul=3.0,
                 ),
             }
             for ph, rule in self.aging.items():

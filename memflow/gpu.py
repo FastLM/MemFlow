@@ -278,6 +278,25 @@ class GpuMemFlowController:
             self._prefill_kv = self._rows(keys, values)
         else:
             self._prefill_kv = None
+        # Bound HBM before the first decode attention, using the prefill prior.
+        self._retain(prompt_len)
+
+    def _retain(self, step: int) -> None:
+        """Score the current resident set and apply the HBM budget."""
+        if self.n <= 0:
+            return
+        mass = self.ema_attn[: self.n].float()
+        total = mass.sum()
+        mass = mass / total.clamp_min(1e-8) if float(total) > 0 else torch.full_like(mass, 1.0 / self.n)
+        self._last_mass = mass
+        p = int(self._phase) - 1
+        mu = self._effective_mu(p, mass)
+        k = self._budget(p, mass)
+        if self.n <= k:
+            return
+        order = torch.argsort(self._scores(p, step, mu), descending=True, stable=True)
+        order = self._reserve_recent(order, k)
+        self._age_step(order, k, p, step)
 
     # -- data plane --------------------------------------------------------
 
@@ -461,6 +480,14 @@ class GpuMemFlowController:
         n = self.n
         hist = self._history(n, step)
         mu_v = float(self.cfg.mu[_PHASES[phase_idx]] if mu is None else mu)
+        age = (step - self.last_hit[:n]).clamp_min(0).float()
+        recency = torch.exp(-self.cfg.recency_gamma * age)
+        alive = self.tier[:n] != _EV
+        hist_mass = hist.masked_fill(~alive, 0).sum()
+        rec_mass = recency.masked_fill(~alive, 0).sum().clamp_min(1e-8)
+        # Raw recency is O(1) while attention mass is O(1/N). Match totals
+        # so μ actually trades history against recency.
+        recency_scale = hist_mass / rec_mass
         if self.use_kernels:
             ph = torch.tensor([float(phase_idx + 1)], device=self.device)
             mu_tab = self._mu.clone()
@@ -469,11 +496,11 @@ class GpuMemFlowController:
             return cuda_ext.pcrp_score(
                 hist, self.last_hit[:n], self.tier[:n], self.is_sink[:n], ph,
                 mu_tab, self.cfg.recency_gamma, self.cfg.sink_bonus, step, 1,
+                float(recency_scale),
             )
-        age = (step - self.last_hit[:n]).clamp_min(0).float()
-        s = mu_v * hist + (1 - mu_v) * torch.exp(-self.cfg.recency_gamma * age)
+        s = mu_v * hist + (1 - mu_v) * recency * recency_scale
         s = s + self.cfg.sink_bonus * self.is_sink[:n].float()
-        return s.masked_fill(self.tier[:n] == _EV, -1e30)
+        return s.masked_fill(~alive, -1e30)
 
     def _reserve_recent(self, order: torch.Tensor, k: int) -> torch.Tensor:
         """Put a short recent tail ahead of the score order, without exceeding k."""

@@ -39,6 +39,7 @@ struct PcrpParams {
   // per-step decay base 0.97 (soft recency window W_r ~ 200).
   float recency_gamma = 0.0305f;
   float sink_bonus = 5.0f;
+  float attn_ema_lambda = 0.0f;
   int num_sink_tokens = 4;
   float budget_frac_i = 1.0f;
   float budget_frac_ii = 0.55f;

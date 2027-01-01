@@ -100,6 +100,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
         py::arg("is_sink"), py::arg("phase_dev"), py::arg("mu_tab"),
         py::arg("recency_gamma"), py::arg("sink_bonus"), py::arg("step"),
         py::arg("obs_steps") = 0,
+        py::arg("recency_scale") = 1.0,
         "Phase-conditioned scores on device (phase read from device)");
 
   m.def("pcrp_age", &memflow::pcrp_age_cuda,
@@ -169,6 +170,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
       .def_readwrite("mu_iii", &memflow::PcrpParams::mu_iii)
       .def_readwrite("recency_gamma", &memflow::PcrpParams::recency_gamma)
       .def_readwrite("sink_bonus", &memflow::PcrpParams::sink_bonus)
+      .def_readwrite("attn_ema_lambda", &memflow::PcrpParams::attn_ema_lambda)
       .def_readwrite("num_sink_tokens", &memflow::PcrpParams::num_sink_tokens)
       .def_readwrite("budget_frac_i", &memflow::PcrpParams::budget_frac_i)
       .def_readwrite("budget_frac_ii", &memflow::PcrpParams::budget_frac_ii)

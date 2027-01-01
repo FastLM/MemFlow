@@ -62,6 +62,7 @@ class PhaseAwareBlockManager {
   }
 
   float score(int32_t token_id, Phase phase, int64_t step) const;
+  float recency_mass_scale(int64_t step) const;
   int32_t budget_tokens(Phase phase, int32_t seq_len) const;
 
  private:
@@ -74,6 +75,7 @@ class PhaseAwareBlockManager {
   int block_size_;
   int num_gpu_blocks_;
   PcrpParams params_;
+  float recency_scale_ = 1.f;
   std::unordered_map<int32_t, TokenScoreState> tokens_;
   std::unordered_map<int32_t, BlockMeta> blocks_;
   std::unordered_set<int32_t> free_gpu_;

@@ -55,6 +55,7 @@ __global__ void pcrp_score_kernel(
     int t,
     int obs,
     int n,
+    float recency_scale,
     float* __restrict__ scores) {
   const int j = blockIdx.x * blockDim.x + threadIdx.x;
   if (j >= n) return;
@@ -71,7 +72,8 @@ __global__ void pcrp_score_kernel(
       : cum_attn[j] / static_cast<float>(max(obs, 1));
   const float r = expf(-gamma * static_cast<float>(max(t - last_hit[j], 0)));
   const float sink = is_sink[j] ? sigma : 0.f;
-  scores[j] = mu * a_bar + (1.f - mu) * r + sink;
+  // recency_scale puts r on the same total mass as the history feature.
+  scores[j] = mu * a_bar + (1.f - mu) * r * recency_scale + sink;
 }
 
 __global__ void pcrp_age_kernel(
@@ -161,7 +163,8 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,
                               double recency_gamma,
                               double sink_bonus,
                               int64_t step,
-                              int64_t obs_steps) {
+                              int64_t obs_steps,
+                              double recency_scale) {
   c10::cuda::CUDAGuard guard(cum_attn.device());
   const int n = static_cast<int>(cum_attn.numel());
   TORCH_CHECK(cum_attn.is_cuda() && cum_attn.scalar_type() == torch::kFloat32,
@@ -183,6 +186,7 @@ torch::Tensor pcrp_score_cuda(torch::Tensor cum_attn,
       static_cast<float>(recency_gamma), static_cast<float>(sink_bonus),
       static_cast<int>(step),
       static_cast<int>(obs_steps > 0 ? obs_steps : step), n,
+      static_cast<float>(recency_scale),
       scores.data_ptr<float>());
   MEMFLOW_CUDA_CHECK(cudaGetLastError());
   return scores;

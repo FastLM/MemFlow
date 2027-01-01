@@ -44,9 +44,10 @@ class EvictionDecision:
 class PhaseConditionedRetentionPolicy:
     """Phase-specific eviction score and quantization aging.
 
-    score_φ(j, t) = μ_φ · ā_j^{(t)} + (1 − μ_φ) · r_j^{(t)} + σ · 1[sink(j)]
-    where ā_j^{(t)} = t^{-1} Σ_{t'≤t} α_{t',j}
+    score_φ(j, t) = μ_φ · h_j^{(t)} + (1 − μ_φ) · r̃_j^{(t)} + σ · 1[sink(j)]
+    where h_j is the attention-history feature (EMA, or ā_j)
           r_j^{(t)} = exp(−γ (t − τ_j))
+          r̃_j = r_j · (Σ h / Σ r) so recency cannot dwarf attention mass
 
     Eviction: sort resident tokens by score, keep top k_max = ⌊M_φ / b_KV⌋ on
     HBM (cold tokens may be re-promoted). Tokens beyond k_max move to the CPU
@@ -62,6 +63,7 @@ class PhaseConditionedRetentionPolicy:
         self._last_mass: Optional[np.ndarray] = None
         self.last_mu: float = 1.0
         self.last_budget: int = 0
+        self.last_recency_scale: float = 1.0
         self._ks_ema: Optional[float] = None
 
     def reset(self) -> None:
@@ -71,6 +73,7 @@ class PhaseConditionedRetentionPolicy:
         self._last_mass = None
         self.last_mu = 1.0
         self.last_budget = 0
+        self.last_recency_scale = 1.0
         self._ks_ema = None
 
     def register_tokens(
@@ -138,18 +141,49 @@ class PhaseConditionedRetentionPolicy:
                 meta.last_hit = step
         self._last_mass = dense
 
+    def history_of(self, token_id: int, step: int) -> float:
+        meta = self.tokens[token_id]
+        t = max(step - self.clock_origin, 1)
+        return meta.attn_ema if self.cfg.pcrp_use_ema else meta.cum_attn / t
+
+    def recency_mass_scale(
+        self,
+        step: int,
+        resident: Optional[Iterable[int]] = None,
+    ) -> float:
+        """Scale raw recency so Σ r̃ equals Σ h over the ranked tokens.
+
+        Attention mass is O(1/N) while r_j is O(1). Adding them directly
+        lets a small recency weight outrank the tokens that carry attention.
+        """
+        ids = (
+            list(resident)
+            if resident is not None
+            else [t for t, m in self.tokens.items() if m.tier != QuantTier.EVICTED]
+        )
+        hist = 0.0
+        rec = 0.0
+        for j in ids:
+            meta = self.tokens[j]
+            hist += self.history_of(j, step)
+            rec += math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit))
+        self.last_recency_scale = 0.0 if rec <= 1e-12 else hist / rec
+        return self.last_recency_scale
+
     def score(
         self,
         token_id: int,
         phase: GenerationPhase,
         step: int,
+        *,
+        recency_scale: Optional[float] = None,
     ) -> float:
-        """score_φ(j,t) = μ · h_j + (1−μ) · r_j + σ · 1[sink(j)]."""
+        """score_φ(j,t) = μ · h_j + (1−μ) · r̃_j + σ · 1[sink(j)]."""
         meta = self.tokens[token_id]
         mu = self.effective_mu(phase)
-        t = max(step - self.clock_origin, 1)
-        a_bar = meta.attn_ema if self.cfg.pcrp_use_ema else meta.cum_attn / t
-        r = math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit))
+        a_bar = self.history_of(token_id, step)
+        scale = self.recency_mass_scale(step) if recency_scale is None else recency_scale
+        r = math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit)) * scale
         sink = self.cfg.sink_bonus if meta.is_sink else 0.0
         return mu * a_bar + (1.0 - mu) * r + sink
 
@@ -209,7 +243,9 @@ class PhaseConditionedRetentionPolicy:
         phase: GenerationPhase,
         step: int,
     ) -> Dict[int, float]:
-        return {j: self.score(j, phase, step) for j in resident}
+        ids = list(resident)
+        scale = self.recency_mass_scale(step, ids)
+        return {j: self.score(j, phase, step, recency_scale=scale) for j in ids}
 
     def _next_tier(self, current: QuantTier, rule: AgingRule) -> QuantTier:
         if current == QuantTier.HBM_FP16:

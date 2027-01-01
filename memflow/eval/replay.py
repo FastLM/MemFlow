@@ -206,7 +206,7 @@ def replay_memflow(tr: Trace, cfg: MemFlowConfig, *, geom=(32, 8, 128),
     tiers = np.zeros((G, 3))
     tbytes = np.zeros((G, 3))
     loc = {"hbm": 0, "cpu": 1, "nvme": 2}
-    mask = torch.ones(tr.prompt_len, dtype=torch.bool, device=device)
+    mask = c.attention_mask_over_prefix(c.n)
     for i in range(G):
         a = torch.from_numpy(tr.row(i)).to(device)
         cov[i] = float(a[:-1][mask].sum() + a[-1])
