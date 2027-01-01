@@ -1,0 +1,23 @@
+Supplementary LongBench generation-length sweep; not a main-model result.
+
+Model: Qwen2.5-0.5B base, FP16, on an NVIDIA GeForce RTX 4060 Laptop GPU.
+Context: 8,192 tokens. Maximum generation: 1,024 tokens.
+Selection: the first 50 official examples in each of the 16 non-Chinese
+LongBench tasks, for 800 real predictions in total.
+Metric: official LongBench task metrics and their macro average.
+Result: 20.30% macro average. Matched supplementary runs scored 19.65%
+at G=128 and 19.83% at G=512. The observed G=1024 differences are
++0.65 and +0.47 percentage points, respectively.
+See score.json for per-task results and source checksums.
+
+The runtime warned that sliding-window attention is enabled but not
+implemented for SDPA, although the model config sets use_sliding_window to
+false. Interpret this measurement with that warning in mind.
+
+The raw prediction files for 2wikimqa, gov_report, multifieldqa_en,
+narrativeqa, qasper, and repobench-p remain local because model output
+contains Chinese text. Their SHA-256 checksums are recorded in score.json.
+The other ten English-only raw prediction files are included for inspection.
+
+This small-model result does not establish the requested LLaMA-3-8B FP16,
+MemFlow-integrated, 64K, or batch-eight main-model measurements.
