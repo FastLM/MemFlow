@@ -1,0 +1,23 @@
+Protocol-v2 RULER retrieval run, completed 2027-01-02.
+
+Model: Qwen2.5-7B-Instruct-Q4_K_M.gguf, SHA-256
+65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423.
+Backend: llama.cpp Vulkan server on an RTX 4060 Laptop GPU, full KV cache,
+Q4_K_M quantization. Server and evaluation context: 8,192 tokens.
+Data: official NVIDIA RULER retrieval generators at commit
+db43f92ff634bbce1c33d1fb15858aec4bba509a, first 50 generated
+examples per configuration, seed 42. The public Qwen2.5-7B-Instruct
+tokenizer was checked against the serving model on an official prompt;
+all 8,039 token IDs matched. The tokenizer's Qwen chat template was used.
+The eight configurations comprise three single-needle, three multikey,
+multivalue, and multiquery tasks.
+Generation: at least 256 tokens reserved for multivalue and multiquery;
+the other tasks reserve 128. Long prompts retain the tail to fit the
+context and generation budget. The official multikey-3 generator yielded
+some examples as short as 6,200 tokens despite an 8K request; this is
+generator variance, not a claim that every input has exactly 8K tokens.
+
+Official RULER macro retrieval accuracy: 98.62%. See score.json for all
+eight task scores and data and prediction checksums. This run measures
+full-KV inference only. It is not a MemFlow, H2O, or SnapKV retained-cache
+accuracy comparison.
