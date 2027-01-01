@@ -1,0 +1,15 @@
+Protocol-v2 SCROLLS validation run, completed 2027-01-01.
+
+Model: Meta-Llama-3-8B-Instruct-Q4_K_M.gguf, SHA-256
+8ba9baf3a7345f705a11878397500fb25174034f0fd784e83aa4a96aaa47735f.
+Backend: llama.cpp Vulkan server, full KV cache, Q4_K_M quantization.
+Server and evaluation context: 8,192 tokens.
+Selection: first 50 unique validation IDs for each of GovReport,
+SummScreenFD, and QMSum. Task-specific instructions and a chat template
+were used. Generation limit: 512 new tokens. Long inputs can be truncated.
+
+Official SCROLLS ROUGE geometric means: GovReport 23.3044%,
+SummScreenFD 14.3956%, QMSum 13.1430%. See score.json for all ROUGE
+components, task counts, and source and prediction checksums.
+This run measures full-KV inference only. It is not a MemFlow, H2O, or
+SnapKV retained-cache accuracy comparison.

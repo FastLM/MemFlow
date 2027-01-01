@@ -21,6 +21,7 @@ file and filename in English.
 | LLaMA-3-8B-Instruct Q4_K_M | [LongBench](llama3_8b_instruct_q4_longbench_8k_50/score.json) | 8K | 128 | 16 x 50 | 40.34% macro |
 | LLaMA-3-8B-Instruct Q4_K_M | [SCROLLS](llama3_8b_instruct_q4_scrolls_8k_50/score.json) | 8K | 128 | 3 x 50 | 15.7970%, 11.1516%, 12.7615% |
 | LLaMA-3-8B-Instruct Q4_K_M | [LongBench protocol v2](llama3_8b_instruct_q4_longbench_8k_50_v2/score.json) | 8K | official per task | 16 x 50 | 39.45% macro |
+| LLaMA-3-8B-Instruct Q4_K_M | [SCROLLS protocol v2](llama3_8b_instruct_q4_scrolls_8k_50_v2/score.json) | 8K | 512 | 3 x 50 | 23.3044%, 14.3956%, 13.1430% |
 
 SCROLLS scores are official ROUGE geometric means, ordered GovReport,
 SummScreenFD, and QMSum. The Qwen LongBench 8K generation-length sweep
