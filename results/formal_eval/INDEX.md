@@ -43,6 +43,15 @@ Its 39.45% macro result is below the proposed 44-47% range; GovReport is
 29.40% and PassageCount is 0.00%. Earlier rows use the previous protocol
 and are not directly comparable. See the v2 scope note for limits.
 
+The protocol-v2 LLaMA LongBench macro is 0.89 points below its earlier
+40.34% result, even though GovReport rises by 5.31 points. Official
+`dataset2maxlen` caps both code tasks at 64 generated tokens, compared
+with 128 in the earlier run; their measured scores are lower by 9.34
+points (LCC) and 9.00 points (RepoBench-P). The 8K context and Q4_K_M
+quantization also limit interpretation. The proposed 44-47% LLaMA macro
+target was not met, so these 50-example results do not justify a full
+LongBench run yet.
+
 See [UNRUN_EXPERIMENTS.txt](UNRUN_EXPERIMENTS.txt) for the main experiments
 that still require more GPU memory, a validated long-context model, or an
 integrated model-serving implementation.

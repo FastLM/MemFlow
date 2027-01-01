@@ -21,3 +21,7 @@ The prediction manifest records server_context_tokens as null because that
 runner read the top-level /props.n_ctx field. The active server exposed its
 8192 context in /props.default_generation_settings.n_ctx. Later runners
 read the nested field and fail if the server context cannot be verified.
+
+The local repobench-p prediction file contains Chinese text and was kept
+local to satisfy the English-only repository requirement. Its SHA-256 and
+measured score remain in score.json.
