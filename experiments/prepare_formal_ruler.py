@@ -17,6 +17,7 @@ from pathlib import Path
 
 import yaml
 
+from experiments.formal_protocol import infer_ruler_template
 from experiments.score_formal_ruler import RETRIEVAL_TASKS, read_rows
 
 
@@ -37,7 +38,8 @@ def main() -> None:
     parser.add_argument("--context-window", type=int, required=True)
     parser.add_argument("--num-samples", type=int, default=50)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--template", default="base")
+    parser.add_argument("--template", default="auto",
+                        help="auto selects base/qwen/llama-3 from the tokenizer path")
     parser.add_argument("--tasks", nargs="+", choices=RETRIEVAL_TASKS,
                         default=list(RETRIEVAL_TASKS))
     args = parser.parse_args()
@@ -53,6 +55,10 @@ def main() -> None:
     configs = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     constants = load_module("ruler_data_constants", constants_path).TASKS
     templates = load_module("ruler_templates", templates_path).Templates
+    if args.template == "auto":
+        args.template = infer_ruler_template(args.tokenizer_path)
+        if args.template not in templates:
+            args.template = "base"
     if args.template not in templates:
         parser.error(f"unknown official template: {args.template}")
     out_dir.mkdir(parents=True, exist_ok=True)

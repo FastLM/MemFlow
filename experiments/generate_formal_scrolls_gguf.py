@@ -9,6 +9,12 @@ import sys
 import time
 from pathlib import Path
 
+from experiments.formal_protocol import (
+    SCROLLS_MAX_NEW_TOKENS,
+    SCROLLS_TEMPLATES,
+    normalize_prediction,
+    resolve_chat_enabled,
+)
 from experiments.generate_formal_longbench import read_jsonl
 from experiments.generate_formal_longbench_gguf import LlamaServer, file_sha256, prepare_tokens
 from experiments.score_formal_scrolls import TASKS
@@ -21,7 +27,8 @@ def main() -> None:
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--context-window", type=int, required=True)
-    parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument("--max-new-tokens", type=int, default=SCROLLS_MAX_NEW_TOKENS)
+    parser.add_argument("--chat-template", choices=("auto", "on", "off"), default="auto")
     parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
@@ -33,6 +40,7 @@ def main() -> None:
     server_ctx = server.props.get("n_ctx")
     if server_ctx is not None and int(server_ctx) < args.context_window:
         raise ValueError("Server context is below the requested window")
+    chat_enabled = resolve_chat_enabled(args.chat_template, args.model_file)
     manifest = {
         "kind": "quantized_model_prediction_run",
         "benchmark": "SCROLLS",
@@ -43,6 +51,10 @@ def main() -> None:
         "quantization": "Q4_K_M",
         "context_window_tokens": args.context_window,
         "max_new_tokens": args.max_new_tokens,
+        "chat_template": args.chat_template,
+        "chat_template_enabled": chat_enabled,
+        "normalize_predictions": True,
+        "prompt_style": "scrolls_task_instruction",
         "tasks": args.tasks,
         "limit_per_task": args.limit,
         "server_context_tokens": server_ctx,
@@ -73,9 +85,11 @@ def main() -> None:
                 raise ValueError("Existing prediction order differs from official data")
         with output_path.open("a", encoding="utf-8") as output:
             for row in unique[len(existing):]:
+                prompt = SCROLLS_TEMPLATES[task].format(input=row["input"])
                 tokens = prepare_tokens(
-                    server, row["input"], task,
+                    server, prompt, task,
                     args.context_window - args.max_new_tokens - 16,
+                    use_chat=chat_enabled,
                 )
                 started = time.perf_counter()
                 response = server.complete(tokens, args.max_new_tokens)
@@ -84,9 +98,11 @@ def main() -> None:
                 evaluated = response.get("tokens_evaluated")
                 if evaluated is not None and evaluated != len(tokens):
                     raise ValueError(f"{task} {row['id']}: server evaluated fewer tokens")
+                raw = response["content"]
                 prediction = {
                     "id": row["id"],
-                    "pred": response["content"],
+                    "pred": normalize_prediction(task, raw),
+                    "pred_raw": raw,
                     "prompt_tokens": len(tokens),
                     "generated_tokens": response.get("tokens_predicted"),
                     "seconds": round(time.perf_counter() - started, 4),

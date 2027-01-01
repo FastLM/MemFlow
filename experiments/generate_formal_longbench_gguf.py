@@ -20,7 +20,13 @@ from pathlib import Path
 import requests
 
 from experiments.formal_audit import NON_CHINESE_TASKS
-from experiments.generate_formal_longbench import NO_CHAT_TASKS, read_jsonl, sha256
+from experiments.formal_protocol import (
+    generation_limit,
+    normalize_prediction,
+    resolve_chat_enabled,
+    task_uses_chat,
+)
+from experiments.generate_formal_longbench import read_jsonl, sha256
 
 
 class LlamaServer:
@@ -63,9 +69,9 @@ class LlamaServer:
 
 
 def prepare_tokens(server: LlamaServer, prompt: str, task: str,
-                   budget: int) -> list[int]:
+                   budget: int, use_chat: bool = True) -> list[int]:
     raw = server.tokenize(prompt, add_special=False)
-    use_chat = task not in NO_CHAT_TASKS
+    use_chat = task_uses_chat(task, use_chat)
     keep = min(len(raw), budget)
     while keep > 0:
         if keep == len(raw):
@@ -98,13 +104,16 @@ def main() -> None:
     parser.add_argument("--official-code-dir", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--context-window", type=int, required=True)
-    parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument("--max-new-tokens", type=int, default=None)
+    parser.add_argument("--use-official-maxlen", action=argparse.BooleanOptionalAction,
+                        default=True)
+    parser.add_argument("--chat-template", choices=("auto", "on", "off"), default="auto")
     parser.add_argument("--tasks", nargs="+", choices=NON_CHINESE_TASKS,
                         default=list(NON_CHINESE_TASKS))
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
-    if args.context_window <= args.max_new_tokens or args.max_new_tokens <= 0:
-        parser.error("context window must exceed positive max-new-tokens")
+    if args.max_new_tokens is not None and args.max_new_tokens <= 0:
+        parser.error("max-new-tokens must be positive")
     if args.limit < 0:
         parser.error("limit must be nonnegative")
     server = LlamaServer(args.server)
@@ -112,7 +121,17 @@ def main() -> None:
     if server_ctx is not None and int(server_ctx) < args.context_window:
         raise ValueError(f"Server context {server_ctx} is below the requested window")
     prompt_path = args.official_code_dir / "dataset2prompt.json"
+    maxlen_path = args.official_code_dir / "dataset2maxlen.json"
     templates = json.loads(prompt_path.read_text(encoding="utf-8"))
+    official_maxlen = json.loads(maxlen_path.read_text(encoding="utf-8"))
+    max_generation = max(
+        generation_limit(task, official_maxlen, args.max_new_tokens,
+                         args.use_official_maxlen)
+        for task in args.tasks
+    )
+    if args.context_window <= max_generation + 16:
+        parser.error("context window must exceed the generation limit and safety margin")
+    chat_enabled = resolve_chat_enabled(args.chat_template, args.model_file)
     model_sha256 = file_sha256(args.model_file)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
@@ -124,7 +143,12 @@ def main() -> None:
         "quantization": "Q4_K_M",
         "context_window_tokens": args.context_window,
         "max_new_tokens": args.max_new_tokens,
+        "use_official_maxlen": args.use_official_maxlen,
+        "chat_template": args.chat_template,
+        "chat_template_enabled": chat_enabled,
+        "normalize_predictions": True,
         "official_prompt_sha256": sha256(prompt_path),
+        "official_maxlen_sha256": sha256(maxlen_path),
         "tasks": args.tasks,
         "limit_per_task": args.limit,
         "server_context_tokens": server_ctx,
@@ -147,6 +171,8 @@ def main() -> None:
             if prediction.get("_id") != data[position]["_id"]:
                 raise ValueError(f"{output_path} row {position} does not match source data")
         with output_path.open("a", encoding="utf-8") as output:
+            task_limit = generation_limit(task, official_maxlen, args.max_new_tokens,
+                                          args.use_official_maxlen)
             for row in data[len(existing):]:
                 prompt = templates[task].format(**row)
                 # llama.cpp reports a full context as truncated when the last
@@ -154,17 +180,20 @@ def main() -> None:
                 # internal stop token so a complete response is distinguishable
                 # from a prompt that was actually cut by the server.
                 tokens = prepare_tokens(server, prompt, task,
-                                        args.context_window - args.max_new_tokens - 16)
+                                        args.context_window - task_limit - 16,
+                                        use_chat=chat_enabled)
                 started = time.perf_counter()
-                response = server.complete(tokens, args.max_new_tokens)
+                response = server.complete(tokens, task_limit)
                 if response.get("truncated"):
                     raise ValueError(f"{task} {row['_id']}: server truncated the context")
                 evaluated = response.get("tokens_evaluated")
                 if evaluated is not None and evaluated != len(tokens):
                     raise ValueError(f"{task} {row['_id']}: server evaluated {evaluated} of {len(tokens)} tokens")
+                raw = response["content"]
                 prediction = {
                     "_id": row["_id"],
-                    "pred": response["content"],
+                    "pred": normalize_prediction(task, raw),
+                    "pred_raw": raw,
                     "prompt_tokens": len(tokens),
                     "generated_tokens": response.get("tokens_predicted"),
                     "seconds": round(time.perf_counter() - started, 4),

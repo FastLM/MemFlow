@@ -74,7 +74,7 @@ def main() -> None:
             "experiments.generate_formal_ruler", "--model", args.model,
             "--data-root", "data/ruler_qwen_32k_full",
             "--out-dir", "results/formal_eval/qwen05b_ruler_32k_full",
-            "--context-window", "32768", "--max-new-tokens", "128",
+            "--context-window", "32768",
         ]),
         ("ruler_32k_score", [
             "experiments.score_formal_ruler",
@@ -88,7 +88,7 @@ def main() -> None:
             "experiments.generate_formal_scrolls", "--model", args.model,
             "--data-root", "data/scrolls",
             "--out-dir", "results/formal_eval/qwen05b_scrolls_8k_50",
-            "--context-window", "8192", "--max-new-tokens", "128",
+            "--context-window", "8192", "--max-new-tokens", "512",
             "--limit", "50",
         ]),
         ("scrolls_8k_score", [

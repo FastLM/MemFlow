@@ -16,12 +16,16 @@ from pathlib import Path
 
 import torch
 import transformers
-from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
 from experiments.formal_audit import NON_CHINESE_TASKS
-
-
-NO_CHAT_TASKS = {"trec", "triviaqa", "samsum", "lcc", "repobench-p"}
+from experiments.formal_protocol import (
+    generation_limit,
+    load_eval_tokenizer_and_model,
+    normalize_prediction,
+    resolve_chat_enabled,
+    samsum_eos_ids,
+    task_uses_chat,
+)
 
 
 def sha256(path: Path) -> str:
@@ -34,10 +38,13 @@ def read_jsonl(path: Path) -> list[dict]:
 
 
 def prepare_input(tokenizer, template: str, row: dict, task: str,
-                  budget: int) -> torch.Tensor:
+                  budget: int, use_chat: bool | None = None) -> torch.Tensor:
     prompt = template.format(**row)
     original = tokenizer.encode(prompt, add_special_tokens=False)
-    use_chat = task not in NO_CHAT_TASKS and tokenizer.chat_template is not None
+    if use_chat is None:
+        use_chat = task_uses_chat(task, tokenizer.chat_template is not None)
+    else:
+        use_chat = task_uses_chat(task, use_chat) and tokenizer.chat_template is not None
 
     def encode(keep: int) -> torch.Tensor:
         if keep < len(original):
@@ -78,39 +85,44 @@ def main() -> None:
     parser.add_argument("--official-code-dir", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--context-window", type=int, required=True)
-    parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument("--max-new-tokens", type=int, default=None,
+                        help="optional cap; ignored as a global default when official maxlen is on")
     parser.add_argument("--num-beams", type=int, default=1)
-    parser.add_argument("--use-official-maxlen", action="store_true",
-                        help="cap each task at the official dataset2maxlen setting")
+    parser.add_argument("--use-official-maxlen", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help="use official dataset2maxlen values; disable for a fixed G sweep")
+    parser.add_argument("--chat-template", choices=("auto", "on", "off"), default="auto",
+                        help="auto applies the chat template only to Instruct/chat checkpoints")
     parser.add_argument("--tasks", nargs="+", choices=NON_CHINESE_TASKS,
                         default=list(NON_CHINESE_TASKS))
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
-    if args.context_window <= args.max_new_tokens or args.max_new_tokens <= 0:
-        parser.error("context window must exceed positive max-new-tokens")
+    if args.max_new_tokens is not None and args.max_new_tokens <= 0:
+        parser.error("max-new-tokens must be positive")
     if args.limit < 0:
         parser.error("limit must be nonnegative")
     if args.num_beams < 1:
         parser.error("num-beams must be positive")
-    config = AutoConfig.from_pretrained(args.model)
+    prompt_path = args.official_code_dir / "dataset2prompt.json"
+    maxlen_path = args.official_code_dir / "dataset2maxlen.json"
+    templates = json.loads(prompt_path.read_text(encoding="utf-8"))
+    official_maxlen = json.loads(maxlen_path.read_text(encoding="utf-8"))
+    max_generation = max(
+        generation_limit(task, official_maxlen, args.max_new_tokens,
+                         args.use_official_maxlen)
+        for task in args.tasks
+    )
+    if args.context_window <= max_generation:
+        parser.error("context window must exceed the generation limit")
+    tokenizer, model, config = load_eval_tokenizer_and_model(args.model, args.device)
     native_window = getattr(config, "max_position_embeddings", None)
     if native_window is not None and args.context_window > native_window:
         parser.error(
             f"requested {args.context_window} tokens, model config supports {native_window}; "
             "select a validated long-context model or extension"
         )
-    prompt_path = args.official_code_dir / "dataset2prompt.json"
-    maxlen_path = args.official_code_dir / "dataset2maxlen.json"
-    templates = json.loads(prompt_path.read_text(encoding="utf-8"))
-    official_maxlen = json.loads(maxlen_path.read_text(encoding="utf-8"))
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model, torch_dtype=torch.float16 if args.device == "cuda" else torch.float32,
-        attn_implementation="sdpa",
-    ).to(args.device).eval()
+    chat_enabled = resolve_chat_enabled(args.chat_template, args.model)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "kind": "model_prediction_run",
@@ -119,6 +131,10 @@ def main() -> None:
         "context_window_tokens": args.context_window,
         "max_new_tokens": args.max_new_tokens,
         "use_official_maxlen": args.use_official_maxlen,
+        "chat_template": args.chat_template,
+        "chat_template_enabled": chat_enabled,
+        "normalize_predictions": True,
+        "sliding_window_disabled": True,
         "official_prompt_sha256": sha256(prompt_path),
         "official_maxlen_sha256": sha256(maxlen_path),
         "tasks": args.tasks,
@@ -150,24 +166,31 @@ def main() -> None:
         for index, prediction in enumerate(existing):
             if prediction.get("_id") != data[index]["_id"]:
                 raise ValueError(f"{output_path} row {index} does not match source data")
-        generation_limit = (min(args.max_new_tokens, official_maxlen[task])
-                            if args.use_official_maxlen else args.max_new_tokens)
+        task_limit = generation_limit(task, official_maxlen, args.max_new_tokens,
+                                      args.use_official_maxlen)
+        generate_kwargs = {
+            "do_sample": False, "num_beams": args.num_beams, "use_cache": True,
+            "pad_token_id": tokenizer.pad_token_id,
+        }
+        if task == "samsum":
+            generate_kwargs["eos_token_id"] = samsum_eos_ids(tokenizer)
         with output_path.open("a", encoding="utf-8") as output:
             for row in data[len(existing):]:
                 ids = prepare_input(tokenizer, templates[task], row, task,
-                                    args.context_window - generation_limit).to(args.device)
+                                    args.context_window - task_limit,
+                                    use_chat=chat_enabled).to(args.device)
                 started = time.perf_counter()
                 with torch.inference_mode():
                     generated = model.generate(
                         input_ids=ids, attention_mask=torch.ones_like(ids),
-                        max_new_tokens=generation_limit,
-                        do_sample=False, num_beams=args.num_beams, use_cache=True,
-                        pad_token_id=tokenizer.pad_token_id,
+                        max_new_tokens=task_limit, **generate_kwargs,
                     )
+                raw = tokenizer.decode(generated[0, ids.shape[1]:],
+                                       skip_special_tokens=True)
                 prediction = {
                     "_id": row["_id"],
-                    "pred": tokenizer.decode(generated[0, ids.shape[1]:],
-                                             skip_special_tokens=True),
+                    "pred": normalize_prediction(task, raw),
+                    "pred_raw": raw,
                     "prompt_tokens": ids.shape[1],
                     "generated_tokens": generated.shape[1] - ids.shape[1],
                     "seconds": round(time.perf_counter() - started, 4),

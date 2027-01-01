@@ -1,8 +1,9 @@
 """Generate predictions for official RULER retrieval validation files.
 
 The data must first be created by prepare_formal_ruler.py with the exact
-tokenizer and context length of the evaluated model. Prompts are used as
-generated, including the official answer prefix; no truncation is applied.
+tokenizer and context length of the evaluated model. Prompts keep the
+official answer prefix. If a prompt would leave too little room for the
+task generation budget, the tail of the prompt is retained.
 """
 
 from __future__ import annotations
@@ -14,8 +15,12 @@ from pathlib import Path
 
 import torch
 import transformers
-from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
+from experiments.formal_protocol import (
+    fit_prompt_ids,
+    load_eval_tokenizer_and_model,
+    ruler_generation_limit,
+)
 from experiments.score_formal_ruler import RETRIEVAL_TASKS, read_rows
 
 
@@ -25,30 +30,28 @@ def main() -> None:
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--context-window", type=int, required=True)
-    parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument("--max-new-tokens", type=int, default=None,
+                        help="optional override; multi-value/query tasks use at least 256")
     parser.add_argument("--tasks", nargs="+", choices=RETRIEVAL_TASKS,
                         default=list(RETRIEVAL_TASKS))
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
-    if args.context_window <= args.max_new_tokens or args.max_new_tokens <= 0:
+    if args.max_new_tokens is not None and args.max_new_tokens <= 0:
+        parser.error("max-new-tokens must be positive")
+    max_generation = max(ruler_generation_limit(task, args.max_new_tokens)
+                         for task in args.tasks)
+    if args.context_window <= max_generation:
         parser.error("context window must exceed positive max-new-tokens")
     if args.limit < 0:
         parser.error("limit must be nonnegative")
-    config = AutoConfig.from_pretrained(args.model)
+    tokenizer, model, config = load_eval_tokenizer_and_model(args.model, args.device)
     native_window = getattr(config, "max_position_embeddings", None)
     if native_window is not None and args.context_window > native_window:
         parser.error(
             f"requested {args.context_window} tokens, model config supports {native_window}; "
             "select a validated long-context model or extension"
         )
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model, torch_dtype=torch.float16 if args.device == "cuda" else torch.float32,
-        attn_implementation="sdpa",
-    ).to(args.device).eval()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     data_manifest = args.data_root / "manifest.json"
     if not data_manifest.exists():
@@ -69,6 +72,8 @@ def main() -> None:
         "architecture": type(model).__name__,
         "context_window_tokens": args.context_window,
         "max_new_tokens": args.max_new_tokens,
+        "sliding_window_disabled": True,
+        "reserve_generation_budget": True,
         "data_manifest": data_config,
         "tasks": args.tasks,
         "limit_per_task": args.limit,
@@ -96,19 +101,17 @@ def main() -> None:
             if prediction.get("index") != data[position]["index"]:
                 raise ValueError(f"{output_path} row {position} does not match source data")
         with output_path.open("a", encoding="utf-8") as output:
+            task_limit = ruler_generation_limit(task, args.max_new_tokens)
             for row in data[len(existing):]:
                 prompt = row["input"] + row.get("answer_prefix", "")
-                ids = tokenizer(prompt, add_special_tokens=False,
-                                return_tensors="pt").input_ids.to(args.device)
-                if ids.shape[1] + args.max_new_tokens > args.context_window:
-                    raise ValueError(
-                        f"{task} index {row['index']}: generated prompt exceeds context budget"
-                    )
+                token_ids = tokenizer(prompt, add_special_tokens=False).input_ids
+                token_ids = fit_prompt_ids(token_ids, args.context_window - task_limit)
+                ids = torch.tensor(token_ids, dtype=torch.long).unsqueeze(0).to(args.device)
                 started = time.perf_counter()
                 with torch.inference_mode():
                     generated = model.generate(
                         input_ids=ids, attention_mask=torch.ones_like(ids),
-                        max_new_tokens=args.max_new_tokens,
+                        max_new_tokens=task_limit,
                         do_sample=False, num_beams=1, use_cache=True,
                         pad_token_id=tokenizer.pad_token_id,
                     )
