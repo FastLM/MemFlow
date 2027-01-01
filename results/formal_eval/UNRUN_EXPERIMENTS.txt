@@ -1,11 +1,12 @@
 Formal experiment status: pending, not measured.
-Updated: 2026-12-31.
+Updated: 2027-01-01.
 
 The local NVIDIA GeForce RTX 4060 Laptop GPU has 8 GiB VRAM. The only
 accessible remote GPU found so far is a 12 GiB TITAN Xp. Neither can load
 LLaMA-3-8B in FP16 (about 14.9 GiB of weights alone), let alone its KV cache.
 The FP16 weights-plus-KV lower bounds are 22.9 GiB at 64K/batch 1,
-78.9 GiB at 64K/batch 8, and 30.9 GiB at 128K/batch 1. These figures
+78.9 GiB at 64K/batch 8, 30.9 GiB at 128K/batch 1, and 142.9 GiB at
+128K/batch 8. These figures
 exclude attention buffers, activations, and runtime overhead.
 
 The original LLaMA-3-8B context window is 8K. Formal 32K, 64K, and 128K
@@ -31,20 +32,9 @@ synthetic, replayed, and modeled measurements must not be presented as these
 formal measurements. The prerequisite_audit.json file inventories the local
 LongBench data and memory lower bounds only.
 
-Supplementary measurement: qwen05b_ruler_32k_50/score.json reports one
-official RULER retrieval configuration (niah_single_1), 50 examples, with
-Qwen2.5-0.5B at 32K. It is not the requested complete RULER suite or
-LLaMA-3-8B result.
-The qwen05b_longbench_8k_50/score.json report covers all 16 non-Chinese
-LongBench tasks at 8K with 50 examples per task and 128 maximum generated
-tokens, using Qwen2.5-0.5B. It is a supplementary small-model measurement,
-not the requested LLaMA-3-8B main-model result or a 32K/64K measurement.
-The qwen05b_ruler_32k_full/score.json report covers all eight official RULER
-retrieval configurations at 32K with 50 examples per configuration, using
-Qwen2.5-0.5B. The qwen05b_scrolls_8k_50/score.json report covers the first
-50 validation examples of each official SCROLLS summarization task at 8K,
-using the same small model. Both are supplementary measurements and do not
-replace the requested LLaMA-3-8B main-model results.
+See INDEX.md for all measured supplementary Qwen2.5-0.5B FP16 and
+LLaMA-3-8B-Instruct Q4_K_M experiments, their official scores, sample
+counts, and limitations. These do not replace the main-model results above.
 
 To proceed, provide access to a GPU server with enough free VRAM for the
 specified model, context, and batch sizes; provide the exact long-context
