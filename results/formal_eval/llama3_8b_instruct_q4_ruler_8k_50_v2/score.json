@@ -1,0 +1,74 @@
+{
+  "kind": "measured_ruler_retrieval_accuracy",
+  "context_window_tokens": 8192,
+  "selection_policy": "first_50_in_official_order",
+  "complete_retrieval_suite": true,
+  "evaluated_tasks": [
+    "niah_single_1",
+    "niah_single_2",
+    "niah_single_3",
+    "niah_multikey_1",
+    "niah_multikey_2",
+    "niah_multikey_3",
+    "niah_multivalue",
+    "niah_multiquery"
+  ],
+  "official_metric_sha256": "14007f0463e65e58daf7a57a7b2c5b1f67649606d1834657f395cbe6e75acdf0",
+  "official_data_commit": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+  "model": "Meta-Llama-3-8B-Instruct-Q4_K_M.gguf",
+  "model_sha256": "8ba9baf3a7345f705a11878397500fb25174034f0fd784e83aa4a96aaa47735f",
+  "precision": null,
+  "gpu_name": null,
+  "max_new_tokens": null,
+  "tasks": {
+    "niah_single_1": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "12528f544344ce9a9c5976d72208ae93ac659dde2392103ef2e96be418eb8adf",
+      "prediction_sha256": "656dafa13b1f8e772d34b6371b1032ff3e68c2be63944580037a5e4a882bf5e4"
+    },
+    "niah_single_2": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "2e1cc6100511d23f96e8fef2c5625bf2be8313c26f945a26008be77f55745305",
+      "prediction_sha256": "c7c7a4109fb97e7f29757da463bdbb40775dc8a52feeb2594e8b6df50322cf56"
+    },
+    "niah_single_3": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "ef09dc383ecacb94578dbd677ae4ac53c36a0f6e9685d705aba89ef41bf15e7b",
+      "prediction_sha256": "416aaecabdcee47e0b00d56185955aa91b79d52f2a54a0445f837ca697f24580"
+    },
+    "niah_multikey_1": {
+      "examples": 50,
+      "accuracy_percent": 100.0,
+      "data_sha256": "a6f02311e8216c608a60c4a06f270b90cb04791b3e6a432eb260f4a71c737f2b",
+      "prediction_sha256": "fbb527a9f9848a7a2e26054234a162c030be32afbe1ffa0b7e68842e99c929f3"
+    },
+    "niah_multikey_2": {
+      "examples": 50,
+      "accuracy_percent": 84.0,
+      "data_sha256": "d919d2aedb9d5691935ad67efaa5fec7ae1c3d281193fea63b0d88fdbe7488bb",
+      "prediction_sha256": "6de40224302f1a11fd262180ded7468b1236c14f557b8459f610d3d109e6b679"
+    },
+    "niah_multikey_3": {
+      "examples": 50,
+      "accuracy_percent": 96.0,
+      "data_sha256": "7ff3840e5a9f78aea80239e459543dd08f03d238c6abd03390be27af4fdfd8a0",
+      "prediction_sha256": "0673a9eafe407f57a608b9c66be37c5a39fdd83a538ec2cc12a8ff20674848d9"
+    },
+    "niah_multivalue": {
+      "examples": 50,
+      "accuracy_percent": 94.5,
+      "data_sha256": "219e675112a436c80749ee1fc0662bcf64b27a5f435299cad49930cc52e704ef",
+      "prediction_sha256": "c0b9b9f1f0bd6c44b8742d213757f1a39d0517335056c3e449a5cb066f07752e"
+    },
+    "niah_multiquery": {
+      "examples": 50,
+      "accuracy_percent": 99.5,
+      "data_sha256": "b2664bef269b04232a6cde8f8e83829f74257568cadf9f91ac837659bfecc33f",
+      "prediction_sha256": "a784ff79750184467bfb5b07e7ef6e96b60ef91fa54c2c1254fa0570b40ce1a4"
+    }
+  },
+  "macro_average_percent": 96.75
+}

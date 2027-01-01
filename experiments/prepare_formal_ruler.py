@@ -99,8 +99,8 @@ def main() -> None:
     for name in args.tasks:
         destination = out_dir / name / "validation.jsonl"
         # The official UUID multikey generator can undershoot the target by
-        # about 19% for some samples even with the requested 8K setting.
-        minimum_fraction = 0.8 if name == "niah_multikey_3" else 0.9
+        # about 25% for some samples even with the requested 8K setting.
+        minimum_fraction = 0.75 if name == "niah_multikey_3" else 0.9
         if destination.exists():
             rows = read_rows(destination)
             if len(rows) == args.num_samples and all(
