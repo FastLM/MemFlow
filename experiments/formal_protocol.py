@@ -78,7 +78,7 @@ def infer_ruler_template(model_name: str | Path | None) -> str:
     if "qwen" in lowered:
         return "qwen"
     if "llama-3" in lowered or "llama3" in lowered or "meta-llama-3" in lowered:
-        return "llama-3"
+        return "meta-llama3"
     return "base"
 
 

@@ -39,7 +39,7 @@ def main() -> None:
     parser.add_argument("--num-samples", type=int, default=50)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--template", default="auto",
-                        help="auto selects base/qwen/llama-3 from the tokenizer path")
+                        help="auto selects an available official template from the tokenizer path")
     parser.add_argument("--tasks", nargs="+", choices=RETRIEVAL_TASKS,
                         default=list(RETRIEVAL_TASKS))
     args = parser.parse_args()

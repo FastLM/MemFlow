@@ -59,5 +59,5 @@ def test_official_and_ruler_generation_limits():
     assert ruler_generation_limit("niah_single_1", None) == 128
     assert ruler_generation_limit("niah_multivalue", None) == 256
     assert infer_ruler_template("models/Qwen2.5-0.5B-Instruct") == "qwen"
-    assert infer_ruler_template("Meta-Llama-3-8B-Instruct") == "llama-3"
+    assert infer_ruler_template("Meta-Llama-3-8B-Instruct") == "meta-llama3"
     assert infer_ruler_template("models/Qwen2.5-0.5B-ms") == "base"
