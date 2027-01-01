@@ -43,6 +43,17 @@ class AEPDState:
     thresholds_ready: bool = False
     warmup_ema: List[float] = field(default_factory=list)
     steps_seen: int = 0
+    recency_ema: float = 0.0
+    support_ema: float = 0.0
+    recency_base: float = 0.0
+    support_base: float = 0.0
+    recency_sd: float = 0.01
+    support_sd: float = 0.01
+    s_recency: float = 0.0
+    s_support: float = 0.0
+    structure_ready: bool = False
+    warmup_recency: List[float] = field(default_factory=list)
+    warmup_support: List[float] = field(default_factory=list)
 
 
 class AttentionEntropyPhaseDetector:
@@ -214,6 +225,79 @@ class AttentionEntropyPhaseDetector:
             )
 
         return st.phase, fired
+
+    def observe_structure(
+        self,
+        recency: float,
+        support: float,
+        step: int,
+    ) -> Tuple[GenerationPhase, bool]:
+        """Advance phase when recency rises or attention support shrinks.
+
+        ``support`` is k*/t for the configured coverage target. Thresholds
+        come from this episode's warmup jitter, so a quiet trace does not
+        inherit another trace's scale.
+        """
+        cfg = self.cfg
+        st = self.state
+        if not cfg.aepd_structure or not self._initialized:
+            return st.phase, False
+        recency = float(recency)
+        support = float(support)
+        beta = cfg.aepd_beta
+        if not st.structure_ready and not st.warmup_recency:
+            st.recency_ema = recency
+            st.support_ema = support
+        else:
+            st.recency_ema = beta * st.recency_ema + (1.0 - beta) * recency
+            st.support_ema = beta * st.support_ema + (1.0 - beta) * support
+
+        if not st.structure_ready:
+            st.warmup_recency.append(st.recency_ema)
+            st.warmup_support.append(st.support_ema)
+            if len(st.warmup_recency) < cfg.aepd_warmup:
+                return st.phase, False
+            st.recency_base = float(np.mean(st.warmup_recency))
+            st.support_base = float(np.mean(st.warmup_support))
+            st.recency_sd = float(max(np.std(st.warmup_recency), 1e-3))
+            st.support_sd = float(max(np.std(st.warmup_support), 1e-3))
+            st.structure_ready = True
+            return st.phase, False
+
+        if st.cooldown > 0 or st.settle_left > 0:
+            return st.phase, False
+
+        # Positive CUSUM on a recency rise or a support drop, in warmup-sd units.
+        st.s_recency = max(0.0, beta * st.s_recency + (st.recency_ema - st.recency_base) / st.recency_sd - 0.25)
+        st.s_support = max(0.0, beta * st.s_support + (st.support_base - st.support_ema) / st.support_sd - 0.25)
+        score = max(st.s_recency, st.s_support)
+        st.score = max(st.score, score)
+        limit = min(cfg.aepd_max_transitions, 2)
+        if score > cfg.aepd_structure_mult and st.transitions < limit:
+            from_phase = st.phase
+            st.phase = GenerationPhase(min(3, int(st.phase) + 1))
+            st.transitions += 1
+            st.last_fire_step = step
+            st.s_plus = st.s_minus = st.g = st.score = 0.0
+            st.s_recency = st.s_support = 0.0
+            st.recency_base = st.recency_ema
+            st.support_base = st.support_ema
+            st.baseline.clear()
+            st.baseline_sum = 0.0
+            self._push_baseline(st.ema_entropy)
+            st.cooldown = cfg.aepd_refractory
+            st.settle_left = cfg.aepd_settle
+            self.events.append(
+                PhaseEvent(
+                    step=step,
+                    from_phase=from_phase,
+                    to_phase=st.phase,
+                    cusum=score,
+                    entropy=st.ema_entropy,
+                )
+            )
+            return st.phase, True
+        return st.phase, False
 
     def _maybe_calibrate(self) -> None:
         """Set this episode's κ and δ₀ from warmup EMA jitter."""

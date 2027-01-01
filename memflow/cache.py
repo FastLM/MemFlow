@@ -198,6 +198,10 @@ class MemFlowKVCache:
     ) -> StepTrace:
         mass = _reduce_attn_mass(attn_np)
         self.pcrp.observe_attention(mass, step)
+        if self.cfg.aepd_structure and self.cfg.aepd_max_transitions > 0:
+            rec, support, _ = self.pcrp.attention_support(mass)
+            phase, fired_s = self.aepd.observe_structure(rec, support, step)
+            fired = fired or fired_s
         decision = self.pcrp.evict(phase, step, seq_len=step)
         self._apply_tiers(decision)
 

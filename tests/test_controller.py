@@ -18,9 +18,8 @@ def test_synthetic_episode_runs():
     )
     traces = ctrl.run_synthetic_episode(prompt_len=256, gen_len=200, seed=1)
     assert len(traces) == 200
-    assert traces[-1].hbm_tokens <= cfg.hbm_budget_tokens(
-        traces[-1].phase, 256 + 200
-    )
+    assert traces[-1].hbm_tokens <= traces[-1].budget
+    assert traces[-1].budget <= cfg.m_max_tokens
     # Footprint keys present
     assert QuantTier.HBM_FP16.value in traces[-1].footprint
 

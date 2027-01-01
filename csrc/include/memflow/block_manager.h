@@ -26,6 +26,7 @@ struct BlockMeta {
 
 struct TokenScoreState {
   float cum_attn = 0.f;
+  float attn_ema = 0.f;
   int64_t last_hit = 0;
   QuantTier tier = QuantTier::kHbmFp16;
   int64_t tier_enter_step = 0;

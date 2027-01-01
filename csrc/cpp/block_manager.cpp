@@ -49,6 +49,7 @@ void PhaseAwareBlockManager::observe_attention(const float* mass, int32_t n,
     if (it == tokens_.end()) continue;
     float m = mass[j];
     it->second.cum_attn += m;
+    it->second.attn_ema = 0.90f * it->second.attn_ema + 0.10f * m;
     if (m > hit_thresh) it->second.last_hit = step;
   }
 }
@@ -100,7 +101,7 @@ float PhaseAwareBlockManager::score(int32_t token_id, Phase phase,
   const auto& m = it->second;
   float mu = mu_of(phase);
   float t = static_cast<float>(std::max<int64_t>(step, 1));
-  float a_bar = m.cum_attn / t;
+  float a_bar = m.attn_ema;
   float r = std::exp(-params_.recency_gamma *
                      static_cast<float>(std::max<int64_t>(0, step - m.last_hit)));
   float sink = m.is_sink ? params_.sink_bonus : 0.f;

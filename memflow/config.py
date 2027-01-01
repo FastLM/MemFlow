@@ -98,6 +98,12 @@ class MemFlowConfig:
     aepd_delta_floor: float = 0.004
     aepd_kappa_mult: float = 4.0
     aepd_delta_mult: float = 0.5
+    # Also advance phase when attention support shrinks or recency mass rises.
+    # Entropy alone misses those retention-relevant shifts.
+    # Off by default: on the recorded GPU traces a structure CUSUM fired on
+    # nearly every episode and the extra phase changes lowered coverage.
+    aepd_structure: bool = False
+    aepd_structure_mult: float = 6.0
 
     # PCRP: score_φ(j,t) = μ · h_j + (1-μ) · r_j + σ · 1[sink(j)]
     # h_j is an EMA of attention mass (cumulative ā_j remains available).
@@ -108,8 +114,23 @@ class MemFlowConfig:
     pcrp_recency_lo: float = 0.40
     pcrp_recency_hi: float = 0.65
     pcrp_adaptive_budget: bool = True
-    pcrp_kstar_target: float = 0.97
-    pcrp_kstar_scale: float = 1.35
+    # Budget tracks the causal support of current attention, capped by M_max.
+    # Phase only changes the safety scale; it does not force a hard cut.
+    pcrp_kstar_target: float = 0.95
+    pcrp_kstar_scale: float = 1.45
+    pcrp_kstar_ema: float = 0.80
+    # Keep the HBM cap unless measured support falls below this fraction.
+    # 1.0 holds M_max; lower values trade coverage for a smaller footprint.
+    pcrp_budget_floor_frac: float = 1.0
+    # Tokens at the tail reserved before score ranking. 0 disables the reserve.
+    pcrp_recent_reserve: int = 0
+    pcrp_phase_scale: Dict[GenerationPhase, float] = field(
+        default_factory=lambda: {
+            GenerationPhase.CONTEXT_SCAN: 1.00,
+            GenerationPhase.REASONING: 0.97,
+            GenerationPhase.SYNTHESIS: 0.94,
+        }
+    )
     mu: Dict[GenerationPhase, float] = field(
         default_factory=lambda: {
             GenerationPhase.CONTEXT_SCAN: 0.85,
@@ -241,11 +262,11 @@ class MemFlowConfig:
         if variant == "full":
             pass
         elif variant == "no_aepd":
-            # Static Phase-I policy at the same M_max: isolates detection
-            # from an unrelated budget cut.
+            # Keep the support-tracking budget, but freeze the phase label
+            # so the ablation isolates detection from retention scoring.
             cfg.aepd_max_transitions = 0
+            cfg.aepd_structure = False
             cfg.pcrp_adaptive_mu = False
-            cfg.pcrp_adaptive_budget = False
             mu_i = cfg.mu[GenerationPhase.CONTEXT_SCAN]
             for ph in GenerationPhase:
                 cfg.mu[ph] = mu_i

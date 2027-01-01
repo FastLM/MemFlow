@@ -204,6 +204,7 @@ class GpuMemFlowController:
         self.traces: List[GpuStepTrace] = []
         self.events: List[PhaseEvent] = []
         self._phase = GenerationPhase.CONTEXT_SCAN
+        self._ks_ema = None
         self.n = 0
         self.m_max = 0
         self._cap = 0
@@ -431,16 +432,30 @@ class GpuMemFlowController:
         blend = min(1.0, max(0.0, (rec - lo) / max(hi - lo, 1e-6)))
         return (1.0 - blend) * 1.0 + blend * mu
 
+    def _structure(self, mass: torch.Tensor) -> Tuple[float, float]:
+        a = mass.detach().float()
+        n = int(a.numel())
+        w = min(int(self.cfg.pcrp_recency_window), n)
+        rec = float(a[-w:].sum()) if w else 0.0
+        kstar = int(torch.sort(a, descending=True).values.cumsum(0).lt(self.cfg.pcrp_kstar_target).sum().item()) + 1
+        kstar = max(1, min(kstar, n))
+        return rec, kstar / float(max(n, 1))
+
     def _budget(self, phase_idx: int, mass: torch.Tensor) -> int:
         phase_k = self._budgets[phase_idx]
         if not self.cfg.pcrp_adaptive_budget:
             return phase_k
-        a = mass.detach().float().cpu().numpy()
-        order = np.sort(a)[::-1]
-        csum = np.cumsum(order)
-        kstar = int(np.searchsorted(csum, self.cfg.pcrp_kstar_target) + 1)
-        need = min(self.m_max, max(1, int(math.ceil(self.cfg.pcrp_kstar_scale * kstar))))
-        return min(self.m_max, max(need, phase_k))
+        a = mass.detach().float()
+        n = int(a.numel())
+        kstar = int(torch.sort(a, descending=True).values.cumsum(0).lt(self.cfg.pcrp_kstar_target).sum().item()) + 1
+        kstar = max(1, min(kstar, max(n, 1)))
+        beta = float(self.cfg.pcrp_kstar_ema)
+        self._ks_ema = float(kstar) if self._ks_ema is None else beta * self._ks_ema + (1.0 - beta) * kstar
+        phase = _PHASES[phase_idx]
+        scale = float(self.cfg.pcrp_kstar_scale) * float(self.cfg.pcrp_phase_scale[phase])
+        need = int(math.ceil(scale * self._ks_ema))
+        floor = max(1, int(self.cfg.pcrp_budget_floor_frac * self.m_max))
+        return min(self.m_max, max(floor, need))
 
     def _scores(self, phase_idx: int, step: int, mu: Optional[float] = None) -> torch.Tensor:
         n = self.n
@@ -459,6 +474,19 @@ class GpuMemFlowController:
         s = mu_v * hist + (1 - mu_v) * torch.exp(-self.cfg.recency_gamma * age)
         s = s + self.cfg.sink_bonus * self.is_sink[:n].float()
         return s.masked_fill(self.tier[:n] == _EV, -1e30)
+
+    def _reserve_recent(self, order: torch.Tensor, k: int) -> torch.Tensor:
+        """Put a short recent tail ahead of the score order, without exceeding k."""
+        reserve = int(self.cfg.pcrp_recent_reserve)
+        if reserve <= 0 or k <= 0:
+            return order
+        n = int(order.numel())
+        reserve = min(reserve, k, n)
+        recent = torch.arange(n - reserve, n, device=order.device, dtype=order.dtype)
+        recent_set = torch.zeros(n, dtype=torch.bool, device=order.device)
+        recent_set[recent] = True
+        rest = order[~recent_set[order]]
+        return torch.cat([recent, rest])
 
     def _age_step(self, order: torch.Tensor, k: int, p: int, step: int) -> None:
         n, dwell = self.n, self.cfg.cpu_dwell()
@@ -530,7 +558,6 @@ class GpuMemFlowController:
         if phase is not None:
             det, fired = GenerationPhase(phase), phase != self._phase
         self._phase = det
-        p = int(det) - 1
         n = self.n
 
         if self.use_kernels:
@@ -542,10 +569,20 @@ class GpuMemFlowController:
         self.ema_attn[:n] = lam * self.ema_attn[:n] + (1.0 - lam) * mass
         self._last_mass = mass
 
+        if phase is None and self.cfg.aepd_structure:
+            rec, support = self._structure(mass)
+            det, fired_s = self.aepd.observe_structure(rec, support, step)
+            if fired_s:
+                fired = True
+                self.events.append(self.aepd.events[-1])
+            self._phase = det
+        p = int(self._phase) - 1
+
         before = self.tier[:n].clone()
         mu = self._effective_mu(p, mass)
         k = self._budget(p, mass)
         order = torch.argsort(self._scores(p, step, mu), descending=True, stable=True)
+        order = self._reserve_recent(order, k)
         self._age_step(order, k, p, step)
         after = self.tier[:n]
 

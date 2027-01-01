@@ -62,6 +62,7 @@ class PhaseConditionedRetentionPolicy:
         self._last_mass: Optional[np.ndarray] = None
         self.last_mu: float = 1.0
         self.last_budget: int = 0
+        self._ks_ema: Optional[float] = None
 
     def reset(self) -> None:
         self.tokens.clear()
@@ -70,6 +71,7 @@ class PhaseConditionedRetentionPolicy:
         self._last_mass = None
         self.last_mu = 1.0
         self.last_budget = 0
+        self._ks_ema = None
 
     def register_tokens(
         self,
@@ -166,26 +168,38 @@ class PhaseConditionedRetentionPolicy:
         self.last_mu = mu_eff
         return mu_eff
 
-    def kstar_need(self, mass: Optional[np.ndarray] = None) -> int:
-        """Causal token count for the configured coverage target, scaled."""
+    def attention_support(self, mass: Optional[np.ndarray] = None) -> Tuple[float, float, int]:
+        """Return (recency mass, k*/t, k*) for the current attention row."""
         a = self._last_mass if mass is None else np.asarray(mass, dtype=np.float64)
         if a is None or a.size == 0:
-            return 1
+            return 0.0, 1.0, 1
+        w = min(int(self.cfg.pcrp_recency_window), int(a.size))
+        rec = float(a[-w:].sum()) if w else 0.0
         order = np.sort(a)[::-1]
         c = np.cumsum(order)
         k = int(np.searchsorted(c, self.cfg.pcrp_kstar_target) + 1)
+        k = max(1, min(k, int(a.size)))
+        return rec, k / float(a.size), k
+
+    def kstar_need(self, mass: Optional[np.ndarray] = None) -> int:
+        """Causal token count for the configured coverage target, scaled."""
+        _, _, k = self.attention_support(mass)
         return max(1, int(math.ceil(self.cfg.pcrp_kstar_scale * k)))
 
     def budget_for(self, phase: GenerationPhase, seq_len: int) -> int:
-        """Phase budget, raised to the current attention support when needed."""
+        """Track attention support, capped by M_max. Phase only changes the scale."""
         m_max = self.cfg.m_max_tokens if self.cfg.m_max_tokens is not None else seq_len
         phase_k = max(1, int(m_max * self.cfg.budget_frac[phase]))
         if not self.cfg.pcrp_adaptive_budget or self._last_mass is None:
             self.last_budget = phase_k
             return phase_k
-        need = min(int(m_max), self.kstar_need())
-        # Contract toward the phase schedule only as far as k* allows.
-        k = min(int(m_max), max(need, phase_k))
+        _, _, kstar = self.attention_support()
+        beta = float(self.cfg.pcrp_kstar_ema)
+        self._ks_ema = float(kstar) if self._ks_ema is None else beta * self._ks_ema + (1.0 - beta) * kstar
+        scale = float(self.cfg.pcrp_kstar_scale) * float(self.cfg.pcrp_phase_scale[phase])
+        need = int(math.ceil(scale * self._ks_ema))
+        floor = max(1, int(self.cfg.pcrp_budget_floor_frac * m_max))
+        k = min(int(m_max), max(floor, need))
         self.last_budget = k
         return k
 
@@ -234,6 +248,10 @@ class PhaseConditionedRetentionPolicy:
 
         score_map = self.scores_for(resident, phase, step)
         ranked = sorted(resident, key=lambda j: (score_map[j], j), reverse=True)
+        reserve = int(self.cfg.pcrp_recent_reserve)
+        if reserve > 0 and ranked:
+            newest = sorted(resident)[-min(reserve, k_max, len(resident)) :]
+            ranked = newest[::-1] + [j for j in ranked if j not in set(newest)]
 
         kept_hbm: List[int] = []
         demoted: List[Tuple[int, QuantTier]] = []
