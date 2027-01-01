@@ -1,0 +1,15 @@
+Protocol-v2 SCROLLS validation run, completed 2027-01-02.
+
+Model: Qwen2.5-7B-Instruct-Q4_K_M.gguf, SHA-256
+65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423.
+Backend: llama.cpp Vulkan server on an RTX 4060 Laptop GPU, full KV cache,
+Q4_K_M quantization. Server and evaluation context: 8,192 tokens.
+Selection: first 50 unique validation IDs for each of GovReport,
+SummScreenFD, and QMSum. Task-specific instructions and a chat template
+were used. Generation limit: 512 new tokens. Long inputs can be truncated.
+
+Official SCROLLS ROUGE geometric means: GovReport 24.2577%,
+SummScreenFD 15.3216%, QMSum 16.8684%. See score.json for all ROUGE
+components, task counts, and source and prediction checksums.
+This run measures full-KV inference only. It is not a MemFlow, H2O, or
+SnapKV retained-cache accuracy comparison.
