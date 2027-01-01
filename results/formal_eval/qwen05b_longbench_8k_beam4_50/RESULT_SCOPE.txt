@@ -1,0 +1,23 @@
+Supplementary model-level beam sensitivity; not the MemFlow Task 24 result.
+
+Model: Qwen2.5-0.5B base, FP16, on an NVIDIA GeForce RTX 4060 Laptop GPU.
+Benchmark: 16 non-Chinese LongBench tasks, first 50 official examples each.
+Context: 8,192 tokens. Maximum generation: 128 tokens.
+Search: deterministic beam search with num_beams=4 and do_sample=false.
+Metric: official LongBench task metrics and their macro average.
+Result: 18.12% macro average across 800 predictions. The matched greedy
+supplementary run scored 19.65%, an observed difference of -1.53 percentage
+points. See score.json for per-task results and source checksums.
+
+The runtime warned that sliding-window attention is enabled but not
+implemented for SDPA, although the model config sets use_sliding_window to
+false. Interpret this measurement with that warning in mind.
+
+The raw prediction files for 2wikimqa, gov_report, multifieldqa_en, and
+repobench-p remain local because model output contains Chinese text. Their
+SHA-256 checksums are recorded in score.json. The other twelve English-only
+raw prediction files are included for inspection.
+
+This is a beam-search accuracy comparison for a small public model. It does
+not measure MemFlow KV retention, beam memory overhead, the requested
+LLaMA-3-8B FP16 model, or 64K batch-eight serving.

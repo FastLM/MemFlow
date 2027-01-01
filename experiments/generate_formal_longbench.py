@@ -79,6 +79,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--context-window", type=int, required=True)
     parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument("--num-beams", type=int, default=1)
     parser.add_argument("--use-official-maxlen", action="store_true",
                         help="cap each task at the official dataset2maxlen setting")
     parser.add_argument("--tasks", nargs="+", choices=NON_CHINESE_TASKS,
@@ -90,6 +91,8 @@ def main() -> None:
         parser.error("context window must exceed positive max-new-tokens")
     if args.limit < 0:
         parser.error("limit must be nonnegative")
+    if args.num_beams < 1:
+        parser.error("num-beams must be positive")
     config = AutoConfig.from_pretrained(args.model)
     native_window = getattr(config, "max_position_embeddings", None)
     if native_window is not None and args.context_window > native_window:
@@ -126,6 +129,8 @@ def main() -> None:
         "torch_version": torch.__version__,
         "transformers_version": transformers.__version__,
     }
+    if args.num_beams != 1:
+        manifest["num_beams"] = args.num_beams
     manifest_path = args.out_dir / "manifest.json"
     if manifest_path.exists():
         prior = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -156,7 +161,7 @@ def main() -> None:
                     generated = model.generate(
                         input_ids=ids, attention_mask=torch.ones_like(ids),
                         max_new_tokens=generation_limit,
-                        do_sample=False, num_beams=1, use_cache=True,
+                        do_sample=False, num_beams=args.num_beams, use_cache=True,
                         pad_token_id=tokenizer.pad_token_id,
                     )
                 prediction = {

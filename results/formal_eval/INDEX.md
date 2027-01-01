@@ -14,6 +14,7 @@ file and filename in English.
 | Qwen2.5-0.5B FP16 | [LongBench](qwen05b_longbench_32k_50/score.json) | 32K | 128 | 16 x 50 | 19.56% macro |
 | Qwen2.5-0.5B FP16 | [LongBench](qwen05b_longbench_8k_g512_50/score.json) | 8K | 512 | 16 x 50 | 19.83% macro |
 | Qwen2.5-0.5B FP16 | [LongBench](qwen05b_longbench_8k_g1024_50/score.json) | 8K | 1,024 | 16 x 50 | 20.30% macro |
+| Qwen2.5-0.5B FP16, beam 4 | [LongBench](qwen05b_longbench_8k_beam4_50/score.json) | 8K | 128 | 16 x 50 | 18.12% macro |
 | Qwen2.5-0.5B FP16 | [RULER single configuration](qwen05b_ruler_32k_50/score.json) | 32K | 128 | 50 | 100.00% accuracy |
 | Qwen2.5-0.5B FP16 | [RULER eight retrieval configurations](qwen05b_ruler_32k_full/score.json) | 32K | 128 | 8 x 50 | 62.62% macro accuracy |
 | Qwen2.5-0.5B FP16 | [SCROLLS](qwen05b_scrolls_8k_50/score.json) | 8K | 128 | 3 x 50 | 7.2252%, 2.2034%, 1.3727% |
@@ -25,6 +26,8 @@ SummScreenFD, and QMSum. The Qwen LongBench 8K generation-length sweep
 uses the same selection policy; G=512 and G=1024 differ from G=128 by
 +0.18 and +0.65 percentage points, respectively. The Qwen 32K G=128 run
 differs from its 8K counterpart by -0.09 percentage points. The Qwen
+beam-four supplementary run differs from matched greedy decoding by -1.53
+percentage points; it does not measure MemFlow beam memory behavior. The Qwen
 Transformers runtime emitted a sliding-window attention warning despite
 `use_sliding_window=false` in its model config; see the scope notes.
 
