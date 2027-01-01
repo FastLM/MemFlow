@@ -105,25 +105,29 @@ class MemFlowConfig:
     aepd_structure: bool = False
     aepd_structure_mult: float = 6.0
 
-    # PCRP: score_φ(j,t) = μ · h_j + (1-μ) · r̃_j + σ · 1[sink(j)]
-    # h_j is an EMA of attention mass (cumulative ā_j remains available).
-    # λ=0 keeps the latest attention row. On the recorded traces, longer
-    # history lost next-step coverage once recency was put on the same scale.
+    # PCRP ranks by the latest attention mass. A causal keep-set cannot see
+    # the next row, and on the recorded traces the previous row is the best
+    # available predictor. Recency mixing stays available but is off: an
+    # O(1) recency bonus previously outranked the tokens that carry mass.
     attn_ema_lambda: float = 0.0
     pcrp_use_ema: bool = True
+    pcrp_rank_mass: bool = True
     pcrp_adaptive_mu: bool = True
     pcrp_recency_window: int = 64
     pcrp_recency_lo: float = 0.40
     pcrp_recency_hi: float = 0.65
     pcrp_adaptive_budget: bool = True
-    # Budget tracks the causal support of current attention, capped by M_max.
-    # Phase only changes the safety scale; it does not force a hard cut.
-    pcrp_kstar_target: float = 0.95
-    pcrp_kstar_scale: float = 1.45
+    # Residency is the support of the latest row at this coverage target,
+    # inflated by a margin that rises when the previous keep-set missed
+    # the target. M_max is only a cap. Phase does not apply a fixed cut.
+    pcrp_kstar_target: float = 0.98
+    pcrp_kstar_scale: float = 1.0
     pcrp_kstar_ema: float = 0.80
-    # Keep the HBM cap unless measured support falls below this fraction.
-    # 1.0 holds M_max; lower values trade coverage for a smaller footprint.
-    pcrp_budget_floor_frac: float = 1.0
+    pcrp_margin_feedback: bool = True
+    pcrp_margin_max: float = 1.8
+    # 0 lets residency follow measured support. A positive floor holds a
+    # minimum fraction of M_max.
+    pcrp_budget_floor_frac: float = 0.0
     # Tokens at the tail reserved before score ranking. 0 disables the reserve.
     pcrp_recent_reserve: int = 0
     pcrp_phase_scale: Dict[GenerationPhase, float] = field(

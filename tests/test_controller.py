@@ -33,7 +33,7 @@ def test_phase_budget_contracts():
     # Phase III may keep more than 25% of M_max when the current
     # attention support still needs those tokens.
     if traces[-1].phase == GenerationPhase.SYNTHESIS:
-        assert 100 <= traces[-1].budget <= 400
+        assert 1 <= traces[-1].budget <= 400
         assert traces[-1].hbm_tokens <= traces[-1].budget
 
 

@@ -65,6 +65,8 @@ class PhaseConditionedRetentionPolicy:
         self.last_budget: int = 0
         self.last_recency_scale: float = 1.0
         self._ks_ema: Optional[float] = None
+        self._margin: float = 1.0
+        self._prev_hbm: Optional[Set[int]] = None
 
     def reset(self) -> None:
         self.tokens.clear()
@@ -75,6 +77,8 @@ class PhaseConditionedRetentionPolicy:
         self.last_budget = 0
         self.last_recency_scale = 1.0
         self._ks_ema = None
+        self._margin = 1.0
+        self._prev_hbm = None
 
     def register_tokens(
         self,
@@ -182,9 +186,11 @@ class PhaseConditionedRetentionPolicy:
         meta = self.tokens[token_id]
         mu = self.effective_mu(phase)
         a_bar = self.history_of(token_id, step)
+        sink = self.cfg.sink_bonus if meta.is_sink else 0.0
+        if self.cfg.pcrp_rank_mass:
+            return a_bar + sink
         scale = self.recency_mass_scale(step) if recency_scale is None else recency_scale
         r = math.exp(-self.cfg.recency_gamma * max(0, step - meta.last_hit)) * scale
-        sink = self.cfg.sink_bonus if meta.is_sink else 0.0
         return mu * a_bar + (1.0 - mu) * r + sink
 
     def effective_mu(self, phase: GenerationPhase) -> float:
@@ -207,6 +213,9 @@ class PhaseConditionedRetentionPolicy:
         a = self._last_mass if mass is None else np.asarray(mass, dtype=np.float64)
         if a is None or a.size == 0:
             return 0.0, 1.0, 1
+        total = float(a.sum())
+        if total > 0:
+            a = a / total
         w = min(int(self.cfg.pcrp_recency_window), int(a.size))
         rec = float(a[-w:].sum()) if w else 0.0
         order = np.sort(a)[::-1]
@@ -230,12 +239,34 @@ class PhaseConditionedRetentionPolicy:
         _, _, kstar = self.attention_support()
         beta = float(self.cfg.pcrp_kstar_ema)
         self._ks_ema = float(kstar) if self._ks_ema is None else beta * self._ks_ema + (1.0 - beta) * kstar
-        scale = float(self.cfg.pcrp_kstar_scale) * float(self.cfg.pcrp_phase_scale[phase])
+        self._update_margin()
+        scale = float(self.cfg.pcrp_kstar_scale) * self._margin
         need = int(math.ceil(scale * self._ks_ema))
-        floor = max(1, int(self.cfg.pcrp_budget_floor_frac * m_max))
+        floor_frac = float(self.cfg.pcrp_budget_floor_frac)
+        floor = 1 if floor_frac <= 0 else max(1, int(floor_frac * m_max))
         k = min(int(m_max), max(floor, need))
         self.last_budget = k
         return k
+
+    def _update_margin(self) -> None:
+        """Raise the support margin when the previous keep-set missed the target."""
+        if not self.cfg.pcrp_margin_feedback or self._last_mass is None or not self._prev_hbm:
+            return
+        mass = self._last_mass
+        covered = 0.0
+        for tid in self._prev_hbm:
+            if 0 <= tid < mass.shape[0]:
+                covered += float(mass[tid])
+        target = float(self.cfg.pcrp_kstar_target)
+        if covered < target:
+            self._margin = min(float(self.cfg.pcrp_margin_max), self._margin * target / max(covered, 1e-3))
+        else:
+            self._margin = max(1.0, self._margin * 0.995)
+
+    def on_phase_change(self) -> None:
+        """Drop the previous regime's support estimate after a phase fire."""
+        self._ks_ema = None
+        self._margin = 1.0
 
     def scores_for(
         self,
@@ -320,6 +351,7 @@ class PhaseConditionedRetentionPolicy:
             if new_tier == QuantTier.EVICTED:
                 evicted.append(j)
 
+        self._prev_hbm = set(kept_hbm)
         return EvictionDecision(
             kept_hbm=kept_hbm,
             demoted=demoted,

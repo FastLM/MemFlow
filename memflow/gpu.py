@@ -205,6 +205,7 @@ class GpuMemFlowController:
         self.events: List[PhaseEvent] = []
         self._phase = GenerationPhase.CONTEXT_SCAN
         self._ks_ema = None
+        self._margin = 1.0
         self.n = 0
         self.m_max = 0
         self._cap = 0
@@ -436,6 +437,8 @@ class GpuMemFlowController:
         return float(h[13]), phase, fired, h[[0, 11, 4, 12]].astype(np.float32)
 
     def _history(self, n: int, step: int) -> torch.Tensor:
+        if self.cfg.pcrp_rank_mass and self._last_mass is not None and int(self._last_mass.numel()) >= n:
+            return self._last_mass[:n]
         if self.cfg.pcrp_use_ema:
             return self.ema_attn[:n]
         obs = max(step - self._origin, 1)
@@ -453,6 +456,9 @@ class GpuMemFlowController:
 
     def _structure(self, mass: torch.Tensor) -> Tuple[float, float]:
         a = mass.detach().float()
+        total = float(a.sum())
+        if total > 0:
+            a = a / total
         n = int(a.numel())
         w = min(int(self.cfg.pcrp_recency_window), n)
         rec = float(a[-w:].sum()) if w else 0.0
@@ -465,16 +471,33 @@ class GpuMemFlowController:
         if not self.cfg.pcrp_adaptive_budget:
             return phase_k
         a = mass.detach().float()
+        total = float(a.sum())
+        if total > 0:
+            a = a / total
         n = int(a.numel())
         kstar = int(torch.sort(a, descending=True).values.cumsum(0).lt(self.cfg.pcrp_kstar_target).sum().item()) + 1
         kstar = max(1, min(kstar, max(n, 1)))
         beta = float(self.cfg.pcrp_kstar_ema)
         self._ks_ema = float(kstar) if self._ks_ema is None else beta * self._ks_ema + (1.0 - beta) * kstar
-        phase = _PHASES[phase_idx]
-        scale = float(self.cfg.pcrp_kstar_scale) * float(self.cfg.pcrp_phase_scale[phase])
+        self._update_margin(mass)
+        scale = float(self.cfg.pcrp_kstar_scale) * self._margin
         need = int(math.ceil(scale * self._ks_ema))
-        floor = max(1, int(self.cfg.pcrp_budget_floor_frac * self.m_max))
+        floor_frac = float(self.cfg.pcrp_budget_floor_frac)
+        floor = 1 if floor_frac <= 0 else max(1, int(floor_frac * self.m_max))
         return min(self.m_max, max(floor, need))
+
+    def _update_margin(self, mass: torch.Tensor) -> None:
+        if not self.cfg.pcrp_margin_feedback or self.n <= 0:
+            return
+        prev = self.tier[: self.n] == _HBM
+        if not bool(prev.any()):
+            return
+        covered = float(mass[: self.n][prev].sum())
+        target = float(self.cfg.pcrp_kstar_target)
+        if covered < target:
+            self._margin = min(float(self.cfg.pcrp_margin_max), self._margin * target / max(covered, 1e-3))
+        else:
+            self._margin = max(1.0, self._margin * 0.995)
 
     def _scores(self, phase_idx: int, step: int, mu: Optional[float] = None) -> torch.Tensor:
         n = self.n
@@ -488,7 +511,7 @@ class GpuMemFlowController:
         # Raw recency is O(1) while attention mass is O(1/N). Match totals
         # so μ actually trades history against recency.
         recency_scale = hist_mass / rec_mass
-        if self.use_kernels:
+        if self.use_kernels and not self.cfg.pcrp_rank_mass:
             ph = torch.tensor([float(phase_idx + 1)], device=self.device)
             mu_tab = self._mu.clone()
             mu_tab[phase_idx] = mu_v
@@ -498,6 +521,9 @@ class GpuMemFlowController:
                 mu_tab, self.cfg.recency_gamma, self.cfg.sink_bonus, step, 1,
                 float(recency_scale),
             )
+        if self.cfg.pcrp_rank_mass:
+            s = hist + self.cfg.sink_bonus * self.is_sink[:n].float()
+            return s.masked_fill(~alive, -1e30)
         s = mu_v * hist + (1 - mu_v) * recency * recency_scale
         s = s + self.cfg.sink_bonus * self.is_sink[:n].float()
         return s.masked_fill(~alive, -1e30)
@@ -603,6 +629,10 @@ class GpuMemFlowController:
                 fired = True
                 self.events.append(self.aepd.events[-1])
             self._phase = det
+        if fired:
+            # A new regime should not inherit the previous support margin.
+            self._ks_ema = None
+            self._margin = 1.0
         p = int(self._phase) - 1
 
         before = self.tier[:n].clone()
